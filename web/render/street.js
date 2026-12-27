@@ -45,6 +45,7 @@ export class Street {
   }
   // World z of a position in tiles.
   at(z) { const k = z + this.pad, i = Math.max(0, Math.min(this.edges.length - 2, Math.floor(k))); return this.edges[i] + (this.edges[i + 1] - this.edges[i]) * (k - i) }
+  tileAt(wz) { const e = this.edges; let i = 0; while (i < e.length - 2 && e[i + 1] <= wz + 1e-4) i++; return i - this.pad + (wz - e[i]) / (e[i + 1] - e[i]) }
   deep(z) { return this.edges[z + this.pad + 1] - this.edges[z + this.pad] }
   height(x, z) {
     const t = this.tile(x, z)
@@ -83,6 +84,10 @@ export class Street {
     }
     add(walls, this.solid, true)
     this.floorMesh = add(floor, this.ground, false)
+    // Where each corner of the ground is in tiles, for anything drawn along the streets.
+    const g = this.floorMesh.geometry, p = g.attributes.position, tile = new Float32Array(p.count * 2)
+    for (let i = 0; i < p.count; i++) { tile[i * 2] = p.getX(i) / T; tile[i * 2 + 1] = this.tileAt(p.getZ(i)) }
+    g.setAttribute('aTile', new THREE.BufferAttribute(tile, 2))
     return this.heightMap()
   }
   // Decide heights first: anything standing just south of a street stays low, so the camera

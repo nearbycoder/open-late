@@ -137,7 +137,7 @@ export class Dot {
     const grip = .088, dist = Math.min(v1.length(), up + low + grip - .004)
     const full = low + grip * .9, d = THREE.MathUtils.clamp(dist, Math.abs(up - full) + .01, up + full - .002)
     const dir = v1.normalize(), cosA = (up * up + d * d - full * full) / (2 * up * d), A = Math.acos(THREE.MathUtils.clamp(cosA, -1, 1))
-    const pole = v2.set(a.side * .8, -.75, -.35).normalize(), axis = v3.crossVectors(dir, pole).normalize()
+    const pole = v2.set(a.side * .8, this.over ? .42 : -.75, this.over ? .1 : -.35).normalize(), axis = v3.crossVectors(dir, pole).normalize()
     const upper = dir.clone().applyAxisAngle(axis, A), elbow = upper.clone().multiplyScalar(up), lower = dir.clone().multiplyScalar(d).sub(elbow).normalize()
     this.aim(a.shoulder, upper, axis)
     q1.copy(a.shoulder.quaternion).invert()

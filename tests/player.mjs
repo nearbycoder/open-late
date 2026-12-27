@@ -32,7 +32,7 @@ export const styles = {
   clumsy: { build: 3, care: 1.1, shake: 0.7, think: 14, order: null, signs: 40, random: true }
 }
 
-export async function campaign(name, { seed = 5, limit = 5 * 3600, log = false, until = 99 } = {}) {
+export async function campaign(name, { seed = 5, limit = 5 * 3600, log = false, until = 99, onReady } = {}) {
   const style = styles[name], c = await newCity(seed)
   let t = 0, rnd = seed * 7919 + 1
   const random = () => (rnd = rnd * 48271 % 2147483647) / 2147483647
@@ -117,6 +117,7 @@ export async function campaign(name, { seed = 5, limit = 5 * 3600, log = false, 
     if (c.ready && c.mode === 0) {
       marks.push({ district: c.district, minutes: (t - started) / 60, steps: [...steps.slice(1), t].map((v, i) => ((v - steps[i]) / 60).toFixed(1)).join('/'), at: t / 60, nights: c.nights, coins: c.earned, income: c.income, folk: c.folk_count, signs: full, tools: [...Array(84).keys()].filter(i => c.has(i)).length, supply: c.supply, demand: c.demand, regulars: c.regulars })
       if (log) console.log(name, JSON.stringify(marks.at(-1), (k, v) => typeof v === 'number' ? Math.round(v * 10) / 10 : v))
+      onReady?.(c)
       started = t; steps = [t]
       if (marks.length >= until) break
       if (c.district === 7) { c.call('skyline'); run(76); c.call('lights_out'); break }

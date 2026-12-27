@@ -75,6 +75,7 @@ export class City {
     const bytes = new Uint8Array(this.buffer)
     bytes.copyWithin(this.spare, this.at, this.at + sizes.City)
     const read = at => list.map(i => this.wasm.game_figure(at, BigInt(i)))
+    this.wasm.game_rewire(this.spare)
     const before = read(this.spare)
     change(this.spare, new BigUint64Array(this.buffer, this.spare, sizes.City / 8))
     return list.map((id, i) => ({ id, before: before[i], after: read(this.spare)[i] }))

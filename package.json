@@ -5,8 +5,14 @@
   "type": "module",
   "license": "MIT",
   "description": "Bend the light. Bring them back. A neon-bending, crowd-routing incremental game written in Blood.",
-  "scripts": {},
+  "scripts": {
+    "sim": "tools/build-sim.sh",
+    "build": "tools/build-sim.sh && node tools/build.mjs",
+    "start": "node tools/serve.mjs"
+  },
   "devDependencies": {
+    "@fontsource/barlow": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.1",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "playwright": "^1.66.1",

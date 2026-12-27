@@ -12,6 +12,7 @@ namespace sim
 @export("game_seal") pub fn game_seal(mut c: City, gas: u64) -> u32 { seal_tube(mut c, gas) }
 @export("game_keep") pub fn game_keep(mut c: City, stamp: u64, slot: u64) -> u32 { keep_signature(mut c, stamp, slot) }
 @export("game_press") pub fn game_press(mut c: City, stamp: u64, gas: u64) -> u32 { press_signature(mut c, stamp, gas) }
+@export("game_fill") pub fn game_fill(mut c: City, slot: u64, gas: u64) -> u32 { fill(mut c, slot, gas) }
 @export("game_scrap") pub fn game_scrap(mut c: City, slot: u64) { scrap(mut c, slot) }
 @export("game_hang") pub fn game_hang(mut c: City, slot: u64, hook: u64) -> u32 { hang(mut c, slot, hook, 0) }
 @export("game_move") pub fn game_move(mut c: City, from: u64, to: u64) -> u32 { move_sign(mut c, from, to) }
@@ -41,6 +42,7 @@ namespace sim
 @export("game_node_state") pub fn game_node_state(c: City, build: u64, node: u64) -> u32 { node_state(c, build, node) }
 @export("game_node_price") pub fn game_node_price(node: u64) -> u32 { if node < 8 { node_price(node).to_u32() } else { 0 } }
 @export("game_buy_node") pub fn game_buy_node(mut c: City, node: u64) -> u32 { buy_node(mut c, node) }
+@export("game_rewire") pub fn game_rewire(mut c: City) { rewire(mut c, 0.0) }
 @export("game_figure") pub fn game_figure(c: City, which: u64) -> f64 { figure(c, which) }
 @export("game_ask_kind") pub fn game_ask_kind(c: City, step: u64) -> u32 { asks(c.district, step).0.to_u32() }
 @export("game_ask_count") pub fn game_ask_count(c: City, step: u64) -> u32 { asks(c.district, step).1.to_u32() }

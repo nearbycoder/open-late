@@ -208,6 +208,7 @@ export class Bench {
     ghost.uShow.value += ((view.ghost ? 1 : 0) - ghost.uShow.value) * Math.min(1, dt * 6)
     ghost.uDone.value = view.done ?? 0
     // Where the flame is: at the soft end of the glass, or idling over the slate.
+    dot.over = true
     const x = bending ? city.tip_x : view.aim ? view.aim[0] : .3, y = bending ? city.tip_y : view.aim ? view.aim[1] : -.2
     this.local(x, y, v, .05)
     this.tip.lerp(v, bending ? 1 : 1 - Math.exp(-dt * 9))
@@ -225,7 +226,7 @@ export class Bench {
     right.target.copy(grip).add(g)
     right.grip.setFromUnitVectors(X_AXIS, v2.copy(w).applyQuaternion(this.q ??= new THREE.Quaternion()))
     // The other hand steadies the near end of the tube, or rests on the frame.
-    if (bending && city.dots > 4 && city.raw_x[0] * SCALE > this.tip.x + .26) this.local(THREE.MathUtils.clamp(city.raw_x[0], this.step / SCALE - .3, this.step / SCALE + 1.4), Math.max(city.raw_y[0], .2), v, .06); else if (view.pose === 'switch') v.set(this.step + .42, 1.42, -.30); else this.local((this.step + .34) / SCALE, 1.36, v, .06)
+    if (bending && city.dots > 4 && city.raw_x[0] * SCALE > this.tip.x + .26) this.local(THREE.MathUtils.clamp(city.raw_x[0], this.step / SCALE - .3, this.step / SCALE + 1.4), Math.max(city.raw_y[0], .2), v, .06); else this.local((this.step + .34) / SCALE, 1.36, v, .06)
     left.target.copy(v).add(g)
     dot.update(dt)
     // Hang the torch in the glove, pointing at the glass.

@@ -89,7 +89,7 @@ pub fn story_tick(mut c: City) {
     if !done { return }
     if c.district == 6 && kind == ASK_SAGS { c.truth = 1 }
     c.step += 1
-    earn(mut c, wage(c.district) * 30.0)
+    gift(mut c, wage(c.district) * 30.0)
     emit(mut c, EV_STEP, 0.0, 0.0, 0.0, c.step)
     if c.step >= STEPS {
         c.step = STEPS - 1

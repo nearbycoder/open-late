@@ -8,6 +8,12 @@ pub fn earn(mut c: City, amount: f64) {
     c.made_clock += amount
 }
 
+/// Money that didn't come over a counter, so it doesn't count towards the takings a minute.
+pub fn gift(mut c: City, amount: f64) {
+    earn(mut c, amount)
+    c.made_clock -= amount
+}
+
 /// Everything that lifts prices across the whole district.
 pub fn pay_scale(c: City) -> f64 {
     let scale = 1.25f64.pow(rank(c, R_PAY))

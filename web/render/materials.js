@@ -86,11 +86,12 @@ export function solid(shared, extra = {}) {
 export function ground(shared) {
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
-    uniforms: { ...shared, uPaths: { value: null }, uPathOn: { value: 0 } },
-    vertexShader: /* glsl */`in vec4 aMat; in vec4 aTint; out vec3 vP; out vec3 vN; out vec2 vUv; flat out float vLayer; out float vWater; out vec4 vTint;
-      void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = normal; vUv = uv; vLayer = aMat.x; vWater = aMat.w; vTint = aTint; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    uniforms: { ...shared, uPaths: { value: null }, uPathOn: { value: 0 }, uPathTint: { value: new THREE.Vector3(1, 1, 1) }, uPathSize: { value: new THREE.Vector2(26, 16) } },
+    vertexShader: /* glsl */`in vec4 aMat; in vec4 aTint; in vec2 aTile; out vec2 vTile; out vec3 vP; out vec3 vN; out vec2 vUv; flat out float vLayer; out float vWater; out vec4 vTint;
+      void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = normal; vUv = uv; vLayer = aMat.x; vWater = aMat.w; vTint = aTint; vTile = aTile; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: head + G.noise + G.field + G.sky + G.texset + bump + G.shade + /* glsl */`
       in vec3 vP; in vec3 vN; in vec2 vUv; flat in float vLayer; in float vWater; in vec4 vTint; out vec4 o;
+      in vec2 vTile; uniform sampler2D uPaths; uniform float uPathOn; uniform vec3 uPathTint; uniform vec2 uPathSize;
       uniform sampler2D uMirror; uniform mat4 uMirrorMatrix; uniform float uClip, uWet;
       // Rings where drops land.
       vec2 rings(vec2 p, float t) {
@@ -140,6 +141,13 @@ export function ground(shared) {
         float f = .045 + .955 * pow(1. - nv, 5.);
         f = mix(f * (1. - rough * .55) + .34, f + .66, pool);
         c += min(r, vec3(9.)) * f * (vWater > .5 ? 1.05 : .95) * mix(.8, 1., ao);
+        // How far a sign can be seen, as light creeping along the ground towards it. The
+        // texture holds steps to go in red and strength in green.
+        if (uPathOn > .01 && vWater < .5) {
+          vec2 q = texture(uPaths, vTile / uPathSize).rg; float steps = q.r * 32.;
+          float band = fract(steps * .8 + uTime * .7), line = smoothstep(.0, .12, band) * smoothstep(.5, .12, band);
+          c += uPathTint * q.g * uPathOn * (.05 + .30 * line);
+        }
         o = vec4(fogged(c, vP), 1.);
       }`
   })

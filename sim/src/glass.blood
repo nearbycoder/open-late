@@ -219,6 +219,13 @@ pub fn press_signature(mut c: City, stamp: u64, gas: u64) -> u32 {
     (slot + 1).to_u32()
 }
 
+/// Swaps the gas in a tube that hasn't left the rack yet.
+pub fn fill(mut c: City, slot: u64, gas: u64) -> u32 {
+    if slot >= RACK || c.rack[slot].on == 0 || !can_fill(c, gas) { return 0 }
+    c.rack[slot].gas = gas
+    1
+}
+
 pub fn scrap(mut c: City, slot: u64) {
     if slot < RACK { c.rack[slot] = Sign {} }
 }

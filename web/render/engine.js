@@ -143,6 +143,8 @@ export class Engine {
       }`, { uTex: { value: null }, uBloom: { value: null }, uFog: { value: null }, uAo: { value: null }, uPx: { value: new THREE.Vector2() }, uExposure: { value: 1 }, uBloomGain: { value: .16 }, uTime: this.shared.uTime, uHasFog: { value: 0 }, uHasAo: { value: 0 }, uGrain: { value: .028 }, uVignette: { value: .5 }, uFade: { value: 0 }, uWarm: { value: 0 } })
     this.depthMaterial = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main() { vec4 p = vec4(position, 1.); gl_Position = projectionMatrix * modelViewMatrix * p; }', fragmentShader: 'out vec4 o; void main() { o = vec4(1.); }', side: THREE.DoubleSide })
   }
+  // Fewer pixels, for a machine that is struggling. Half the usual width is the floor.
+  ease() { this.dynamic = Math.max(.5, (this.dynamic ?? 1) * .84) }
   resize(width, height, ratio) {
     const t = this.tier
     let s = Math.min(ratio, t.scale)
