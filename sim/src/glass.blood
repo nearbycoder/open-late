@@ -130,7 +130,7 @@ priv fn bend_at(c: City, i: u64) -> f64 {
 pub fn seal_tube(mut c: City, gas: u64) -> u32 {
     c.bending = 0
     if c.run < 0.7 || c.dots < 12 { return 0 }
-    let slot = free_slot(c)
+    let slot = hand_slot(c)
     if slot >= RACK { return 99 }
     let form: [f32; 128] = [0.0; 128]
     settle(c, mut form)
@@ -186,6 +186,18 @@ pub fn copy_stroke(mut c: City, from: u64, to: u64) {
 pub fn rack_room(c: City) -> u64 { if has(c, VAN) { 8 } else { 4 } }
 pub fn free_slot(c: City) -> u64 {
     for i in 0..rack_room(c) { if c.rack[i].on == 0 { return i } }
+    RACK
+}
+
+/// Where a tube bent by hand goes. When the rack is full it takes the place of a copy:
+/// a machine can always make another.
+priv fn hand_slot(c: City) -> u64 {
+    let slot = free_slot(c)
+    if slot < RACK { return slot }
+    for i in 0..rack_room(c) {
+        let last = rack_room(c) - 1 - i
+        if c.rack[last].stamp > 0 { return last }
+    }
     RACK
 }
 

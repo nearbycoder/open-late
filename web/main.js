@@ -168,7 +168,7 @@ class Game {
         }
         case K.EV_OPEN: { const p = w.spot(which); s.play('shutter', { hook: which }); if (p) w.glitter(p.x, 2.2, p.z + 1, gasColor(v), 46); this.radio.say(v === 1 ? 'gold' : v === 2 ? 'calm' : 'open'); if (this.watching) this.watching = Math.min(this.watching, 3.5); if (this.settings.motion) w.camera.shake = .05; break }
         case K.EV_LEVEL: { const p = w.spot(which); s.play('level', { hook: which }); if (p) w.glitter(p.x, p.H, p.z, [1, .75, .4], 30); break }
-        case K.EV_NIGHT: { const x = e.x * 6, z = w.street.at(e.z); s.play('night', { quiet: true }); w.star(x, 2.6, z); this.hud.float(x, 3.8, z, `full night +${money(v)}`, '#ffe9a8'); break }
+        case K.EV_NIGHT: { this.radio.say('h4', { wait: 1 }); const x = e.x * 6, z = w.street.at(e.z); s.play('night', { quiet: true }); w.star(x, 2.6, z); this.hud.float(x, 3.8, z, `full night +${money(v)}`, '#ffe9a8'); break }
         case K.EV_JACKPOT: { s.play('level'); this.hud.float(e.x * 6, 4, w.street.at(e.z), `last dance +${money(v)}`, '#ffd23e'); break }
         case K.EV_HANG: w.signs.syncStrokes(c); if (v > 0) { w.strike(which); s.play('hammer', { hook: which }); s.play('strike', { hook: which, gas: c.signs[which].gas, gain: .5 }) } if (!this.seen.lit) { this.seen.lit = 1; this.radio.say('lit', { wait: 1.6, cut: true }) } this.hud.stale = true; break
         case K.EV_ARM: w.signs.syncStrokes(c); s.play('seal', { gain: .35 }); this.hud.stale = true; break
@@ -186,7 +186,7 @@ class Game {
         case K.EV_BOARD: { const p = w.spot(which); s.play('crack'); s.play('level'); if (p) w.glitter(p.x, 5, p.z + 1, [.8, .9, 1], 120); this.hud.toast('The white board’s gone out. The bracket is yours.'); break }
         case K.EV_SHAPE: break
         case K.EV_FIZZ: s.play('fizz', { hook: which }); break
-        case K.EV_STEP: { s.play('goal'); const key = story[c.district].steps[which - 1]; if (key) this.radio.say(key, { wait: .8 }); this.hud.stale = true; break }
+        case K.EV_STEP: { s.play('goal'); for (const key of [story[c.district].steps[which - 1] ?? []].flat()) this.radio.say(key, { wait: .8 }); this.hud.stale = true; break }
         case K.EV_READY: s.play('ready'); this.hud.stale = true; break
         case K.EV_PYLON: s.play('strike'); s.play('level'); break
         case K.EV_SKYLINE: s.play('switch'); for (const [k, wait] of [['sky', 7], ['boats', 6], ['dawn', 26]]) this.radio.say(k, { again: true, wait }); break

@@ -3,6 +3,7 @@
 import { K } from './city.js'
 import { shapes, gases } from './words.js'
 import { gasColor } from './render/street.js'
+import { Vector3 } from 'three'
 
 const LONG_WALK = 4        // seconds a guided bend takes from end to end
 const starter = [0, 3, 8, 4, 2, 1, 5, 17, 16, 9, 6, 11]
@@ -13,7 +14,7 @@ export class Bending {
     this.shape = 0; this.gas = 0; this.target = -1; this.slot = -1
     this.how = ''          // hand, follow, guide, steer
     this.t = 0; this.along = 0; this.miss = 0; this.beat = 0
-    this.wave = 0
+    this.eyes = new Vector3()
   }
   get city() { return this.game.city }
   // What to suggest: the gas a corner is short of, and a picture that suits it.
@@ -174,6 +175,9 @@ export class Bending {
     this.wasT = this.t
     if (this.state === 'idle') { const u = w.bench.tube.material.uniforms; u.uFill.value = 0; u.uLit.value = 0 }
     if (this.state !== 'lit') w.extra = null
+    // Dot watches it catch: up at the glass, then out at whoever is watching.
+    const g = w.bench.group.position
+    v.look = this.state !== 'lit' ? null : this.t < .75 ? this.eyes.set(g.x + .15, g.y + 2.25, g.z + .7) : this.eyes.set(g.x + .1, g.y + 2.0, g.z + 4)
     // Once it's sealed the torch gets out of the picture's way.
     v.aim = this.state === 'sealed' || this.state === 'lit' ? [-1.62, .98] : null
   }

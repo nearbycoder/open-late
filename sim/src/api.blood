@@ -33,9 +33,10 @@ namespace sim
 @export("game_tool_price") pub fn game_tool_price(tool: u64) -> f64 { if tool < TOOLS { tool_price(tool) } else { 0.0 } }
 @export("game_tool_opens") pub fn game_tool_opens(tool: u64) -> u32 { if tool < TOOLS { tool_opens(tool).to_u32() } else { 99 } }
 @export("game_tool_needs") pub fn game_tool_needs(tool: u64) -> u32 { tool_needs(tool).to_u32() }
-@export("game_tool_rival") pub fn game_tool_rival(tool: u64) -> u32 { tool_rival(tool).to_u32() }
+@export("game_tool_peg") pub fn game_tool_peg(tool: u64) -> u32 { if tool < TOOLS { tool_peg(tool).to_u32() } else { 0 } }
+@export("game_peg_rival") pub fn game_peg_rival(c: City, tool: u64) -> u32 { if tool < TOOLS { peg_rival(c, tool).to_u32() } else { 255 } }
 @export("game_buy") pub fn game_buy(mut c: City, tool: u64) -> u32 { buy_tool(mut c, tool) }
-@export("game_swap_mix") pub fn game_swap_mix(mut c: City, tool: u64) -> u32 { swap_mix(mut c, tool) }
+@export("game_swap") pub fn game_swap(mut c: City, tool: u64) -> u32 { swap_tool(mut c, tool) }
 @export("game_rank_price") pub fn game_rank_price(c: City, i: u64) -> f64 { if i < RANKS { rank_price(c, i) } else { 0.0 } }
 @export("game_buy_rank") pub fn game_buy_rank(mut c: City, i: u64) -> u32 { buy_rank(mut c, i) }
 @export("game_build") pub fn game_build(mut c: City, build: u64) -> u32 { set_build(mut c, build) }

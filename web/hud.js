@@ -60,7 +60,7 @@ export class Hud {
       bench: () => g.toggleBench(), street: () => g.go('street'), rack: () => this.rack(n), scrap: () => { c.call('scrap', n); o.clear(); g.sound.play('crack', { gain: .5 }); this.stale = true },
       shape: () => { g.bending.choose(n); g.sound.play('tick') }, gas: () => g.bending.fill(n), press: () => g.bending.press(), redo: () => { const s = g.bending.slot; g.bending.reset(); if (s >= 0) c.call('scrap', s); g.sound.play('crack', { gain: .4 }) },
       bridge: () => g.bridge(), move: () => c.district === 7 ? g.skyline() : g.moveOn(), off: () => g.lightsOut(), done: () => { o.clear(); this.stale = true },
-      tab: () => { this.tab = n; this.chosen = -1; g.sound.play('tick'); this.draw(true) }, tool: () => this.pick(n, el), buy: () => this.buy(n), swap: () => { if (c.call('swap_mix', n)) { g.sound.play('buy'); this.draw(true) } },
+      tab: () => { this.tab = n; this.chosen = -1; g.sound.play('tick'); this.draw(true) }, tool: () => this.pick(n, el), buy: () => this.buy(n), swap: () => this.swap(n),
       rank: () => { if (c.call('buy_rank', n)) { g.sound.play('buy'); this.draw(true) } else g.sound.play('no') }, plan: () => { if (c.call('build', n)) { g.sound.play('buy'); g.world.signs.syncStrokes(c); this.draw(true) } }, node: () => { if (c.call('buy_node', n)) { g.sound.play('buy'); g.world.signs.syncStrokes(c); this.draw(true) } else g.sound.play('no') },
       page: () => { this.page = el.dataset.p; this.draw(true) }, play: () => { g.radio.hush(); g.radio.say(el.dataset.p, { again: true }) }, night: () => g.startNight(n, Number(this.menuEl.querySelector('[name=number]')?.value) || 1), visit: () => g.revisit(n),
       'export': () => this.exportSave(), 'import': () => this.importSave(), reset: () => { if (this.sure) g.reset(); else { this.sure = true; el.textContent = 'Tap again to clear everything' } }, copy: () => this.exportSave(true),
@@ -176,7 +176,7 @@ export class Hud {
   // Tells the camera how much of the window is covered.
   pads() {
     const p = this.game.world.camera.pad, w = innerWidth, h = innerHeight, tall = h > w, dock = this.dockEl.getBoundingClientRect().height
-    p.bottom = Math.min(h * .45, dock + 8); p.top = tall ? Math.min(h * .25, this.goalEl.getBoundingClientRect().bottom) : 20
+    p.bottom = Math.min(h * .45, dock + 8); p.top = tall ? Math.min(h * .25, (this.panel === 'tools' ? this.purseEl : this.goalEl).getBoundingClientRect().bottom) : 20
     p.left = 0; p.right = this.panel === 'tools' && !tall && w > 900 ? 400 : 0
     if (this.panel === 'tools' && tall) p.bottom = h * .5
   }
@@ -227,7 +227,7 @@ export class Hud {
     if (g.photo || (p === 'tools' && g.city.mode === 1)) return
     if (g.where === 'bench' && p === 'tools') { if (g.bending.state !== 'idle') return; g.go('street') }
     if (g.bending.state === 'bending') g.bending.reset()
-    g.outside.clear(); this.panel = p; this.sure = false
+    g.outside.clear(); this.panel = p; this.sure = false; document.body.dataset.panel = p
     this.hide(this.toolsEl, p !== 'tools'); this.hide(this.menuEl, p !== 'menu')
     this.back = document.activeElement
     if (p === 'tools' && this.chosen < 0) this.suggest()
@@ -235,7 +235,7 @@ export class Hud {
     const el = p === 'tools' ? this.toolsEl : this.menuEl
     if (g.device === 'keys' || g.device === 'pad') (el.querySelector('.peg.on, .on, button') ?? el).focus()
   }
-  close() { if (!this.panel) return; this.panel = null; this.hide(this.toolsEl, true); this.hide(this.menuEl, true); this.game.sound.play('drawer', { rate: .85 }); this.stale = true; this.pads(); if (this.game.device === 'keys' || this.game.device === 'pad') document.activeElement?.blur?.() }
+  close() { if (!this.panel) return; this.panel = null; document.body.dataset.panel = ''; this.hide(this.toolsEl, true); this.hide(this.menuEl, true); this.game.sound.play('drawer', { rate: .85 }); this.stale = true; this.pads(); if (this.game.device === 'keys' || this.game.device === 'pad') document.activeElement?.blur?.() }
   // Opens the board at the thing most worth having next.
   suggest() {
     const c = this.game.city, list = [...Array(K.TOOLS).keys()].map(i => ({ i, s: c.call('tool_state', i), p: c.pure('tool_price', i) })).filter(t => t.s === 0 || t.s === 2).sort((a, b) => a.p - b.p)
@@ -264,9 +264,18 @@ export class Hud {
     let html = `<div class="tabs" role="tablist">${tabs.map((t, i) => `<button role="tab" aria-selected="${i === this.tab}" class="${i === this.tab ? 'on' : ''}${ready[i] ? ' hot' : ''}" data-do="tab" data-n="${i}" data-f="t${i}">${svg(t.icon)}<b>${t.name}</b></button>`).join('')}</div><button class="x" data-do="close" data-f="x" aria-label="Close">${svg(ui.close)}</button>`
     if (this.tab < 7) {
       html += `<p class="line">${drawers[this.tab].line}</p><div class="scroll board">`
-      for (let i = this.tab * 12; i < this.tab * 12 + 12; i++) {
+      const peg = i => {
         const s = c.call('tool_state', i), t = tools[i], later = s === 5
-        html += `<button class="peg s${s}${this.chosen === i ? ' on' : ''}" data-do="tool" data-n="${i}" data-f="k${i}">${svg(iconOf(t.key))}<b>${later ? '?' : t.name}</b><small>${s === 1 ? 'Yours' : later ? places[c.pure('tool_opens', i)].name : s === 3 ? 'Not yet' : s === 4 ? 'Or its rival' : money(c.pure('tool_price', i))}</small></button>`
+        return `<button class="peg s${s}${this.chosen === i ? ' on' : ''}" data-do="tool" data-n="${i}" data-f="k${i}">${svg(iconOf(t.key))}<b>${later ? '?' : t.name}</b><small>${s === 1 ? 'Yours' : later ? places[c.pure('tool_opens', i)].name : s === 3 ? 'Not yet' : s === 4 ? 'Swap, free' : money(c.pure('tool_price', i))}</small></button>`
+      }
+      const done = new Set()
+      for (let i = this.tab * 12; i < this.tab * 12 + 12; i++) {
+        const n = c.pure('tool_peg', i)
+        if (!n) { html += peg(i); continue }
+        if (done.has(n)) continue
+        done.add(n)
+        const set = this.rivals(i)
+        html += `<div class="either n${set.length}" role="group" aria-label="One of these, swapped for free">${set.map(peg).join('<i>or</i>')}</div>`
       }
       html += '</div>' + this.ticket()
     } else if (this.tab === 7) {
@@ -287,17 +296,19 @@ export class Hud {
   ticket() {
     const c = this.game.city, i = this.chosen
     if (i < 0 || drawerOf(i) !== this.tab) return '<div class="ticket none"><p>Pick something off the board to see what it does.</p></div>'
-    const t = tools[i], s = c.call('tool_state', i), p = c.pure('tool_price', i), needs = c.pure('tool_needs', i), rival = c.pure('tool_rival', i)
+    const t = tools[i], s = c.call('tool_state', i), p = c.pure('tool_price', i), needs = c.pure('tool_needs', i), rival = c.call('peg_rival', i), set = this.rivals(i).filter(k => k !== i)
     if (s === 5) return `<div class="ticket"><h3>Later</h3><p>This one goes on sale in ${places[c.pure('tool_opens', i)].name}.</p></div>`
     const wait = s === 2 && c.income > 0 ? (p - c.coins) / c.income : 0
-    const act = s === 0 ? `<button class="buy" data-do="buy" data-n="${i}" data-f="buy">Buy<b>${money(p)}</b></button>` : s === 2 ? `<button class="buy" disabled data-f="buy">${money(p)}<b>${wait ? `about ${time(wait)}` : 'not yet'}</b></button>` : s === 3 ? `<p class="need">Needs ${tools[needs].name} first.</p>` : s === 4 ? `<button class="buy" data-do="swap" data-n="${i}" data-f="buy">Swap for ${tools[rival].name}<b>free</b></button>` : this.owned(i)
-    return `<div class="ticket s${s}">${svg(iconOf(t.key))}<h3>${t.name}</h3><p>${t.note}</p>${s === 0 || s === 2 ? this.changes(a => { a.tools[i] = 1 }) : ''}${act}</div>`
+    const act = s === 0 ? `<button class="buy" data-do="buy" data-n="${i}" data-f="buy">Buy<b>${money(p)}</b></button>` : s === 2 ? `<button class="buy" disabled data-f="buy">${money(p)}<b>${wait ? `about ${time(wait)}` : 'not yet'}</b></button>` : s === 3 ? `<p class="need">Needs ${tools[needs].name} first.</p>` : s === 4 ? `<button class="buy" data-do="swap" data-n="${i}" data-f="buy">Hang it instead of ${tools[rival].name}<b>free</b></button>` : this.owned(i)
+    return `<div class="ticket s${s}">${svg(iconOf(t.key))}<h3>${t.name}</h3><p>${t.note}${set.length && s !== 1 && s !== 4 ? ` <em>Shares a peg with ${set.map(k => tools[k].name).join(' and ')}. Swap whenever you like.</em>` : ''}</p>${s === 0 || s === 2 || s === 4 ? this.changes(a => { a.tools[i] = 1; if (s === 4) a.tools[rival] = 0 }) : ''}${act}</div>`
   }
+  rivals(i) { const c = this.game.city, n = c.pure('tool_peg', i); return n ? tools.map((_, k) => k).filter(k => c.pure('tool_peg', k) === n) : [i] }
   owned(i) {
     const c = this.game.city
     if (i === K.ARM) return `<p class="need"><button data-do="arm" data-f="buy" class="step on">${c.arm_on ? 'Running. Rest it' : 'Resting. Start it'}</button></p>`
     if (i === K.LADDER) return `<p class="need"><button data-do="crew" data-f="buy" class="step on">${c.crew_on ? 'Working. Send them for tea' : 'At tea. Call them back'}</button></p>`
-    return '<p class="need">On the wall, and working.</p>'
+    const set = this.rivals(i).filter(k => k !== i)
+    return `<p class="need">On the wall, and working.${set.length ? ` ${set.map(k => tools[k].name).join(' or ')} can have the peg for nothing.` : ''}</p>`
   }
   plans() {
     const c = this.game.city
@@ -318,6 +329,14 @@ export class Hud {
     this.draw(true); this.stale = true
     const peg = this.toolsEl.querySelector(`[data-f="k${i}"]`); peg?.classList.add('new')
     if (g.device === 'keys' || g.device === 'pad') peg?.focus()
+    // On a small screen the board gets out of the way, so what was bought can be seen working.
+    if (innerWidth < 700 || innerHeight < 500) setTimeout(() => { if (this.panel === 'tools' && this.chosen === i) this.close() }, 650)
+  }
+  swap(i) {
+    const g = this.game
+    if (g.city.call('swap', i) !== 1) { g.sound.play('no'); return }
+    g.sound.play('buy'); g.bought(i); this.draw(true); this.stale = true
+    this.toolsEl.querySelector(`[data-f="k${i}"]`)?.classList.add('new')
   }
 
   pages() { const p = [['settings', 'Settings'], ['help', 'How to'], ['radio', 'Radio'], ['save', 'Save'], ['about', 'About']]; if (this.game.city.won) p.unshift(['nights', 'Nights']); return p }
@@ -386,11 +405,16 @@ export class Hud {
     e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; e.firstChild.style.transform = `scale(${(1 + Math.max(0, at - b.along) * 14).toFixed(3)})`
   }
   beatHit(ok) { const e = this.beatEl; e.classList.remove('hit', 'miss'); void e.offsetWidth; e.classList.add(ok ? 'hit' : 'miss') }
+  // Only so many at once, and never two in one place: the till has the exact sum.
   float(x, y, z, text, color) {
-    if (this.pool.length > 13) return
-    const e = $(`<b style="color:${color}">${text}</b>`); this.floatsEl.append(e); this.pool.push({ e, x, y, z, t: 0 })
+    if (this.pool.length > 14 || this.game.where !== 'street' || this.game.photo) return
+    const [sx, sy] = this.game.world.screen(x, y, z)
+    if (this.covered(sx, sy, 20) || this.pool.some(f => f.t < .8 && Math.abs(f.sx - sx) < 62 && Math.abs(f.sy - sy) < 34)) return
+    const e = $(`<b class="float" style="color:${color}">${text}</b>`); this.floatsEl.append(e); this.pool.push({ e, x, y, z, sx, sy, t: 0 })
   }
   floatsTick(dt) { this.pool = this.pool.filter(f => { f.t += dt; if (f.t > 1.1 || this.game.where === 'bench') { f.e.remove(); return false } const [x, y] = this.game.world.screen(f.x, f.y + f.t * 1.5, f.z); f.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; f.e.style.opacity = Math.min(1, (1.1 - f.t) * 2.5); return true }) }
+  // Whether something of ours is already drawn at this point.
+  covered(x, y, room = 0) { if (!this.box || this.boxAge-- <= 0) { this.box = this.root.querySelector('header').getBoundingClientRect(); this.boxAge = 90 } const b = this.box; return x < b.right + room && y < b.bottom + room }
   // Small things pinned to places: a keeper's request, a theatre's clock, a support filling up.
   pinsTick() {
     const g = this.game, c = g.city, want = new Map(), show = g.where === 'street' && !g.photo && c.mode !== 1 && g.world.camera.mix < .3
@@ -406,7 +430,7 @@ export class Hud {
       if (!e) { e = $(`<span class="pin"><i></i></span>`); this.pinsEl.append(e); this.pins.set(k, e) }
       if (e.html_ !== w.html) { e.html_ = w.html; e.firstChild.innerHTML = w.html; e.className = 'pin ' + w.cls; e.style.setProperty('--c', w.color) }
       e.style.setProperty('--f', w.fill.toFixed(2))
-      const [x, y] = g.world.screen(...w.p); e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`
+      const [x, y] = g.world.screen(...w.p); e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; e.style.visibility = this.covered(x, y, 26) ? 'hidden' : ''
     }
   }
 }

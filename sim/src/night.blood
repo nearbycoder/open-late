@@ -79,6 +79,8 @@ pub fn shows_tick(mut c: City, dt: f64) {
         c.hooks[h].show -= dt
         if c.hooks[h].show > 0.0 { continue }
         c.hooks[h].show = if has(c, BILL) { 21.0 } else { 42.0 }
+        for i in 0..FOLK { if c.state[i] == INDOORS && c.goal[i].to_u64() == h { c.timer[i] = CURTAIN } }
+        // The rest of the house: people who were in the stalls all along.
         let n: u64 = if has(c, STAGE) { 24 } else { 12 }
         for _i in 0..n {
             let who = spawn(mut c, c.hooks[h].tile, 0, 0)

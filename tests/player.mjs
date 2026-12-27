@@ -24,6 +24,15 @@ export function bend(c, shape, gas, seconds, shake = 0) {
   return c.call('seal', gas)
 }
 
+// What each kind of player hangs on a shared peg, and would swap to.
+export const taste = {
+  magnet: 'STEADY ANNEAL COBALT TRIPLE RICH_NEON ROSE_MIX TIDE_MIX AFTERGLOW SHOES COUPLES LETTERS LOYALTY SPECIAL WINDOWS TRACING FOREMAN TAP LONG_RELAY CIRCUIT STAGE CONDUCTOR SHOULDER',
+  current: 'RIBBON PUMP PATTERN TWIN_TORCH RICH_GOLD EMBER_MIX VIOLET_MIX AFTERGLOW SONG BUS DANCERS ROAD MARKET BANDS CAM GANG ELECTRODES QUICK DYNAMO BILL TRAM_TWO HECKLER',
+  neighbour: 'STEADY ANNEAL STAMP TWIN_TORCH RICH_ARGON ROSE_MIX TIDE_MIX PHOSPHOR SHOES DOGS LETTERS LOYALTY MARKET KITCHENS CAM KEEPERS ELECTRODES LONG_RELAY BRAKES STAGE CONDUCTOR SHOULDER',
+  hands: 'STEADY PUMP COBALT TRIPLE RICH_NEON EMBER_MIX TIDE_MIX AFTERGLOW SONG COUPLES DANCERS ROAD SPECIAL WINDOWS TRACING FOREMAN TAP QUICK CIRCUIT BILL TRAM_TWO HECKLER'
+}
+for (const k in taste) taste[k] = new Set(taste[k].split(' ').map(t => { if (id[t] === undefined) throw new Error(t); return id[t] }))
+
 export const styles = {
   magnet: { build: 1, care: 4, think: 5, order: ['Torch', 'People', 'Shops', 'Gas', 'Grid', 'City', 'Crew'], signs: 8 },
   current: { build: 2, care: 3.2, think: 5, order: ['Grid', 'Gas', 'People', 'Torch', 'Crew', 'City', 'Shops'], signs: 40, chase: true },
@@ -56,6 +65,7 @@ export async function campaign(name, { seed = 5, limit = 5 * 3600, log = false, 
     // Buy whatever is wanted most and affordable, keeping enough back for the next sign.
     let list = [...Array(84).keys()].filter(i => c.call('tool_state', i) === 0)
     if (style.noCrew) list = list.filter(i => drawerOf(i) !== 'Crew')
+    if (taste[name]) list = list.filter(i => !c.pure('tool_peg', i) || taste[name].has(i))
     const need = c.mode === 0 && c.call('ask_kind', c.step) === 5 ? c.call('ask_count', c.step) : -1
     if (need >= 0) list = list.filter(i => i === need || c.coins > c.pure('tool_price', need) + c.pure('tool_price', i))
     if (list.length) {
@@ -73,6 +83,8 @@ export async function campaign(name, { seed = 5, limit = 5 * 3600, log = false, 
       const h = c.want_hook - 1, s = c.signs[h]
       if (!s.on || s.shape !== c.want_shape + 1) {
         const slot = bend(c, c.want_shape, c.want_gas, style.care, style.shake); run(style.care + 3)
+        // At the limit, the least visited sign makes way.
+        if (!s.on && full >= c.call('hang_limit')) { const quiet = [...Array(c.hook_count).keys()].filter(k => c.signs[k].on && c.hooks[k].kind !== 4).sort((a, b) => c.signs[a].visits - c.signs[b].visits)[0]; if (quiet !== undefined) c.call('drop', quiet) }
         if (slot > 0 && slot < 99) { if (c.call('hang', slot - 1, h) !== 1) c.call('scrap', slot - 1) }
         else if (slot === 99) c.call('scrap', 0)
       } else c.call('refill', h, c.want_gas)
@@ -100,13 +112,23 @@ export async function campaign(name, { seed = 5, limit = 5 * 3600, log = false, 
     if (style.noCrew === undefined && c.has(id.LADDER) === false) for (let s = 0; s < 8; s++) if (c.rack[s].on && c.coins > cost && spare > 11) { const h = openHook(); if (h >= 0 && full < limitSigns) c.call('hang', s, h); break }
     // Signs move for free, so when the block wants more shops and there is no frame left, one
     // that has done its work goes to a dark door.
-    if (c.mode === 0 && c.call('ask_kind', c.step) === 2 && full >= limitSigns && !c.ready) {
-      const dark = [...Array(c.hook_count).keys()].find(h => [1, 3].includes(c.hooks[h].kind) && c.hooks[h].level === 0 && !c.signs[h].on)
-      const from = [...Array(c.hook_count).keys()].filter(h => c.signs[h].on && c.hooks[h].kind !== 4 && c.hooks[h].level > 0).sort((a, b) => c.signs[a].visits - c.signs[b].visits)[0]
+    const wanted = c.mode === 0 && !c.ready ? { 2: 1, 11: 2 }[c.call('ask_kind', c.step)] : 0
+    if (wanted && full >= limitSigns) {
+      const dark = [...Array(c.hook_count).keys()].find(h => [1, 3].includes(c.hooks[h].kind) && c.hooks[h].level < wanted && !c.signs[h].on)
+      const from = [...Array(c.hook_count).keys()].filter(h => c.signs[h].on && c.hooks[h].kind !== 4 && c.hooks[h].level >= wanted).sort((a, b) => c.signs[a].visits - c.signs[b].visits)[0]
       if (dark !== undefined && from !== undefined) { c.call('move', from, dark); run(4) }
     }
+    // Two lit signs near a white board break it. If there are no frames to spare, borrow some.
+    if (c.mode === 0 && !c.ready && c.call('ask_kind', c.step) === 7) {
+      const b = [...Array(c.hook_count).keys()].find(h => c.hooks[h].kind === 4)
+      if (b !== undefined) {
+        const near = [...Array(c.hook_count).keys()].filter(h => c.hooks[h].kind !== 4 && c.call('steps', h, c.hooks[b].tile) <= 5), lit = near.filter(h => c.signs[h].on).length, dark = near.find(h => !c.signs[h].on)
+        const from = [...Array(c.hook_count).keys()].filter(h => c.signs[h].on && c.hooks[h].kind !== 4 && !near.includes(h)).sort((a, b) => c.signs[a].visits - c.signs[b].visits)[0]
+        if (lit < 3 && dark !== undefined && from !== undefined) { c.call('move', from, dark); run(4) }
+      }
+    }
     if (c.mode === 0 && c.call('ask_kind', c.step) === 10) {
-      const k = [...Array(12).keys()].find(k => c.pylon_charge[k] < 30)
+      const k = [...Array(12).keys()].find(k => c.pylon_charge[k] < 45)
       if (k !== undefined) {
         const near = [...Array(c.hook_count).keys()].filter(h => c.hooks[h].kind !== 4).sort((a, b) => c.call('steps', a, Number(c.pylons[k])) - c.call('steps', b, Number(c.pylons[k])))
         if (!c.signs[near[0]].on) { const from = near.slice(4).filter(h => c.signs[h].on).at(-1); if (from !== undefined) c.call('move', from, near[0]) }

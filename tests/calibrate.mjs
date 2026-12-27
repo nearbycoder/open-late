@@ -1,37 +1,50 @@
 // Finds prices instead of guessing them. A steady, ordinary player buys tools in a natural
 // order at the intervals the game ought to have, paying whatever they hold at the time.
-// What they paid is what each tool should cost. Prints the table for sim/src/tools.blood.
-import { newCity, bend, id } from './player.mjs'
+// What they paid, averaged over the three builds, is what each tool should cost.
+// usage: calibrate.mjs [minutes per district] [--write] puts the table into sim/src/tools.blood
+import { newCity, bend, id, taste } from './player.mjs'
 import { K } from '../web/city.js'
 import { tools } from '../web/layout.js'
+import { readFileSync, writeFileSync } from 'node:fs'
+// One name stands for everything on the same peg.
 const order = [
-  ['STEADY', 'GOLD_GAS', 'WORD', 'OIL', 'RIBBON', 'ARM', 'TABLES', 'ARGON_GAS', 'FUSES', 'LONG', 'FRIEND', 'SHOES', 'LADDER', 'ELECTRODES', 'DOUBLE'],
-  ['UMBRELLAS', 'HOODS', 'PUMP', 'POLISH', 'MANIFOLD', 'HANDBILLS', 'TIPS', 'CHART', 'LANTERNS', 'PATTERN', 'RICH_NEON', 'CAM', 'TAP', 'ANNEAL', 'STOREY'],
-  ['RELAY', 'VAN', 'PUDDLES', 'SONG', 'WINDOWS', 'TRACING', 'RICH_ARGON', 'STAGE', 'KITCHENS', 'COPPER', 'RICH_GOLD', 'BILL', 'COBALT', 'BUS', 'TWIN_TORCH'],
-  ['QUICK', 'KEEPERS', 'TRAM_TWO', 'BRAKES', 'LONG_RELAY', 'COUPLES', 'DOGS', 'FOREMAN', 'CONDUCTOR', 'BANDS', 'ROSE_MIX', 'EMBER_MIX', 'TRIPLE', 'ROOFS'],
-  ['BRIDGEKEEPER', 'FERRY_LAMPS', 'LOYALTY', 'DANCERS', 'GANG', 'MARKET', 'STAMP', 'SECOND_ARM', 'TIDE_MIX', 'VIOLET_MIX'],
-  ['HECKLER', 'SHOULDER', 'BOARD_OP', 'LETTERS', 'SPECIAL', 'AFTERGLOW'],
-  ['PLATES', 'CAPACITORS', 'PHOSPHOR', 'DYNAMO', 'HANDS', 'FAMILIES', 'ROAD'],
-  ['FAR_SHORE', 'CIRCUIT']
+  ['STEADY', 'GOLD_GAS', 'WORD', 'ARM', 'OIL', 'TABLES', 'ARGON_GAS', 'FUSES', 'LONG', 'FRIEND', 'SHOES', 'LADDER', 'ELECTRODES', 'DOUBLE'],
+  ['UMBRELLAS', 'HOODS', 'PUMP', 'POLISH', 'MANIFOLD', 'HANDBILLS', 'CHART', 'LANTERNS', 'PATTERN', 'CAM'],
+  ['RELAY', 'RICH_NEON', 'STOREY', 'VAN', 'TIPS', 'PUDDLES', 'WINDOWS', 'STAGE', 'COPPER'],
+  ['BUS', 'QUICK', 'TRAM_TWO', 'TWIN_TORCH', 'KEEPERS', 'ROSE_MIX', 'DYNAMO'],
+  ['BRIDGEKEEPER', 'FERRY_LAMPS', 'ROOFS', 'LOYALTY', 'DANCERS'],
+  ['SHOULDER', 'BOARD_OP', 'SECOND_ARM', 'MARKET', 'PHOSPHOR'],
+  ['PLATES', 'CAPACITORS', 'TIDE_MIX', 'HANDS'],
+  ['FAMILIES', 'FAR_SHORE']
 ]
-const minutes = (process.argv[2] ?? '14,16,17,17,16,14,15,16').split(',').map(Number)
+const minutes = (process.argv[2]?.match(/^\d/) ? process.argv[2] : '14,14,15,15,15,14,14,14').split(',').map(Number)
+const all = []
+for (const [build, style] of ['magnet', 'current', 'neighbour'].entries()) all.push(await evening(build + 1, style))
+const price = tools.map((t, i) => { const v = all.map(p => p[i]).filter(Boolean), m = Math.exp(v.reduce((a, b) => a + Math.log(b), 0) / v.length), z = 10 ** Math.floor(Math.log10(m) - 1); return Math.round(m / z) * z })
+if (process.argv.includes('--write')) {
+  const file = new URL('../sim/src/tools.blood', import.meta.url), rows = Array.from({ length: 7 }, (_, r) => '    ' + price.slice(r * 12, r * 12 + 12).map(v => v.toFixed(1) + ',').join(' ')).join('\n')
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/(const PRICE: \[f64; 84\] = \[\n)[^\]]*(\n\])/, (_, a, b) => a + rows + b))
+} else console.log(tools.map((t, i) => `${t.key} ${price[i].toPrecision(2)}`).join(', '))
+
+async function evening(build, style) {
 const paid = {}
 const c = await newCity(11)
 let t = 0
 const run = s => { for (let k = 0; k < s * 30; k++) c.tick(1 / 30); t += s }
-const skip = new Set(['EMBER_MIX', 'VIOLET_MIX'])
+const mine = k => { const n = c.pure('tool_peg', id[k]); return n ? tools.findIndex((_, i) => c.pure('tool_peg', i) === n && taste[style].has(i)) : id[k] }
 let r = 5
 const random = () => (r = r * 48271 % 2147483647) / 2147483647
 for (let d = 0; d < 8; d++) {
-  const list = order[d].filter(k => !skip.has(k)), t0 = t, total = minutes[d] * 60
+  const list = order[d], t0 = t, total = minutes[d] * 60
   let bought = 0, next = d ? 25 : 22, rankSpend = 0
-  if (d && !c.build) c.call('build', Number(process.argv[3] ?? 3))
+  if (d && !c.build) c.call('build', build)
   while (t - t0 < total) {
     if (c.build) for (let n = 0; n < 8; n++) if (c.call('node_state', c.build, n) === 0) c.call('buy_node', n)
     if (bought < list.length && t - t0 >= next) {
       // Leave a third in hand for glass, as a person would.
-      const price = c.coins * 0.7, k = list[bought++]
-      paid[k] = price; c.coins -= price; c.tools[id[k]] = 1n
+      const price = c.coins * 0.7, i = mine(list[bought++])
+      for (let k = 0; k < 84; k++) if (k === i || (c.pure('tool_peg', i) && c.pure('tool_peg', k) === c.pure('tool_peg', i))) paid[k] = price
+      c.coins -= price; c.tools[i] = 1n
       const share = (bought / list.length)
       next = 22 + (total * 0.86 - 22) * Math.pow(share, 1.25)
     }
@@ -51,9 +64,10 @@ for (let d = 0; d < 8; d++) {
     if (c.rules & K.DRAWBRIDGE && !c.has(id.BRIDGEKEEPER)) c.call('bridge', c.ferry <= 0 ? 1 : 0)
     for (let h = 0; h < c.hook_count; h++) if (c.signs[h].wear > .6) c.call('wipe', h)
     run(4)
-    if (process.argv[4] && Math.floor((t - t0) / 120) !== Math.floor((t - t0 - 4) / 120)) console.log(`   ${((t - t0) / 60).toFixed(0)}m folk ${c.folk_count}/${c.call('figure', 10)} income ${c.income.toFixed(1)} nights ${c.nights} open ${c.opened} signs ${full} W ${c.demand.toFixed(0)}/${c.supply.toFixed(0)}`)
+    if (process.argv.includes('--log') && Math.floor((t - t0) / 120) !== Math.floor((t - t0 - 4) / 120)) console.log(`   ${((t - t0) / 60).toFixed(0)}m folk ${c.folk_count}/${c.call('figure', 10)} income ${c.income.toFixed(1)} nights ${c.nights} open ${c.opened} signs ${full} W ${c.demand.toFixed(0)}/${c.supply.toFixed(0)}`)
   }
-  console.log(`d${d} ${minutes[d]}m nights ${c.nights} open ${c.opened}/${[...Array(c.hook_count).keys()].filter(h => [1, 3].includes(c.hooks[h].kind)).length} walk ${c.best_walk} income ${c.income.toFixed(1)} earned ${c.earned.toExponential(2)} folk ${c.folk_count} ranks ${[...c.ranks].join()} regulars ${c.regulars_ever}`)
-  console.log('   ' + list.map(k => `${k}:${paid[k].toPrecision(2)}`).join(' '))
+  console.log(`${style} d${d} ${minutes[d]}m nights ${c.nights} open ${c.opened}/${[...Array(c.hook_count).keys()].filter(h => [1, 3].includes(c.hooks[h].kind)).length} walk ${c.best_walk} income ${c.income.toFixed(1)} earned ${c.earned.toExponential(2)} folk ${c.folk_count} ranks ${[...c.ranks].join()} regulars ${c.regulars_ever}`)
   if (d < 7) { c.ready = 1; c.call('move_bench') }
+}
+return paid
 }

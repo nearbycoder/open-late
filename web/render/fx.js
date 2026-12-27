@@ -74,7 +74,8 @@ export class Markers {
   }
   begin() { this.n = 0 }
   put(x, y, z, size, rgb, kind) { const i = this.n++; this.where.setXYZW(i, x, y, z, size); this.what.setXYZW(i, ...rgb, kind) }
-  end() { this.g.instanceCount = this.n; this.where.needsUpdate = this.what.needsUpdate = true }
+  // They belong to the street: seen from the bench they'd hang behind Dot's head.
+  end(near) { this.g.instanceCount = near > .5 ? 0 : this.n; this.where.needsUpdate = this.what.needsUpdate = true }
 }
 
 // The wire between two signs in a chase, with a swell of light going down it.

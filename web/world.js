@@ -86,6 +86,9 @@ export class World {
     e.shared.uTime.value = this.time
     e.shared.uRain.value += (Math.max(.10, city.rain) - e.shared.uRain.value) * Math.min(1, dt)
     for (let h = 0; h < K.HOOKS; h++) this.kick[h] += dt
+    // How much of the street has woken. A few windows are always lit; most wait to see.
+    const doors = this.street.shops.filter(s => !s.post).length || 1, awake = city.mode === 1 ? 1 : .04 + .9 * Math.min(1, city.opened / doors)
+    e.shared.uAwake.value += (awake - e.shared.uAwake.value) * Math.min(1, dt * .8)
     cam.update(dt, this.width, this.height)
     v.near = cam.mix
     L.begin()

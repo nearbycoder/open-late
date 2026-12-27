@@ -37,6 +37,7 @@ export const asks = {
   8: n => n === 1 ? 'Keep the street lit through a brownout' : `Come through ${n} brownouts`,
   9: n => n === 1 ? 'Land a ferry' : `Land ${n} ferries`,
   10: n => `Light ${n} lengths of the great sign`,
+  11: n => `Get ${n} shops busy enough to grow upstairs`,
   12: n => n === 1 ? 'Bend what a shopkeeper asks for' : `Answer ${n} shopkeepers`,
   13: n => `Carry ${n} people by tram`
 }
@@ -52,6 +53,7 @@ export const hints = {
   8: 'People make power by walking. Fill the street.',
   9: 'Raise the bridge when the ferry is waiting.',
   10: 'Bring a crowd to each support and hold it there.',
+  11: 'Shops grow with every customer. Steady trade beats a rush.',
   12: 'The shop with the chalk picture over it is asking.',
   13: 'Hang a sign by the stop you want them to get off at.'
 }
@@ -126,14 +128,14 @@ export const lines = {
 }
 // Which line follows each step of each district, and which play on arrival.
 export const story = [
-  { arrive: [], steps: ['h1', 'h2', 'h3', 'h4', 'h5'] },
-  { arrive: ['tape1', 'a1'], steps: ['a2', 'a3', 'a4', null, 'a5'] },
+  { arrive: [], steps: ['h1', 'h2', null, 'h3', 'h5'] },
+  { arrive: ['tape1', 'a1'], steps: [['a2', 'a3'], null, 'a4', null, 'a5'] },
   { arrive: ['tape2', 't1'], steps: ['t2', null, 't3', 't4', 't5'] },
   { arrive: ['tape3', 'c1'], steps: ['c2', 'c3', 'c4', null, 'c5'] },
-  { arrive: ['tape4', 'd1'], steps: ['d2', 'd3', null, 'd4', 'd5'] },
+  { arrive: ['tape4', 'd1'], steps: [['d2', 'd3'], 'd4', null, null, 'd5'] },
   { arrive: ['tape5', 'p1'], steps: ['p2', 'p3', 'p4', null, 'p5'] },
-  { arrive: ['tape6', 'r1'], steps: ['r2', 'r3', null, 'r4', 'r5'] },
-  { arrive: ['tape7', 'w1'], steps: ['w2', null, 'w3', 'w4', 'w5'] }
+  { arrive: ['tape6', 'r1'], steps: ['r2', ['r3', 'r4'], null, null, 'r5'] },
+  { arrive: ['tape7', 'w1'], steps: [['w2', 'w3'], 'w4', null, null, 'w5'] }
 ]
 export const nights = [
   { name: 'No Grid', rule: 'Twelve watts. The rest comes from people’s feet.' },

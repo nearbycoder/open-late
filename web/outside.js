@@ -91,7 +91,7 @@ export class Outside {
         if (h === this.pick || (keys && h === this.cursor) || h === this.doing?.from) m.put(x, y, z, r * 1.7, [1, .88, .55], 3)
       }
     }
-    m.end()
+    m.end(w.view.near)
     w.wires.update(c, w.street, this.doing?.what === 'link' || (look >= 0 && c.signs[look]?.link), this.doing?.what === 'link' && this.over >= 0 && this.over !== this.doing.from && c.signs[this.over]?.on ? [this.doing.from, this.over] : null)
     // Who would see it from here.
     if (!out || look < 0) w.reach.show(c, null)

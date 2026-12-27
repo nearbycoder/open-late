@@ -56,9 +56,9 @@ pub fn price(c: City, i: u64, hook: u64, tuned: bool) -> f64 {
     let links = less(12, c.chased[i].to_u64()).to_f64()
     if has(c, LONG_RELAY) { sum *= 1.0 + 0.12 * links }
     if chartered(c, 2, C_MOMENTUM) { sum *= 1.0 + 0.2 * links }
-    if chartered(c, 1, M_ENCORE) { sum *= 1.0 + 0.08 * lower(40.0, s.crowd) }
+    if chartered(c, 1, M_ENCORE) { sum *= 1.0 + 0.05 * lower(40.0, s.crowd) }
     if chartered(c, 3, N_COMPANY) { sum *= 1.0 + 0.12 * less(10, company(c, hook)).to_f64() }
-    if chartered(c, 1, M_MONUMENT) && busiest(c) == hook { sum *= 3.0 }
+    if chartered(c, 1, M_MONUMENT) && busiest(c) == hook { sum *= 2.0 }
     sum
 }
 

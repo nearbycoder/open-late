@@ -190,6 +190,8 @@ priv fn mill(mut c: City, i: u64, dt: f64) {
     c.vz[i] -= c.vz[i] * ease
 }
 
+// The timer an audience is given when the curtain comes down.
+pub const CURTAIN: f32 = -1000.0
 priv fn rest_one(mut c: City, i: u64, dt: f64) {
     mill(mut c, i, dt)
     c.timer[i] -= dt.to_f32()
@@ -201,7 +203,7 @@ priv fn rest_one(mut c: City, i: u64, dt: f64) {
         return
     }
     // A theatre keeps its audience until the show lets out.
-    if c.hooks[hook].kind == THEATRE && c.state[i] == INDOORS && c.hooks[hook].show > 0.0 && rule(c, SHOWS) { return }
+    if c.hooks[hook].kind == THEATRE && c.state[i] == INDOORS && rule(c, SHOWS) && c.timer[i] > CURTAIN { return }
     finish(mut c, i, hook)
 }
 
@@ -409,6 +411,7 @@ priv fn finish(mut c: City, i: u64, hook: u64) {
     c.signs[hook].visits += 1
     if c.walk[i].to_u64() > c.best_walk { c.best_walk = c.walk[i].to_u64() }
     if s.gas != VIOLET { c.tastes[i] = c.tastes[i] | bits.to_u32() }
+    if carried { c.tastes[i] = c.tastes[i] | (1u32 << c.want[i]) }
     if tuned {
         c.streak[i] += 1
         let want = next_want(c, wanted)
@@ -431,8 +434,10 @@ priv fn finish(mut c: City, i: u64, hook: u64) {
     if chartered(c, 1, M_LANDMARK) && s.visits >= 60 { c.seen[i] = c.seen[i] & ~(1u64 << hook) }
     let back: u64 = if chartered(c, 3, N_USUAL) { 2 } else if has(c, LOYALTY) { 3 } else { 0 }
     if back > 0 && c.walk[i].to_u64() % (back + 1) == back { c.seen[i] = 1u64 << hook }
+    // Nobody is worn out by a chase: the stops along it come free.
+    let rode = c.chased[i].to_u64()
     if carry_on(mut c, i, hook) { return }
-    let tired = c.walk[i].to_u64() >= stamina(c) && c.look[i] & DOG == 0
+    let tired = c.walk[i].to_u64() >= stamina(c) + rode && c.look[i] & DOG == 0
     if tired || c.walk[i] >= 40 || !choose(mut c, i) { go_home(mut c, i) }
 }
 
@@ -452,6 +457,8 @@ priv fn carry_on(mut c: City, i: u64, hook: u64) -> bool {
         return false
     }
     c.chased[i] += 1
+    // A second lap is a second night out.
+    if again { c.tastes[i] = 0 }
     c.goal[i] = to.to_u32()
     c.state[i] = WALKING
     c.hop[i] = spot(c, i).to_u32()

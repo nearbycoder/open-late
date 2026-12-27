@@ -2,15 +2,15 @@ namespace sim
 
 // Buying, building and saving.
 pub fn tool_state(c: City, tool: u64) -> u32 {
-    // 0 can be bought, 1 owned, 2 too dear, 3 needs another first, 4 its rival is owned,
+    // 0 can be bought, 1 owned, 2 too dear, 3 needs another first, 4 a rival has its peg
+    // and can be swapped for it,
     // 5 not on sale in this part of town yet.
     if tool >= TOOLS { return 5 }
     if has(c, tool) { return 1 }
     if tool_opens(tool) > c.furthest { return 5 }
-    let rival = tool_rival(tool)
-    if rival < TOOLS && has(c, rival) { return 4 }
     let first = tool_needs(tool)
     if first < TOOLS && !has(c, first) { return 3 }
+    if peg_rival(c, tool) != NONE { return 4 }
     if c.coins < tool_price(tool) { return 2 }
     0
 }
@@ -24,20 +24,21 @@ pub fn buy_tool(mut c: City, tool: u64) -> u32 {
     1
 }
 
-/// Swaps one gas mix for its rival. Free, but anything filled with the old mix changes.
-pub fn swap_mix(mut c: City, tool: u64) -> u32 {
-    if tool >= TOOLS { return 0 }
-    let rival = tool_rival(tool)
-    if rival >= TOOLS || !has(c, rival) { return 0 }
+/// Hangs a tool on the peg its rival has. Free. Anything filled with a rival gas mix changes.
+pub fn swap_tool(mut c: City, tool: u64) -> u32 {
+    if tool_state(c, tool) != 4 { return 0 }
+    let rival = peg_rival(c, tool)
     c.tools[rival] = 0
     c.tools[tool] = 1
-    let from = rival - ROSE_MIX + ROSE
-    let to = tool - ROSE_MIX + ROSE
+    if tool >= ROSE_MIX && tool <= VIOLET_MIX { change_gas(mut c, rival - ROSE_MIX + ROSE, tool - ROSE_MIX + ROSE) }
+    rewire(mut c, 0.0)
+    emit(mut c, EV_BUY, 0.0, 0.0, 0.0, tool)
+    1
+}
+priv fn change_gas(mut c: City, from: u64, to: u64) {
     for i in 0..HOOKS { if c.hooks[i].kind != BOARD && c.signs[i].gas == from { c.signs[i].gas = to } }
     for i in 0..RACK { if c.rack[i].gas == from { c.rack[i].gas = to } }
     for i in 0..STAMPS { if c.stamps[i].gas == from { c.stamps[i].gas = to } }
-    rewire(mut c, 0.0)
-    1
 }
 
 pub fn rank_price(c: City, i: u64) -> f64 {
@@ -201,8 +202,7 @@ pub fn tick(mut c: City, dt: f64) {
 /// most. Nobody has to wait for anything; this is only so coming back feels like coming back.
 pub fn offline(mut c: City, seconds: f64) -> f64 {
     if !finite(seconds) || seconds < 60.0 || c.mode == 1 { return 0.0 }
-    let share = if has(c, ROAD) { 0.5 } else { 0.25 }
-    let sum = (lower(7200.0, seconds) * upper(0.0, c.income) * share).floor()
+    let sum = (lower(7200.0, seconds) * upper(0.0, c.income) * 0.35).floor()
     earn(mut c, sum)
     c.made_clock = 0.0
     sum
@@ -221,8 +221,7 @@ pub fn restore(mut c: City) -> u32 {
     if c.coins > CAP || c.buzz > 1.5 || c.regulars > 1000000 { return 0 }
     for i in 0..TOOLS {
         if c.tools[i] > 1 || (c.tools[i] == 1 && tool_opens(i) > c.furthest) { return 0 }
-        let rival = tool_rival(i)
-        if rival < TOOLS && has(c, i) && has(c, rival) { return 0 }
+        if has(c, i) && peg_rival(c, i) != NONE { return 0 }
         let first = tool_needs(i)
         if first < TOOLS && has(c, i) && !has(c, first) { return 0 }
     }

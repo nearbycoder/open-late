@@ -49,7 +49,7 @@ export class Camera {
     this.a.at.set(g.x, g.y + 1.46, g.z - .18)
     this.a.eye.set(g.x, this.a.at.y + Math.sin(pitch) * need, this.a.at.z + Math.cos(pitch) * need)
     // Outside.
-    const f = this.frame(), tilt = THREE.MathUtils.lerp(50, 42, THREE.MathUtils.clamp((this.zoom - 1) / 2, 0, 1)) * rad, d = f.far / this.zoom
+    const f = this.frame(), tilt = THREE.MathUtils.lerp(45, 38, THREE.MathUtils.clamp((this.zoom - 1) / 2, 0, 1)) * rad, d = f.far / this.zoom
     this.b.at.set(s.wide * TILE / 2 + this.pan.x, 1.5, s.length / 2 + this.pan.y + 1)
     this.b.eye.set(this.b.at.x, this.b.at.y + Math.sin(tilt) * d, this.b.at.z + Math.cos(tilt) * d)
     const t = smooth(1 - this.mix)

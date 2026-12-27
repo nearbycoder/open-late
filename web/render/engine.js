@@ -36,6 +36,7 @@ export class Engine {
       ...this.field.uniforms,
       uTime: { value: 0 }, uRain: { value: .25 }, uWet: { value: 1 },
       uSunDir: { value: new THREE.Vector3(-.4, .8, .3).normalize() }, uSunColor: { value: new THREE.Color(.20, .19, .36) },
+      uAwake: { value: 0 },
       uSkyUp: { value: new THREE.Color(.13, .095, .22) }, uSkyDown: { value: new THREE.Color(.055, .034, .085) },
       uFogColor: { value: new THREE.Color(.060, .030, .092) }, uFogDensity: { value: .0055 }, uFogTop: { value: 13 },
       uShadow: { value: null }, uShadowMatrix: { value: new THREE.Matrix4() }, uShadowOn: { value: 0 },

@@ -42,7 +42,7 @@ export function solid(shared, extra = {}) {
       }`,
     fragmentShader: head + G.noise + G.field + G.sky + G.texset + bump + G.shade + /* glsl */`
       in vec3 vP, vN; in vec2 vUv; flat in float vLayer; in vec3 vInfo; in vec4 vTint; out vec4 o;
-      uniform float uGlow, uClip, uWet; uniform vec3 uTintAll;
+      uniform float uGlow, uClip, uWet, uAwake; uniform vec3 uTintAll;
       #ifdef LAMP
       uniform vec3 uKey, uKeyColor; uniform vec4 uFlame;
       vec3 lamp(vec3 at, vec3 rgb, vec3 p, vec3 n, vec3 v, vec3 albedo, float rough, float metal) {
@@ -71,8 +71,14 @@ export function solid(shared, extra = {}) {
         rough = mix(rough, .16, up * .45 + pool * .45); albedo *= 1. - .4 * up;
         n = normalize(mix(n, ng, pool * .8));
         float ao = vTint.a * mix(.55, 1., smoothstep(-.1, 1.4, vP.y));
+        // Windows come on one at a time as the street wakes: their glow is stored below zero,
+        // as how awake it has to be.
+        float glow = vInfo.z;
+        if (glow < 0.) { glow = smoothstep(-glow, -glow + .03, uAwake); albedo *= mix(.05, .6, glow); rough = .2; glow *= 1.05 + .5 * vnoise(vP.xy * 1.3 + vP.z); }
         vec3 c = shadeSurface(vP, n, ng, v, albedo, rough, vInfo.y, ao);
-        c += tex * vTint.rgb * vInfo.z * uGlow;
+        // Standing water up on the roofs holds a little of the sky.
+        c += uSkyUp * (pool * .55 + up * .12) * (.35 + pow(1. - max(dot(n, v), 0.), 2.) * 2.2);
+        c += tex * vTint.rgb * glow * uGlow;
         #ifdef LAMP
         c += lamp(uKey, uKeyColor, vP, n, v, albedo, rough, vInfo.y) * ao + lamp(uFlame.xyz, vec3(1., .5, .22) * uFlame.w, vP, n, v, albedo, rough, vInfo.y);
         #endif

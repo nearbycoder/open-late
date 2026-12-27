@@ -159,6 +159,8 @@ pub struct City {
     shapes: [u64; 24] = [0; 24]
     // Progress on the block.
     step: u64 = 0
+    // Where the running count stood when this step began.
+    mark: u64 = 0
     ready: u64 = 0
     nights: u64 = 0
     nights_ever: u64 = 0

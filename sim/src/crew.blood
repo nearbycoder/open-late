@@ -7,7 +7,7 @@ pub fn arm_period(c: City) -> f64 { if has(c, CAM) { 11.0 } else { 22.0 } }
 pub fn crew_tick(mut c: City, dt: f64) {
     if has(c, ARM) && c.arm_on == 1 && c.stamps[0].on == 1 {
         c.arm = lower(arm_period(c), c.arm + dt)
-        if c.arm >= arm_period(c) && free_slot(c) < RACK {
+        if c.arm >= arm_period(c) && free_slot(c) + 1 < rack_room(c) {
             c.arm = 0.0
             let runs: u64 = if has(c, SECOND_ARM) { 2 } else { 1 }
             for n in 0..runs { arm_bend(mut c, n) }

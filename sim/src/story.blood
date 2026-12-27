@@ -12,6 +12,7 @@ pub const ASK_BOARDS: u64 = 7
 pub const ASK_SAGS: u64 = 8
 pub const ASK_FERRIES: u64 = 9
 pub const ASK_PYLONS: u64 = 10
+pub const ASK_GROWN: u64 = 11
 pub const ASK_WISHES: u64 = 12
 pub const ASK_RIDES: u64 = 13
 pub const STEPS: u64 = 5
@@ -20,29 +21,36 @@ pub const STEPS: u64 = 5
 pub fn asks(d: u64, step: u64) -> (u64, u64) {
     let kinds: [u64; 40] = [
         ASK_SIGNS, ASK_SHOPS, ASK_TOOL, ASK_SHOPS, ASK_NIGHTS,
-        ASK_SHOPS, ASK_WISHES, ASK_NIGHTS, ASK_SHOPS, ASK_NIGHTS,
-        ASK_SHOPS, ASK_CHASE, ASK_WALK, ASK_NIGHTS, ASK_SHOPS,
-        ASK_SHOPS, ASK_RIDES, ASK_NIGHTS, ASK_SHOPS, ASK_NIGHTS,
-        ASK_SHOPS, ASK_FERRIES, ASK_NIGHTS, ASK_SHOPS, ASK_NIGHTS,
-        ASK_SHOPS, ASK_BOARDS, ASK_NIGHTS, ASK_BOARDS, ASK_NIGHTS,
-        ASK_SHOPS, ASK_SAGS, ASK_TOOL, ASK_NIGHTS, ASK_SHOPS,
-        ASK_SHOPS, ASK_NIGHTS, ASK_PYLONS, ASK_NIGHTS, ASK_PYLONS,
+        ASK_SHOPS, ASK_WISHES, ASK_NIGHTS, ASK_WISHES, ASK_NIGHTS,
+        ASK_SHOPS, ASK_CHASE, ASK_WALK, ASK_GROWN, ASK_NIGHTS,
+        ASK_RIDES, ASK_SHOPS, ASK_RIDES, ASK_GROWN, ASK_NIGHTS,
+        ASK_SHOPS, ASK_FERRIES, ASK_GROWN, ASK_FERRIES, ASK_NIGHTS,
+        ASK_SHOPS, ASK_BOARDS, ASK_GROWN, ASK_NIGHTS, ASK_BOARDS,
+        ASK_SHOPS, ASK_SAGS, ASK_TOOL, ASK_GROWN, ASK_NIGHTS,
+        ASK_SHOPS, ASK_PYLONS, ASK_NIGHTS, ASK_PYLONS, ASK_PYLONS,
     ]
     let counts: [u64; 40] = [
-        1, 3, ARGON_GAS, 8, 150,
-        4, 1, 250, 11, 1000,
-        5, 4, 7, 900, 16,
-        5, 80, 450, 14, 1300,
-        7, 2, 900, 18, 3200,
-        7, 1, 900, 3, 2600,
-        8, 1, PLATES, 1400, 22,
-        12, 400, 5, 900, 12,
+        1, 3, ARGON_GAS, 8, 300,
+        5, 1, 550, 4, 1700,
+        6, 5, 7, 9, 1800,
+        40, 8, 300, 8, 1900,
+        8, 3, 9, 12, 4000,
+        8, 1, 9, 3300, 3,
+        9, 1, PLATES, 12, 3300,
+        10, 4, 700, 8, 12,
     ]
     let i = less(7, d) * STEPS + less(4, step)
     (kinds[i], counts[i])
 }
 
+/// How far along a step is. Things that are counted are counted from when they were asked for.
 pub fn progress(c: City, step: u64) -> u64 {
+    let (kind, _n) = asks(c.district, step)
+    let n = tally(c, step)
+    if kind == ASK_NIGHTS || kind == ASK_RIDES || kind == ASK_FERRIES || kind == ASK_SAGS || kind == ASK_WISHES { return if n > c.mark { n - c.mark } else { 0 } }
+    n
+}
+priv fn tally(c: City, step: u64) -> u64 {
     let (kind, _n) = asks(c.district, step)
     match kind {
         ASK_SIGNS => hung(c),
@@ -54,6 +62,7 @@ pub fn progress(c: City, step: u64) -> u64 {
         ASK_SAGS => c.night,
         ASK_FERRIES => c.ferry_load,
         ASK_PYLONS => c.pylon_lit,
+        ASK_GROWN => grown(c),
         ASK_WISHES => c.wants_done,
         ASK_RIDES => c.rides,
         _ => 0,
@@ -75,6 +84,12 @@ pub fn longest_chase(c: City) -> u64 {
     }
     best
 }
+/// Shops that have been busy enough to grow a second level.
+priv fn grown(c: City) -> u64 {
+    let n: u64 = 0
+    for h in 0..c.hook_count { if is_shop(c.hooks[h]) && c.hooks[h].level >= 2 { n += 1 } }
+    n
+}
 priv fn boards_down(c: City) -> u64 {
     let boards: u64 = 0
     for h in 0..c.hook_count { if c.hooks[h].kind == BOARD { boards += 1 } }
@@ -89,6 +104,7 @@ pub fn story_tick(mut c: City) {
     if !done { return }
     if c.district == 6 && kind == ASK_SAGS { c.truth = 1 }
     c.step += 1
+    c.mark = tally(c, less(STEPS - 1, c.step))
     gift(mut c, wage(c.district) * 30.0)
     emit(mut c, EV_STEP, 0.0, 0.0, 0.0, c.step)
     if c.step >= STEPS {
@@ -110,6 +126,7 @@ pub fn settle_in(mut c: City, d: u64, plan: Vec<str>) {
     c.district = d
     if d > c.furthest { c.furthest = d }
     c.step = 0
+    c.mark = 0
     c.ready = 0
     c.nights = 0
     c.visits = 0
@@ -204,7 +221,7 @@ priv fn pylon_at(c: City, tile: u64, n: u64) -> bool {
 }
 
 /// People standing under a support light its length of the great sign.
-pub const PYLON_FILL: f64 = 30.0
+pub const PYLON_FILL: f64 = 45.0
 priv fn people_on(c: City, tile: u64) -> f64 {
     let n: f64 = 0.0
     let near = c.head[tile].to_u64()
@@ -223,9 +240,14 @@ pub fn pylons_tick(mut c: City, dt: f64) {
             continue
         }
         let at = c.pylons[k]
-        let n = people_on(c, at)
-        if at > 0 { n += people_on(c, at - 1) * 0.5 }
-        if at + 1 < TILES { n += people_on(c, at + 1) * 0.5 }
+        // Everyone at its foot counts, and half of everyone a tile away.
+        let n = people_on(c, at) * 0.5
+        for z in 0..3u64 {
+            for x in 0..3u64 {
+                let there = at + z * W + x
+                if there >= W + 1 && there - W - 1 < TILES { n += people_on(c, there - W - 1) * 0.5 }
+            }
+        }
         for h in 0..c.hook_count { if c.hooks[h].tile == c.pylons[k] { n += c.hooks[h].inside.to_f64() * 0.5 } }
         c.pylon_charge[k] = lower(PYLON_FILL, c.pylon_charge[k] + lower(8.0, n) * dt)
         if c.pylon_charge[k] >= PYLON_FILL {

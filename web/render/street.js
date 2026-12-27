@@ -240,7 +240,7 @@ export class Street {
       b.box(-.05, h + P, -.4, T + .05, h + P + .14, .1, { layer: L.sidewalk, tint: [.5, .46, .52], scale: .3 }, 'fblrtd')
       if (isStreet(edge) && t !== K.HOUSE) this.sideWall(b, h, r2, dz === 1)
       else if (isStreet(edge) && dz !== 1) this.sideWall(b, h, r2, false)
-      else if (h - base > 2.6 && hash(x, z, dx * 3 + dz + 9) > .5) this.windowAt(b, 1.4, base + 1.1, hash(x, z, 31) > .86)
+      else if (h - base > 2.6 && hash(x, z, dx * 3 + dz + 9) > .5) this.windowAt(b, 1.4, base + 1.1, hash(x, z, 31 + dx) * .98 + .01)
     }
     b.frame()
     b.quad([X, h, Z + D], [X + T, h, Z + D], [X + T, h, Z], [X, h, Z], [0, 1, 0], { layer: L.tar, scale: .16, tint: [.95, .92, 1.05], shift: r })
@@ -248,7 +248,7 @@ export class Street {
   }
   windowAt(b, u, v, lit, w = 1.15, h = 1.5) {
     const frame = { layer: L.wood, tint: [.36, .33, .36], scale: .8 }
-    const glass = lit ? { layer: L.plaster, tint: [1, .58, .24], glow: .85, scale: .3 } : { layer: L.tin, tint: [.10, .12, .17], rough: .22, scale: .05 }
+    const glass = lit ? { layer: L.plaster, tint: lit > .93 ? [.42, .62, 1] : [1, .5 + lit * .14, .2 + lit * .1], glow: -lit, scale: .3 } : { layer: L.tin, tint: [.10, .12, .17], rough: .22, scale: .05 }
     b.quad([u, v, .015], [u + w, v, .015], [u + w, v + h, .015], [u, v + h, .015], [0, 0, 1], glass)
     b.box(u - .08, v - .08, 0, u, v + h + .08, .09, frame); b.box(u + w, v - .08, 0, u + w + .08, v + h + .08, .09, frame)
     b.box(u, v + h, 0, u + w, v + h + .09, .09, frame); b.box(u + w / 2 - .025, v, 0, u + w / 2 + .025, v + h, .05, frame, 'flr'); b.box(u, v + h * .55, 0, u + w, v + h * .55 + .05, .05, frame, 'ftd')
@@ -256,12 +256,12 @@ export class Street {
   }
   // Blank frontage: windows, a drainpipe, a boarded door, a rolled shutter.
   sideWall(b, h, r, south) {
-    const lit = k => hash(Math.floor(r * 997), k, 4) > .84
+    const lit = k => { const v = hash(Math.floor(r * 997), k, 4); return v > .86 ? 0 : .02 + v * 1.1 }
     if (h > 5) { this.windowAt(b, 1.0, 3.5, lit(1)); this.windowAt(b, 3.7, 3.5, lit(2)) }
     if (r < .4) {
       b.box(1.1, .1, 0, 3.9, 2.7, .05, { layer: L.tin, tint: [.42, .4, .46], metal: .6, scale: .55 }, 'f', .6)
       b.box(.95, 2.7, 0, 4.05, 3.0, .28, { layer: L.tin, tint: [.3, .28, .33], metal: .5 }, 'fblrtd')
-    } else if (r < .7) { this.windowAt(b, 1.1, 1.0, lit(3), 1.3, 1.4); this.windowAt(b, 3.6, 1.0, false, 1.3, 1.4) } else {
+    } else if (r < .7) { this.windowAt(b, 1.1, 1.0, lit(3), 1.3, 1.4); this.windowAt(b, 3.6, 1.0, lit(4), 1.3, 1.4) } else {
       b.box(2.2, .1, 0, 3.4, 2.4, .06, { layer: L.wood, tint: [.42, .3, .32], scale: .45 }, 'f', .6)
       b.box(2.05, .1, 0, 2.2, 2.55, .12, { layer: L.wood, tint: [.3, .26, .3] }); b.box(3.4, .1, 0, 3.55, 2.55, .12, { layer: L.wood, tint: [.3, .26, .3] }); b.box(2.05, 2.4, 0, 3.55, 2.55, .14, { layer: L.wood, tint: [.3, .26, .3] })
     }
