@@ -1,0 +1,485 @@
+namespace sim
+
+// People. Each one wants something, looks for a sign that promises it within sight, walks
+// there, spends, and looks again. They follow light because they can see it, so a gap in
+// the light is the edge of their world.
+pub const WALKING: u32 = 1
+pub const STANDING: u32 = 2
+pub const HOMEWARD: u32 = 3
+pub const QUEUEING: u32 = 4
+pub const ABOARD: u32 = 5
+pub const STARING: u32 = 6
+pub const INDOORS: u32 = 7
+
+// Bits of `look`: the low byte picks a body and coat, these say how they came.
+pub const PAIRED: u32 = 256
+pub const DOG: u32 = 512
+pub const FERRIED: u32 = 1024
+// Bit of `tastes` set once this person's full night has been counted.
+const COUNTED: u32 = 8
+
+pub fn crowd_limit(c: City) -> u64 {
+    let base: [u64; 8] = [70, 110, 170, 220, 280, 330, 380, 440]
+    let n = base[less(7, c.district)] + c.ranks[R_CROWD] * 25
+    if has(c, FAMILIES) { n += 160 }
+    less(FOLK - 8, n)
+}
+pub fn stamina(c: City) -> u64 { if has(c, SHOES) { 6 } else { 4 } }
+pub fn pace(c: City) -> f64 { if has(c, SONG) { 1.15 } else { 0.85 } }
+
+/// Appetites come round in order: food, then dancing, then rest. Until a gas has been
+/// found nobody knows to miss it.
+pub fn next_want(c: City, want: u64) -> u64 {
+    if want == 0 { return if has(c, GOLD_GAS) { 1 } else if has(c, ARGON_GAS) { 2 } else { 0 } }
+    if want == 1 { return if has(c, ARGON_GAS) { 2 } else { 0 } }
+    0
+}
+
+pub fn spot(c: City, i: u64) -> u64 {
+    let x = less(W - 1, c.px[i].to_u64())
+    let z = less(H - 1, c.pz[i].to_u64())
+    z * W + x
+}
+
+pub fn spawn(mut c: City, tile: u64, want: u64, look: u32) -> u64 {
+    if c.folk_count >= crowd_limit(c) { return FOLK }
+    for i in 0..FOLK {
+        if c.state[i] != 0 { continue }
+        c.px[i] = (tile_x(tile) + (random(mut c) - 0.5) * 0.7).to_f32()
+        c.pz[i] = (tile_z(tile) + (random(mut c) - 0.5) * 0.7).to_f32()
+        c.vx[i] = 0.0
+        c.vz[i] = 0.0
+        c.stride[i] = (random(mut c) * 6.0).to_f32()
+        c.lane[i] = (random(mut c) * 0.62 - 0.31).to_f32()
+        c.timer[i] = 0.0
+        c.state[i] = WALKING
+        c.want[i] = want.to_u32()
+        c.walk[i] = 0
+        c.streak[i] = 0
+        c.tastes[i] = 0
+        c.chased[i] = 0
+        c.seen[i] = 0
+        c.hop[i] = tile.to_u32()
+        c.look[i] = look | (random(mut c) * 255.0).to_u32()
+        c.folk_count += 1
+        if !choose(mut c, i) {
+            c.state[i] = 0
+            c.folk_count -= 1
+            return FOLK
+        }
+        return i
+    }
+    FOLK
+}
+
+/// What one sign is worth to one person from where they stand.
+priv fn appeal(c: City, i: u64, hook: u64, at: u64) -> f64 {
+    let s = c.signs[hook]
+    if s.on == 0 || s.lit < 0.12 || c.seen[i] >> hook & 1 == 1 { return 0.0 }
+    let d = to_hook(c, hook, at)
+    let h = c.hooks[hook]
+    if h.kind == BOARD {
+        if d > 9 { return 0.0 }
+        return sq(30.0 * wide_pull(c) * h.grip / (1.0 + 0.16 * d.to_f64()))
+    }
+    let sight = s.reach * (0.6 + 0.4 * lower(1.0, s.lit)) + (if c.walk[i] == 0 { first_look(c) } else { 0.0 })
+    if d.to_f64() > sight { return 0.0 }
+    let taste = if answers(s.gas) & (1u64 << c.want[i].to_u64()) != 0 { 1.8 } else { 0.55 }
+    let room = if is_shop(h) && h.inside + h.waiting >= seats(c, hook) { 0.12 } else { 1.0 }
+    sq(s.lure * s.lit * taste * room / (1.0 + 0.16 * d.to_f64()))
+}
+/// People arriving look harder: they've come out for something.
+pub fn first_look(c: City) -> f64 { if has(c, HANDBILLS) { 6.0 } else { 3.0 } }
+// Halcyon keeps up with you: its boards pull as hard as an ordinary good sign.
+priv fn wide_pull(c: City) -> f64 { 1.0 + 0.5 * rank(c, R_PULL) + (if has(c, DOUBLE) { 0.6 } else { 0.0 }) + (if has(c, TRIPLE) { 0.9 } else { 0.0 }) }
+
+/// Picks where to go next. False when nothing in sight is worth the walk.
+pub fn choose(mut c: City, i: u64) -> bool {
+    let at = spot(c, i)
+    let total: f64 = 0.0
+    let score: [f64; 48] = [0.0; 48]
+    for h in 0..c.hook_count {
+        score[h] = appeal(c, i, h, at)
+        total += score[h]
+    }
+    if total <= 0.0 { return false }
+    let mark = random(mut c) * total
+    for h in 0..c.hook_count {
+        mark -= score[h]
+        if mark <= 0.0 && score[h] > 0.0 {
+            c.goal[i] = h.to_u32()
+            c.state[i] = WALKING
+            c.hop[i] = at.to_u32()
+            return true
+        }
+    }
+    false
+}
+
+pub fn go_home(mut c: City, i: u64) {
+    let at = spot(c, i)
+    let best: u64 = 0
+    let near: u64 = 999
+    for g in 0..c.gate_count {
+        let d = to_gate(c, g, at)
+        if d < near {
+            near = d
+            best = g
+        }
+    }
+    c.state[i] = HOMEWARD
+    c.goal[i] = best.to_u32()
+    c.hop[i] = at.to_u32()
+}
+
+pub fn vanish(mut c: City, i: u64) {
+    if c.state[i] == 0 { return }
+    c.state[i] = 0
+    if c.folk_count > 0 { c.folk_count -= 1 }
+}
+
+/// Rebuilds the per-tile lists used to keep people apart.
+pub fn sort_folk(mut c: City) {
+    c.head = [0; 416]
+    for i in 0..FOLK {
+        let s = c.state[i]
+        if s == 0 || s == INDOORS || s == ABOARD { continue }
+        let at = spot(c, i)
+        c.after[i] = c.head[at]
+        c.head[at] = (i + 1).to_u32()
+    }
+}
+
+/// One tick of everybody. Shops count heads afresh each time, so nobody is ever lost.
+pub fn walk_all(mut c: City, dt: f64) {
+    for h in 0..c.hook_count {
+        c.hooks[h].inside = 0
+        c.hooks[h].waiting = 0
+    }
+    for i in 0..FOLK {
+        let g = c.goal[i].to_u64()
+        if c.state[i] == INDOORS { c.hooks[g].inside += 1 }
+        if c.state[i] == STANDING || c.state[i] == STARING { c.hooks[g].waiting += 1 }
+    }
+    for h in 0..c.hook_count {
+        let n = (c.hooks[h].inside + c.hooks[h].waiting).to_f64()
+        c.signs[h].crowd += (n - c.signs[h].crowd) * bound(dt * 1.5, 0.0, 1.0)
+    }
+    let steps: f64 = 0.0
+    for i in 0..FOLK {
+        match c.state[i] {
+            0 | ABOARD => {},
+            WALKING | HOMEWARD => {
+                steps += if chartered(c, 2, C_DYNAMO) && c.chased[i] > 0 { 2.0 } else { 1.0 }
+                walk_one(mut c, i, dt)
+            },
+            QUEUEING => mill(mut c, i, dt),
+            _ => {
+                if c.state[i] == INDOORS && has(c, DYNAMO) && c.hooks[c.goal[i].to_u64()].trade == GOLD + 1 { steps += 6.0 }
+                rest_one(mut c, i, dt)
+            },
+        }
+    }
+    let watts = steps * 0.45 * (if has(c, PLATES) { 2.0 } else { 1.0 }) + c.made
+    c.footfall += (watts - c.footfall) * bound(dt * 0.8, 0.0, 1.0)
+}
+
+priv fn mill(mut c: City, i: u64, dt: f64) {
+    let ease = bound(dt * 5.0, 0.0, 1.0).to_f32()
+    c.vx[i] -= c.vx[i] * ease
+    c.vz[i] -= c.vz[i] * ease
+}
+
+priv fn rest_one(mut c: City, i: u64, dt: f64) {
+    mill(mut c, i, dt)
+    c.timer[i] -= dt.to_f32()
+    if c.timer[i] > 0.0 { return }
+    let hook = c.goal[i].to_u64()
+    if c.state[i] == STARING {
+        if has(c, SHOULDER) && choose(mut c, i) { return }
+        go_home(mut c, i)
+        return
+    }
+    // A theatre keeps its audience until the show lets out.
+    if c.hooks[hook].kind == THEATRE && c.state[i] == INDOORS && c.hooks[hook].show > 0.0 && rule(c, SHOWS) { return }
+    finish(mut c, i, hook)
+}
+
+/// The next tile on the way, or the same tile when there is nowhere better.
+priv fn step_from(mut c: City, field: u64, at: u64) -> u64 {
+    let base = field * TILES
+    let here = c.steps[base + at]
+    let best = here
+    let to = at
+    let x = at % W
+    let flip = random(mut c) < 0.5
+    let ways: [u64; 4] = [at, at, at, at]
+    if x > 0 { ways[0] = at - 1 }
+    if x + 1 < W { ways[1] = at + 1 }
+    if at >= W { ways[2] = at - W }
+    if at + W < TILES { ways[3] = at + W }
+    for k in 0..4u64 {
+        let way = ways[if flip { 3 - k } else { k }]
+        if c.steps[base + way] < best {
+            best = c.steps[base + way]
+            to = way
+        }
+    }
+    to
+}
+
+priv fn walk_one(mut c: City, i: u64, dt: f64) {
+    let at = spot(c, i)
+    let home = c.state[i] == HOMEWARD
+    let goal = c.goal[i].to_u64()
+    let field = if home { HOOKS + goal } else { goal }
+    let left = c.steps[field * TILES + at].to_u64()
+    if left == 0 {
+        if home {
+            leave(mut c, i)
+            return
+        }
+        if near_door(c, i, goal) {
+            arrive(mut c, i, goal)
+            return
+        }
+    }
+    let hop = c.hop[i].to_u64()
+    if hop == at || c.steps[field * TILES + hop] >= c.steps[field * TILES + at] {
+        hop = step_from(mut c, field, at)
+        c.hop[i] = hop.to_u32()
+        // No neighbour is closer, but the tram stop is on the way: wait for a car.
+        if hop == at && left > 0 {
+            if left < FAR && c.tiles[at].to_u64() == STOP {
+                board_queue(mut c, i, field, at)
+            } else if left == FAR {
+                stranded(mut c, i, at)
+            }
+            return
+        }
+    }
+    stride_to(mut c, i, at, hop, left == 0, goal, dt)
+    if c.rain > 0.5 && !has(c, UMBRELLAS) && !home && !covered(c, at) && random(mut c) < dt * 0.035 { go_home(mut c, i) }
+    if has(c, DANCERS) && c.streak[i] >= 3 && random(mut c) < dt * 0.4 { street_dance(mut c, i) }
+}
+
+priv fn near_door(c: City, i: u64, hook: u64) -> bool {
+    let (x, z) = place_at(c, i, hook)
+    sq(c.px[i].to_f64() - x) + sq(c.pz[i].to_f64() - z) < 0.03
+}
+
+/// Where this person stands when they come to a sign: a loose arc in front of the door.
+pub fn place_at(c: City, i: u64, hook: u64) -> (f64, f64) {
+    let h = c.hooks[hook]
+    let spread = c.lane[i].to_f64() * 2.3
+    let depth = ((i * 37) % 10).to_f64() * 0.05
+    if h.kind == POST { return (tile_x(h.tile) + spread * 0.8, tile_z(h.tile) + depth - 0.1) }
+    match h.face {
+        1 => (tile_x(h.tile) - 0.3 + depth, tile_z(h.tile) + spread * 0.8),
+        2 => (tile_x(h.tile) + 0.3 - depth, tile_z(h.tile) + spread * 0.8),
+        _ => (tile_x(h.tile) + spread * 0.8, tile_z(h.tile) - 0.3 + depth),
+    }
+}
+
+priv fn stride_to(mut c: City, i: u64, at: u64, hop: u64, last: bool, goal: u64, dt: f64) {
+    let px = c.px[i].to_f64()
+    let pz = c.pz[i].to_f64()
+    let tx = tile_x(hop)
+    let tz = tile_z(hop)
+    let lane = c.lane[i].to_f64()
+    // Keep right, each in their own line, so two streams can pass.
+    if hop == at + 1 {
+        tz += 0.16 + lane * 0.8
+    } else if hop + 1 == at {
+        tz += lane * 0.8 - 0.16
+    } else if hop > at {
+        tx += lane * 0.8 - 0.16
+    } else if hop < at {
+        tx += 0.16 + lane * 0.8
+    }
+    if last {
+        let (x, z) = place_at(c, i, goal)
+        tx = x
+        tz = z
+    }
+    let dx = tx - px
+    let dz = tz - pz
+    let d = upper(0.0001, (dx * dx + dz * dz).sqrt())
+    let quick = pace(c) * (0.85 + ((i * 53) % 32).to_f64() / 100.0)
+    if c.chased[i] > 0 { quick *= if has(c, QUICK) { 2.0 } else { 1.4 } }
+    if c.rain > 0.4 { quick *= 1.12 }
+    if last { quick = lower(quick, 0.25 + d * 2.2) }
+    let ax = dx / d * quick
+    let az = dz / d * quick
+    let near = c.head[at].to_u64()
+    let seen: u64 = 0
+    while near > 0 && seen < 14 {
+        let j = near - 1
+        near = c.after[j].to_u64()
+        seen += 1
+        if j == i { continue }
+        let ox = px - c.px[j].to_f64()
+        let oz = pz - c.pz[j].to_f64()
+        let q = ox * ox + oz * oz
+        if q < 0.0225 && q > 0.0000001 {
+            let away = (0.15 - q.sqrt()) * 9.0 / q.sqrt()
+            ax += ox * away
+            az += oz * away
+        }
+    }
+    let ease = bound(dt * 7.0, 0.0, 1.0)
+    let vx = c.vx[i].to_f64()
+    let vz = c.vz[i].to_f64()
+    vx += (ax - vx) * ease
+    vz += (az - vz) * ease
+    let nx = px + vx * dt
+    let nz = pz + vz * dt
+    // Walls are solid; slide along them.
+    if !open_at(c, nx, pz) { nx = px }
+    if !open_at(c, nx, nz) { nz = pz }
+    c.px[i] = nx.to_f32()
+    c.pz[i] = nz.to_f32()
+    c.vx[i] = vx.to_f32()
+    c.vz[i] = vz.to_f32()
+    c.stride[i] = (c.stride[i].to_f64() + (vx * vx + vz * vz).sqrt() * dt * 9.0).to_f32()
+}
+
+priv fn open_at(c: City, x: f64, z: f64) -> bool {
+    if x < 0.02 || z < 0.02 || x > W.to_f64() - 0.02 || z > H.to_f64() - 0.02 { return false }
+    let kind = c.tiles[z.to_u64() * W + x.to_u64()].to_u64()
+    kind != WALL && kind != HOUSE && kind != WATER && kind != SHOP
+}
+
+// A bridge went up under them or cut them off. Step to solid ground and think again.
+priv fn stranded(mut c: City, i: u64, at: u64) {
+    if c.tiles[at].to_u64() == BRIDGE {
+        let to = if at >= W && walkable(c, at - W) { at - W } else if at + W < TILES && walkable(c, at + W) { at + W } else if at >= W * 2 { at - W * 2 } else { at }
+        c.px[i] = tile_x(to).to_f32()
+        c.pz[i] = tile_z(to).to_f32()
+        c.hop[i] = to.to_u32()
+    }
+    if !choose(mut c, i) { go_home(mut c, i) }
+}
+
+priv fn arrive(mut c: City, i: u64, hook: u64) {
+    let h = c.hooks[hook]
+    if c.signs[hook].on == 0 {
+        if !choose(mut c, i) { go_home(mut c, i) }
+        return
+    }
+    c.seen[i] = c.seen[i] | (1u64 << hook)
+    if h.kind == BOARD {
+        c.state[i] = STARING
+        c.timer[i] = 7.0
+        c.hooks[hook].grip = lower(1.0, h.grip + 0.0012)
+        return
+    }
+    if is_shop(h) && h.inside + h.waiting >= seats(c, hook) {
+        // Full. Look for somewhere else rather than stand in the wet.
+        if !choose(mut c, i) { go_home(mut c, i) }
+        return
+    }
+    if is_shop(h) && h.open >= 1.0 {
+        c.state[i] = INDOORS
+        c.hooks[hook].inside += 1
+        let stay: [f64; 3] = [3.0, 3.6, 2.6]
+        c.timer[i] = (stay[less(2, c.want[i].to_u64())] + random(mut c)).to_f32()
+    } else {
+        c.state[i] = STANDING
+        c.hooks[hook].waiting += 1
+        let pause: f64 = if h.kind == POST { 0.7 } else { 1.8 }
+        c.timer[i] = pause.to_f32()
+    }
+}
+
+/// The end of a stop: pay, change your mind about what you want, look for the next light.
+priv fn finish(mut c: City, i: u64, hook: u64) {
+    let s = c.signs[hook]
+    if s.on == 0 {
+        if !choose(mut c, i) { go_home(mut c, i) }
+        return
+    }
+    let wanted = c.want[i].to_u64()
+    let bits = answers(s.gas)
+    let choices = has(c, GOLD_GAS) || has(c, ARGON_GAS)
+    let carried = chartered(c, 2, C_RUNNING) && c.chased[i] > 0
+    let tuned = choices && (bits & (1u64 << wanted) != 0 || carried)
+    c.walk[i] += 1
+    c.visits += 1
+    c.signs[hook].visits += 1
+    if c.walk[i].to_u64() > c.best_walk { c.best_walk = c.walk[i].to_u64() }
+    if s.gas != VIOLET { c.tastes[i] = c.tastes[i] | bits.to_u32() }
+    if tuned {
+        c.streak[i] += 1
+        let want = next_want(c, wanted)
+        // A mix can settle two appetites in one stop.
+        if want != wanted && bits & (1u64 << want) != 0 {
+            c.streak[i] += 1
+            want = next_want(c, want)
+        }
+        c.want[i] = want.to_u32()
+        c.buzz = lower(1.5, c.buzz + 0.006)
+    } else {
+        c.streak[i] = 0
+        if bits & (1u64 << wanted) != 0 { c.want[i] = next_want(c, wanted).to_u32() }
+    }
+    takings(mut c, i, hook, tuned)
+    trade(mut c, hook)
+    spill(mut c, hook)
+    if c.tastes[i] & 15 == 7 { full_night(mut c, i, hook) }
+    if has(c, RICH_ARGON) && bits & 4 != 0 { c.seen[i] = 1u64 << hook }
+    if chartered(c, 1, M_LANDMARK) && s.visits >= 60 { c.seen[i] = c.seen[i] & ~(1u64 << hook) }
+    let back: u64 = if chartered(c, 3, N_USUAL) { 2 } else if has(c, LOYALTY) { 3 } else { 0 }
+    if back > 0 && c.walk[i].to_u64() % (back + 1) == back { c.seen[i] = 1u64 << hook }
+    if carry_on(mut c, i, hook) { return }
+    let tired = c.walk[i].to_u64() >= stamina(c) && c.look[i] & DOG == 0
+    if tired || c.walk[i] >= 40 || !choose(mut c, i) { go_home(mut c, i) }
+}
+
+/// A chase throws people to its next sign, whatever they had in mind.
+priv fn carry_on(mut c: City, i: u64, hook: u64) -> bool {
+    let link = c.signs[hook].link
+    if link == 0 {
+        if c.chased[i] >= 5 && chartered(c, 2, C_LAST) { last_dance(mut c, i, hook) }
+        c.chased[i] = 0
+        return false
+    }
+    let to = link - 1
+    if c.signs[to].on == 0 { return false }
+    let again = c.seen[i] >> to & 1 == 1
+    if again && (!chartered(c, 2, C_ROUND) || c.chased[i].to_u64() > 14) {
+        c.chased[i] = 0
+        return false
+    }
+    c.chased[i] += 1
+    c.goal[i] = to.to_u32()
+    c.state[i] = WALKING
+    c.hop[i] = spot(c, i).to_u32()
+    if chartered(c, 2, C_SLIPSTREAM) { sweep(mut c, i, to) }
+    true
+}
+
+priv fn sweep(mut c: City, i: u64, to: u64) {
+    let near = c.head[spot(c, i)].to_u64()
+    let n: u64 = 0
+    while near > 0 && n < 4 {
+        let j = near - 1
+        near = c.after[j].to_u64()
+        if c.chased[j] > 0 || (c.state[j] != WALKING && c.state[j] != HOMEWARD) || c.seen[j] >> to & 1 == 1 { continue }
+        c.chased[j] = 1
+        c.goal[j] = to.to_u32()
+        c.state[j] = WALKING
+        c.hop[j] = spot(c, j).to_u32()
+        n += 1
+    }
+}
+
+priv fn leave(mut c: City, i: u64) {
+    if has(c, ROAD) && c.walk[i] > 0 {
+        let g = c.gates[c.goal[i].to_u64()]
+        let sum = wage(c.district) * 2.0 * pay_scale(c)
+        earn(mut c, sum)
+        emit(mut c, EV_VISIT, tile_x(g), tile_z(g), sum, 254)
+    }
+    vanish(mut c, i)
+}

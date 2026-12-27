@@ -1,0 +1,318 @@
+namespace sim
+
+// The catalogue. tools/bindings.mjs reads the comment above each constant for the name
+// and the line on the ticket, so the words stay beside the rule they describe.
+// Drawer Torch|What your hands can do
+/// Ribbon Burner | A wider flame. Tight curves stay clean at twice the speed.
+pub const RIBBON: u64 = 0
+/// Steady Rest | A leather pad for your wrist. The wobble goes out of every stroke.
+pub const STEADY: u64 = 1
+/// Long Glass | Tubes half as long again, and signs seen two streets further away.
+pub const LONG: u64 = 2
+/// Double Outline | A second tube around every sign. Pull up 60%.
+pub const DOUBLE: u64 = 3
+/// Quick Pump | New signs burst alight: double pull for their first minute.
+pub const PUMP: u64 = 4
+/// Pattern Light | The right picture in the right gas pulls twice as hard.
+pub const PATTERN: u64 = 5
+/// Annealing Oven | Signs settle in. Pull grows as they stay up, to +60%.
+pub const ANNEAL: u64 = 6
+/// Cobalt Goggles | Bends over 90% clean are masterpieces. People pay double beneath them.
+pub const COBALT: u64 = 7
+/// Second Torch | Every bend makes two signs.
+pub const TWIN_TORCH: u64 = 8
+/// Triple Outline | A third tube. Pull up another 60%.
+pub const TRIPLE: u64 = 9
+/// Signature Stamp | Each copy of a signature makes the others pull 8% harder, to +80%.
+pub const STAMP: u64 = 10
+/// Mother's Hands | No sign on the street is less than 90% clean, whoever bent it.
+pub const HANDS: u64 = 11
+
+// Drawer Gas|What a colour does to people
+/// Gold Gas | Gold makes people dance. Opens dance halls.
+pub const GOLD_GAS: u64 = 12
+/// Argon Gas | Blue calms people down. Opens tea rooms, and finishes a full night.
+pub const ARGON_GAS: u64 = 13
+/// Gas Manifold | Change the gas in a hanging sign for nothing, and the shop keeps its trade.
+pub const MANIFOLD: u64 = 14
+/// Rich Neon | Hungry people order twice. Food pays double.
+pub const RICH_NEON: u64 = 15
+/// Rich Gold | Dancing spills outdoors and draws a crowd: gold pulls 50% harder.
+pub const RICH_GOLD: u64 = 16
+/// Rich Argon | A rested person forgets where they've been and starts the night again.
+pub const RICH_ARGON: u64 = 17
+/// Rose Mix | A gas that feeds and calms at once.
+pub const ROSE_MIX: u64 = 18
+/// Ember Mix | A gas that feeds and dances at once.
+pub const EMBER_MIX: u64 = 19
+/// Tide Mix | A gas that dances and calms at once, and holds twice the crowd.
+pub const TIDE_MIX: u64 = 20
+/// Violet Mix | Seen from anywhere on the block. Nobody spends a thing under it.
+pub const VIOLET_MIX: u64 = 21
+/// Phosphor Coat | Tubes store light. Signs hold most of their glow when the grid sags.
+pub const PHOSPHOR: u64 = 22
+/// Afterglow | People carry the colour with them. Every stop in tune adds 45%, not 25%.
+pub const AFTERGLOW: u64 = 23
+
+// Drawer People|Who comes, and how long they stay
+/// Word of Mouth | Half as many people again turn up.
+pub const WORD: u64 = 24
+/// Bring a Friend | One in three arrives with somebody.
+pub const FRIEND: u64 = 25
+/// Good Shoes | Everybody makes two more stops before bed.
+pub const SHOES: u64 = 26
+/// Handbills | People at the edge of the block notice signs three tiles further in.
+pub const HANDBILLS: u64 = 27
+/// Umbrella Stand | Nobody goes home because of the rain.
+pub const UMBRELLAS: u64 = 28
+/// Night Bus | A bus drops ten people at a corner every half minute.
+pub const BUS: u64 = 29
+/// Walking Song | The whole street hums it. People walk 35% faster.
+pub const SONG: u64 = 30
+/// Table for Two | People who came together pay 60% more.
+pub const COUPLES: u64 = 31
+/// Dog Walkers | One in eight has a dog, and a dog never wants to go home.
+pub const DOGS: u64 = 32
+/// Street Dancers | Three stops in tune and they dance as they walk, paying as they go.
+pub const DANCERS: u64 = 33
+/// Letters Home | Every full night is worth half a regular more.
+pub const LETTERS: u64 = 34
+/// Whole Families | They come in fours.
+pub const FAMILIES: u64 = 35
+
+// Drawer Shops|What a woken block turns into
+/// Shutter Oil | One person at the door is enough to roll it up, not three.
+pub const OIL: u64 = 36
+/// Pavement Tables | Six more seats outside every shop.
+pub const TABLES: u64 = 37
+/// Tip Jar | Stops in tune pay half as much again.
+pub const TIPS: u64 = 38
+/// Second Storey | Shops can grow to a third level, with the lights on upstairs.
+pub const STOREY: u64 = 39
+/// Warm Windows | An open shop glows. Its sign is seen two tiles further.
+pub const WINDOWS: u64 = 40
+/// Shared Kitchens | Next door to a different trade, a shop takes 35% more.
+pub const KITCHENS: u64 = 41
+/// House Bands | Dance halls hire musicians at level two and pull 60% harder.
+pub const BANDS: u64 = 42
+/// Roof Gardens | A fourth level, with twice the seats and trees on top.
+pub const ROOFS: u64 = 43
+/// Loyalty Card | Three stops elsewhere and people are ready to come back.
+pub const LOYALTY: u64 = 44
+/// Night Market | Every signpost becomes a stall that takes money.
+pub const MARKET: u64 = 45
+/// House Special | Each level of a shop adds 40% to what it takes.
+pub const SPECIAL: u64 = 46
+/// One for the Road | Everyone stops once more on the way home.
+pub const ROAD: u64 = 47
+
+// Drawer Crew|Hands that aren't yours
+/// Burner Arm | A machine that repeats your favourite bend.
+pub const ARM: u64 = 48
+/// Ladder Crew | Two people and a ladder hang whatever is on the rack.
+pub const LADDER: u64 = 49
+/// Sharper Cam | The arm bends twice as fast.
+pub const CAM: u64 = 50
+/// Colour Chart | The crew hangs whichever gas that corner is missing.
+pub const CHART: u64 = 51
+/// Polishers | They wipe the rain off so you don't have to. Signs stop fizzing.
+pub const POLISH: u64 = 52
+/// Tracing Paper | The arm copies your bend perfectly instead of three-quarters as well.
+pub const TRACING: u64 = 53
+/// Keepers' Ladder | Shopkeepers of level two hang signs on the empty hooks near them.
+pub const KEEPERS: u64 = 54
+/// Night Foreman | The crew takes down the weakest sign when it has a better one.
+pub const FOREMAN: u64 = 55
+/// Bigger Van | Room for eight signs on the rack, not four.
+pub const VAN: u64 = 56
+/// Cable Gang | The crew joins signs into chases by itself.
+pub const GANG: u64 = 57
+/// Second Arm | Two bends at a time, alternating your signatures.
+pub const SECOND_ARM: u64 = 58
+/// Switchboard | Dims signs nobody is near and brightens the busy ones.
+pub const BOARD_OP: u64 = 59
+
+// Drawer Grid|Power and what to do with it
+/// New Fuses | Forty more watts from the old grid.
+pub const FUSES: u64 = 60
+/// Cold Electrodes | Every sign draws a quarter less.
+pub const ELECTRODES: u64 = 61
+/// Bright Tap | Turn any sign up: three more tiles of reach and 60% more pull for double the watts.
+pub const TAP: u64 = 62
+/// Copper Main | The grid carries 60% more.
+pub const COPPER: u64 = 63
+/// Chase Relay | Join signs so they fire in turn and carry a crowd down the line.
+pub const RELAY: u64 = 64
+/// Quick Relay | A crowd on a chase moves at twice the pace.
+pub const QUICK: u64 = 65
+/// Long Relay | Every link along a chase pays 12% more than the last.
+pub const LONG_RELAY: u64 = 66
+/// Capacitor Bank | Brownouts bite half as deep.
+pub const CAPACITORS: u64 = 67
+/// Pavement Plates | Every footstep makes twice the power.
+pub const PLATES: u64 = 68
+/// Dance Floor Dynamo | Dancers make six times what walkers do.
+pub const DYNAMO: u64 = 69
+/// Tram Brakes | Every tram that stops puts sixty watts back for a while.
+pub const BRAKES: u64 = 70
+/// Open Circuit | Power you don't use turns into pull, up to double.
+pub const CIRCUIT: u64 = 71
+
+// Drawer City|Weather, trams, water and white light
+/// Rain Hoods | Rain no longer cuts how far a sign is seen.
+pub const HOODS: u64 = 72
+/// Puddle Light | Rain makes signs reach four tiles further. Let it pour.
+pub const PUDDLES: u64 = 73
+/// Storm Lanterns | Storms bring people out: arrivals up by half while it rains.
+pub const LANTERNS: u64 = 74
+/// Stage Door | Shows let out twice the crowd, already in tune.
+pub const STAGE: u64 = 75
+/// Double Bill | Shows run twice as often.
+pub const BILL: u64 = 76
+/// Second Tram | Another car on the line.
+pub const TRAM_TWO: u64 = 77
+/// Conductor's Bell | Riders step off in tune with whatever comes next.
+pub const CONDUCTOR: u64 = 78
+/// Bridge Keeper | The bridges open for the ferry and close behind it by themselves.
+pub const BRIDGEKEEPER: u64 = 79
+/// Ferry Lamps | The ferry brings twice as many.
+pub const FERRY_LAMPS: u64 = 80
+/// Warm Shoulder | People who tire of a white board look for one of your signs, not a bed.
+pub const SHOULDER: u64 = 81
+/// Heckler's Corner | White boards lose their grip twice as fast.
+pub const HECKLER: u64 = 82
+/// Letters to the Far Shore | Ferries come twice as often, and everyone aboard pays double.
+pub const FAR_SHORE: u64 = 83
+
+// Charter Magnet|Few signs, enormous
+/// Big Glass | Signs are twice the size and pull three times as hard for twice the watts. Only eight can hang, but each wakes the dark shops beside it.
+pub const M_BIG: u64 = 0
+/// Gravity | Each person under a sign makes it pull 6% harder.
+pub const M_GRAVITY: u64 = 1
+/// Standing Room | Shops hold two and a half times as many.
+pub const M_ROOM: u64 = 2
+/// Beacon | Every sign is seen five tiles further.
+pub const M_BEACON: u64 = 3
+/// Encore | A packed house pays: 8% more for each person at the stop.
+pub const M_ENCORE: u64 = 4
+/// Landmark | A sign with sixty visits never gets old. People come back to it.
+pub const M_LANDMARK: u64 = 5
+/// Spectacle | Your cleanest sign is seen from every way in.
+pub const M_SPECTACLE: u64 = 6
+/// Monument | The most visited sign on the block takes triple.
+pub const M_MONUMENT: u64 = 7
+// Charter Current|Chases, and crowds that never stand still
+/// Running Light | On a chase nobody gets bored: every link counts as in tune.
+pub const C_RUNNING: u64 = 0
+/// Momentum | Each link pays 20% more than the one before.
+pub const C_MOMENTUM: u64 = 1
+/// Slipstream | A chased crowd sweeps up everyone it passes.
+pub const C_SLIPSTREAM: u64 = 2
+/// Long Fuse | A link holds however far apart the signs are.
+pub const C_FUSE: u64 = 3
+/// Round and Round | A chase can join its own tail, and people will do a second lap.
+pub const C_ROUND: u64 = 4
+/// Dynamo | People on a chase make double power.
+pub const C_DYNAMO: u64 = 5
+/// Afterimage | Signs on a chase pull 80% harder.
+pub const C_AFTERIMAGE: u64 = 6
+/// Last Dance | Reach the end of a chase of six or more and the whole walk pays again.
+pub const C_LAST: u64 = 7
+// Charter Neighbourhood|Many small signs that raise each other
+/// Good Company | Every lit sign within four tiles adds 12% pull and pay.
+pub const N_COMPANY: u64 = 0
+/// Small Glass | Signs cost half as much and draw a third less.
+pub const N_SMALL: u64 = 1
+/// Over the Fence | Shopkeepers hang signs twice as often, and need no level to start.
+pub const N_FENCE: u64 = 2
+/// Potluck | A shutter going up brings its neighbours halfway to theirs.
+pub const N_POTLUCK: u64 = 3
+/// Block Party | Every full night pays each open shop.
+pub const N_PARTY: u64 = 4
+/// The Usual | Two stops elsewhere and people come back.
+pub const N_USUAL: u64 = 5
+/// String Lights | Neighbouring signs share power: 5% less each, to 40%.
+pub const N_STRING: u64 = 6
+/// Everybody Knows | Each open shop adds 4% to every other.
+pub const N_KNOWS: u64 = 7
+
+// Ranks|Bought again and again
+/// Purer Gas | Pull up 20%, for 12% more watts.
+pub const R_PULL: u64 = 0
+/// Fair Prices | Takings up 25%.
+pub const R_PAY: u64 = 1
+/// More Copper | Supply up by 15% of what the grid gives.
+pub const R_POWER: u64 = 2
+/// Wider Pavements | Arrivals up 15% and room for more.
+pub const R_CROWD: u64 = 3
+/// Taller Frames | Reach up half a tile.
+pub const R_REACH: u64 = 4
+
+pub const NONE: u64 = 255
+
+// The district each tool first goes on sale in.
+const OPENS: [u64; 84] = [
+    0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 6,
+    0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 6, 5,
+    0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 5, 6,
+    0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6,
+    0, 0, 1, 1, 1, 2, 3, 3, 2, 4, 4, 5,
+    0, 0, 1, 2, 2, 3, 3, 6, 6, 6, 3, 7,
+    1, 2, 1, 2, 2, 3, 3, 4, 4, 5, 5, 7,
+]
+// Prices come from tests/calibrate.mjs: what an ordinary player holds when each is due.
+const PRICE: [f64; 84] = [
+    1600.0, 25.0, 3000.0, 4300.0, 12000.0, 57000.0, 150000.0, 9700000.0, 16000000.0, 120000000.0, 9300000000.0, 2200000000000.0,
+    60.0, 2700.0, 23000.0, 68000.0, 5100000.0, 2400000.0, 110000000.0, 110000000.0, 11000000000.0, 11000000000.0, 1500000000000.0, 110000000000.0,
+    130.0, 3300.0, 3600.0, 27000.0, 3100.0, 13000000.0, 680000.0, 49000000.0, 59000000.0, 3400000000.0, 70000000000.0, 2300000000000.0,
+    960.0, 2400.0, 33000.0, 170000.0, 1100000.0, 3200000.0, 98000000.0, 130000000.0, 2000000000.0, 7500000000.0, 89000000000.0, 2500000000000.0,
+    2100.0, 3800.0, 89000.0, 43000.0, 19000.0, 1700000.0, 22000000.0, 69000000.0, 270000.0, 5200000000.0, 9900000000.0, 42000000000.0,
+    2800.0, 4100.0, 120000.0, 3800000.0, 180000.0, 14000000.0, 42000000.0, 610000000000.0, 220000000000.0, 2100000000000.0, 38000000.0, 3100000000000.0,
+    6200.0, 420000.0, 51000.0, 2800000.0, 7000000.0, 31000000.0, 83000000.0, 460000000.0, 990000000.0, 17000000000.0, 6700000000.0, 1400000000000.0,
+]
+
+/// What a stop is worth in each district before anything improves it.
+pub fn wage(d: u64) -> f64 {
+    let pay: [f64; 8] = [1.0, 5.0, 24.0, 115.0, 550.0, 2600.0, 12500.0, 60000.0]
+    pay[less(d, 7)]
+}
+pub fn tool_opens(tool: u64) -> u64 { OPENS[tool] }
+pub fn tool_price(tool: u64) -> f64 { PRICE[tool] }
+
+/// The tool that has to be owned first.
+pub fn tool_needs(tool: u64) -> u64 {
+    match tool {
+        DOUBLE => LONG,
+        TRIPLE => DOUBLE,
+        RICH_GOLD => GOLD_GAS,
+        RICH_ARGON => ARGON_GAS,
+        STOREY => TABLES,
+        ROOFS => STOREY,
+        CAM => ARM,
+        CHART => LADDER,
+        TRACING => ARM,
+        FOREMAN => LADDER,
+        SECOND_ARM => CAM,
+        QUICK => RELAY,
+        LONG_RELAY => RELAY,
+        GANG => LADDER,
+        PUDDLES => HOODS,
+        FAMILIES => FRIEND,
+        COUPLES => FRIEND,
+        _ => NONE,
+    }
+}
+/// The tool that can't be owned at the same time.
+pub fn tool_rival(tool: u64) -> u64 {
+    match tool {
+        ROSE_MIX => EMBER_MIX,
+        EMBER_MIX => ROSE_MIX,
+        TIDE_MIX => VIOLET_MIX,
+        VIOLET_MIX => TIDE_MIX,
+        _ => NONE,
+    }
+}
+pub fn node_price(node: u64) -> u64 {
+    let cost: [u64; 8] = [3, 5, 8, 13, 20, 30, 42, 56]
+    cost[node]
+}

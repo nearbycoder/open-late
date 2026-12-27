@@ -1,0 +1,350 @@
+namespace sim
+
+// The whole city lives in one flat record. JavaScript allocates it, passes it to
+// every call and reads it back through typed arrays; tools/bindings.mjs derives the
+// byte offsets from this file, so the two sides can never disagree.
+//
+// Distances are in tiles. One tile is a stretch of street about eight people wide.
+// x runs east, z runs south, and sign heights are in the same unit.
+pub const W: u64 = 26
+pub const H: u64 = 16
+pub const TILES: u64 = 416
+pub const HOOKS: u64 = 48
+pub const FOLK: u64 = 640
+pub const GATES: u64 = 10
+pub const RACK: u64 = 8
+pub const STAMPS: u64 = 8
+pub const TOOLS: u64 = 84
+pub const CHARTER: u64 = 24
+pub const RANKS: u64 = 5
+pub const DOTS: u64 = 64
+pub const SHAPES: u64 = 24
+pub const DISTRICTS: u64 = 8
+pub const PYLONS: u64 = 12
+pub const FAR: u64 = 255
+pub const CAP: f64 = 1000000000000000000.0
+
+// Gases. The first three are the wheel of a good night out.
+pub const NEON: u64 = 0
+pub const GOLD: u64 = 1
+pub const ARGON: u64 = 2
+pub const ROSE: u64 = 3
+pub const EMBER: u64 = 4
+pub const TIDE: u64 = 5
+pub const VIOLET: u64 = 6
+
+// Tiles.
+pub const WALL: u64 = 0
+pub const STREET: u64 = 1
+pub const ARCADE: u64 = 2
+pub const WATER: u64 = 3
+pub const BRIDGE: u64 = 4
+pub const STOP: u64 = 5
+pub const GATE: u64 = 6
+pub const FERRY: u64 = 7
+pub const SHOP: u64 = 8
+pub const HOUSE: u64 = 9
+
+// Hooks. A venue has a door under its bracket, a post only carries a sign.
+pub const VENUE: u64 = 1
+pub const POST: u64 = 2
+pub const THEATRE: u64 = 3
+pub const BOARD: u64 = 4
+
+// District rules, a bit each.
+pub const RAIN: u64 = 1
+pub const SHOWS: u64 = 2
+pub const TRAMS: u64 = 4
+pub const DRAWBRIDGE: u64 = 8
+pub const RIVAL: u64 = 16
+pub const BROWNOUT: u64 = 32
+pub const SKYLINE: u64 = 64
+pub const NO_GRID: u64 = 128
+pub const FEW_SIGNS: u64 = 256
+pub const HARD_RAIN: u64 = 512
+pub const RUSH: u64 = 1024
+
+/// One length of bent glass. Its outline is kept beside it in City.strokes.
+@repr(C) @derive(Copy)
+pub struct Sign {
+    on: u64 = 0
+    gas: u64 = 0
+    // 0 dim, 1 normal, 2 bright.
+    bright: u64 = 1
+    // Next sign of a chase, plus one.
+    link: u64 = 0
+    // 0 you, 1 the crew, 2 a shopkeeper.
+    owner: u64 = 0
+    // Recognised outline, plus one. Zero is freehand.
+    shape: u64 = 0
+    // Signature it was stamped from, plus one.
+    stamp: u64 = 0
+    visits: u64 = 0
+    clean: f64 = 0.0
+    length: f64 = 0.0
+    turns: f64 = 0.0
+    age: f64 = 0.0
+    wear: f64 = 0.0
+    lit: f64 = 0.0
+    lure: f64 = 0.0
+    reach: f64 = 0.0
+    watts: f64 = 0.0
+    // People gathered under it, smoothed for the renderer.
+    crowd: f64 = 0.0
+}
+
+/// A bracket or post where a sign can hang, and the shop beneath it if there is one.
+@repr(C) @derive(Copy)
+pub struct Hook {
+    kind: u64 = 0
+    // Street tile people stand on when they come to it.
+    tile: u64 = 0
+    // Building tile the shop occupies.
+    house: u64 = 0
+    // 0 faces south, 1 east, 2 west.
+    face: u64 = 0
+    level: u64 = 0
+    patrons: u64 = 0
+    inside: u64 = 0
+    waiting: u64 = 0
+    // 0 shutter down, 1 fully up.
+    open: f64 = 0.0
+    trade: u64 = 0
+    takings: f64 = 0.0
+    x: f64 = 0.0
+    z: f64 = 0.0
+    y: f64 = 0.0
+    // A board's grip on the street, 0 to 1.
+    grip: f64 = 0.0
+    // Seconds until the next show lets out.
+    show: f64 = 0.0
+}
+
+@repr(C) @derive(Copy)
+pub struct Signal {
+    kind: u64 = 0
+    x: f64 = 0.0
+    z: f64 = 0.0
+    value: f64 = 0.0
+    which: u64 = 0
+}
+
+@repr(C)
+pub struct City {
+    version: u64 = 1
+    seed: u64 = 7919
+    clock: f64 = 0.0
+    // 0 campaign, 1 dawn, 2 after dawn, 3 a seeded night.
+    mode: u64 = 0
+    district: u64 = 0
+    furthest: u64 = 0
+    won: u64 = 0
+    rules: u64 = 0
+    night: u64 = 0
+    // Seed of the street plan on a seeded night.
+    plan_number: u64 = 0
+    medals: u64 = 0
+    // Money and memory.
+    coins: f64 = 0.0
+    earned: f64 = 0.0
+    lifetime: f64 = 0.0
+    regulars: u64 = 0
+    regulars_ever: u64 = 0
+    income: f64 = 0.0
+    tools: [u64; 84] = [0; 84]
+    charter: [u64; 24] = [0; 24]
+    // 0 none, 1 magnet, 2 current, 3 neighbourhood.
+    build: u64 = 0
+    ranks: [u64; 5] = [0; 5]
+    shapes: [u64; 24] = [0; 24]
+    // Progress on the block.
+    step: u64 = 0
+    ready: u64 = 0
+    nights: u64 = 0
+    nights_ever: u64 = 0
+    visits: u64 = 0
+    opened: u64 = 0
+    best_walk: u64 = 0
+    bends: u64 = 0
+    glass: u64 = 0
+    buzz: f64 = 0.0
+    // Power. The meter that never quite made sense.
+    supply: f64 = 0.0
+    demand: f64 = 0.0
+    footfall: f64 = 0.0
+    share: f64 = 1.0
+    truth: u64 = 0
+    // Weather and trouble.
+    rain: f64 = 0.0
+    storm: f64 = 0.0
+    sag: f64 = 0.0
+    sag_clock: f64 = 0.0
+    // Automation.
+    arm: f64 = 0.0
+    arm_on: u64 = 1
+    arm_stamp: u64 = 0
+    crew: f64 = 0.0
+    crew_on: u64 = 1
+    crew_hook: u64 = 0
+    keeper: f64 = 0.0
+    // A shopkeeper's request.
+    want_hook: u64 = 0
+    want_shape: u64 = 0
+    want_gas: u64 = 0
+    want_clock: f64 = 0.0
+    wants_done: u64 = 0
+    // Tram, bridges and ferry.
+    tram: [f64; 2] = [0.0; 2]
+    tram_wait: [f64; 2] = [0.0; 2]
+    tram_load: [u64; 2] = [0; 2]
+    rides: u64 = 0
+    stops: [u64; 8] = [0; 8]
+    stop_count: u64 = 0
+    bridge_up: u64 = 0
+    bridge_lift: f64 = 0.0
+    ferry: f64 = 0.0
+    ferry_load: u64 = 0
+    bus: f64 = 0.0
+    // The skyline sign.
+    pylons: [u64; 12] = [0; 12]
+    pylon_charge: [f64; 12] = [0.0; 12]
+    pylon_count: u64 = 0
+    pylon_lit: u64 = 0
+    dawn: f64 = 0.0
+    // The bench.
+    bending: u64 = 0
+    tip_x: f64 = 0.0
+    tip_y: f64 = 0.0
+    aim_x: f64 = 0.0
+    aim_y: f64 = 0.0
+    heat: f64 = 0.0
+    dots: u64 = 0
+    run: f64 = 0.0
+    strain: f64 = 0.0
+    kinks: u64 = 0
+    ghost: u64 = 0
+    // Street plan.
+    wide: u64 = 0
+    tall: u64 = 0
+    hook_count: u64 = 0
+    gate_count: u64 = 0
+    folk_count: u64 = 0
+    pulse: f64 = 0.0
+    serial: u64 = 0
+    made: f64 = 0.0
+    made_clock: f64 = 0.0
+    // Signs 0..47 hang on the hook with the same number.
+    signs: [Sign; 48] = [Sign {}; 48]
+    rack: [Sign; 8] = [Sign {}; 8]
+    stamps: [Sign; 8] = [Sign {}; 8]
+    hooks: [Hook; 48] = [Hook {}; 48]
+    gates: [u64; 10] = [0; 10]
+    gate_clock: [f64; 10] = [0.0; 10]
+    gate_pull: [f64; 10] = [0.0; 10]
+    signals: [Signal; 64] = [Signal {}; 64]
+    // Outlines: 48 hung, 8 racked, 8 signatures, 64 points of x, y each.
+    strokes: [f32; 8192] = [0.0; 8192]
+    // The tube on the bench, before it is sealed.
+    raw_x: [f32; 512] = [0.0; 512]
+    raw_y: [f32; 512] = [0.0; 512]
+    raw_heat: [f32; 512] = [0.0; 512]
+    raw_strain: [f32; 512] = [0.0; 512]
+    // People, one column per property.
+    px: [f32; 640] = [0.0; 640]
+    pz: [f32; 640] = [0.0; 640]
+    vx: [f32; 640] = [0.0; 640]
+    vz: [f32; 640] = [0.0; 640]
+    stride: [f32; 640] = [0.0; 640]
+    timer: [f32; 640] = [0.0; 640]
+    lane: [f32; 640] = [0.0; 640]
+    // 0 absent, 1 walking, 2 at a stop, 3 going home, 4 waiting for a tram, 5 aboard,
+    // 6 staring at a board, 7 indoors.
+    state: [u32; 640] = [0; 640]
+    want: [u32; 640] = [0; 640]
+    goal: [u32; 640] = [0; 640]
+    next: [u32; 640] = [0; 640]
+    walk: [u32; 640] = [0; 640]
+    streak: [u32; 640] = [0; 640]
+    tastes: [u32; 640] = [0; 640]
+    look: [u32; 640] = [0; 640]
+    hop: [u32; 640] = [0; 640]
+    chased: [u32; 640] = [0; 640]
+    seen: [u64; 640] = [0; 640]
+    // Per-tile lists of people, for keeping them out of each other's coats.
+    head: [u32; 416] = [0; 416]
+    after: [u32; 640] = [0; 640]
+    tiles: [u8; 416] = [0; 416]
+    // Steps from every tile to every hook, then to every gate.
+    steps: [u8; 24128] = [0; 24128]
+}
+
+// Signals to the renderer and the sound desk.
+pub const EV_VISIT: u64 = 1
+pub const EV_OPEN: u64 = 2
+pub const EV_LEVEL: u64 = 3
+pub const EV_NIGHT: u64 = 4
+pub const EV_HANG: u64 = 5
+pub const EV_BUY: u64 = 6
+pub const EV_ARRIVE: u64 = 7
+pub const EV_WANT: u64 = 8
+pub const EV_THANKS: u64 = 9
+pub const EV_SHOW: u64 = 10
+pub const EV_STORM: u64 = 11
+pub const EV_SAG: u64 = 12
+pub const EV_TRAM: u64 = 13
+pub const EV_BRIDGE: u64 = 14
+pub const EV_FERRY: u64 = 15
+pub const EV_BUS: u64 = 16
+pub const EV_BOARD: u64 = 17
+pub const EV_STEP: u64 = 18
+pub const EV_READY: u64 = 19
+pub const EV_ARM: u64 = 20
+pub const EV_CREW: u64 = 21
+pub const EV_KEEPER: u64 = 22
+pub const EV_KINK: u64 = 23
+pub const EV_PYLON: u64 = 24
+pub const EV_SKYLINE: u64 = 25
+pub const EV_DAWN: u64 = 26
+pub const EV_END: u64 = 27
+pub const EV_SHAPE: u64 = 28
+pub const EV_JACKPOT: u64 = 29
+pub const EV_MEDAL: u64 = 30
+pub const EV_FIZZ: u64 = 31
+
+pub fn emit(mut c: City, kind: u64, x: f64, z: f64, value: f64, which: u64) {
+    c.signals[c.serial % 64] = Signal { kind, x, z, value, which }
+    c.serial += 1
+}
+
+pub fn lower(a: f64, b: f64) -> f64 { if a < b { a } else { b } }
+pub fn upper(a: f64, b: f64) -> f64 { if a > b { a } else { b } }
+pub fn bound(x: f64, lo: f64, hi: f64) -> f64 { lower(hi, upper(lo, x)) }
+pub fn less(a: u64, b: u64) -> u64 { if a < b { a } else { b } }
+pub fn sq(x: f64) -> f64 { x * x }
+pub fn finite(x: f64) -> bool { x == x && x.abs() < 1000000000000000000000.0 }
+
+/// Park and Miller's generator: small, repeatable and good enough for foot traffic.
+pub fn random(mut c: City) -> f64 {
+    c.seed = c.seed * 48271 % 2147483647
+    c.seed.to_f64() / 2147483647.0
+}
+pub fn pick(mut c: City, n: u64) -> u64 {
+    if n == 0 { return 0 }
+    less(n - 1, (random(mut c) * n.to_f64()).to_u64())
+}
+
+pub fn has(c: City, tool: u64) -> bool { c.tools[tool] == 1 }
+pub fn rule(c: City, bit: u64) -> bool { c.rules & bit != 0 }
+pub fn chartered(c: City, build: u64, node: u64) -> bool {
+    c.build == build && c.charter[(build - 1) * 8 + node] == 1
+}
+pub fn rank(c: City, i: u64) -> f64 { c.ranks[i].to_f64() }
+
+pub fn tile_x(tile: u64) -> f64 { (tile % W).to_f64() + 0.5 }
+pub fn tile_z(tile: u64) -> f64 { (tile / W).to_f64() + 0.5 }
+pub fn to_hook(c: City, hook: u64, tile: u64) -> u64 { c.steps[hook * TILES + tile].to_u64() }
+pub fn to_gate(c: City, gate: u64, tile: u64) -> u64 { c.steps[(HOOKS + gate) * TILES + tile].to_u64() }
+pub fn is_shop(h: Hook) -> bool { h.kind == VENUE || h.kind == THEATRE }
+
+@export("game_size")
+pub fn game_size() -> u32 { std.mem.size_of<City>().to_u32() }

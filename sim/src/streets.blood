@@ -1,0 +1,347 @@
+namespace sim
+
+// Street plans, drawn the way they lie. North is up and the bench is always south.
+//   # building    . street      = covered arcade    ~ water     B drawbridge
+//   v shop        M theatre     H Halcyon board     S Dot's roof
+//   p street with a sign post   q arcade with a sign post
+//   E way in      F ferry landing     T tram stop, joined up in reading order
+priv fn row(mut c: City, z: u64, plan: str) {
+    let n = plan.len()
+    if n > c.wide { c.wide = n }
+    if z + 1 > c.tall { c.tall = z + 1 }
+    for x in 0..n {
+        let at = z * W + x
+        let mark = plan.byte(x)
+        c.tiles[at] = tile_of(mark).to_u8()
+        if mark == 'p' || mark == 'q' { post(mut c, at) }
+        if (mark == 'E' || mark == 'F') && c.gate_count < GATES {
+            c.gates[c.gate_count] = at
+            c.gate_count += 1
+        }
+        if mark == 'T' && c.stop_count < 8 {
+            c.stops[c.stop_count] = at
+            c.stop_count += 1
+        }
+    }
+}
+
+priv fn tile_of(mark: u8) -> u64 {
+    match mark {
+        '.' | 'p' => STREET,
+        '=' | 'q' => ARCADE,
+        '~' => WATER,
+        'B' => BRIDGE,
+        'T' => STOP,
+        'E' => GATE,
+        'F' => FERRY,
+        'S' => SHOP,
+        'v' | 'M' | 'H' => HOUSE,
+        _ => WALL,
+    }
+}
+
+priv fn post(mut c: City, at: u64) {
+    if c.hook_count >= HOOKS { return }
+    c.hooks[c.hook_count] = Hook { kind: POST, tile: at, house: at, x: tile_x(at), z: tile_z(at) - 0.36, y: 1.05 }
+    c.hook_count += 1
+}
+
+// Shops need their neighbours' tiles, so they are placed once the plan is down.
+priv fn shops(mut c: City, z: u64, plan: str) {
+    for x in 0..plan.len() {
+        let mark = plan.byte(x)
+        if (mark != 'v' && mark != 'M' && mark != 'H') || c.hook_count >= HOOKS { continue }
+        let at = z * W + x
+        let kind = match mark {
+            'M' => THEATRE,
+            'H' => BOARD,
+            _ => VENUE,
+        }
+        let h = Hook { kind, house: at, y: 1.42 }
+        if z + 1 < H && walkable(c, at + W) {
+            h.tile = at + W
+            h.face = 0
+            h.x = tile_x(at)
+            h.z = tile_z(at) + 0.56
+        } else if x + 1 < W && walkable(c, at + 1) {
+            h.tile = at + 1
+            h.face = 1
+            h.x = tile_x(at) + 0.78
+            h.z = tile_z(at) + 0.1
+        } else if x > 0 && walkable(c, at - 1) {
+            h.tile = at - 1
+            h.face = 2
+            h.x = tile_x(at) - 0.78
+            h.z = tile_z(at) + 0.1
+        } else {
+            continue
+        }
+        if kind == BOARD {
+            h.grip = 1.0
+            h.y = 2.1
+        }
+        c.hooks[c.hook_count] = h
+        c.hook_count += 1
+    }
+}
+
+pub fn walkable(c: City, tile: u64) -> bool {
+    let kind = c.tiles[tile].to_u64()
+    if kind == BRIDGE { return c.bridge_up == 0 }
+    kind == STREET || kind == ARCADE || kind == STOP || kind == GATE || kind == FERRY
+}
+pub fn covered(c: City, tile: u64) -> bool { c.tiles[tile].to_u64() == ARCADE }
+
+pub fn build_plan(mut c: City, plan: Vec<str>) {
+    c.wide = 0
+    c.tall = 0
+    c.hook_count = 0
+    c.gate_count = 0
+    c.stop_count = 0
+    c.tiles = [0; 416]
+    c.hooks = [Hook {}; 48]
+    for z in 0..plan.len() { row(mut c, z, plan[z]) }
+    for z in 0..plan.len() { shops(mut c, z, plan[z]) }
+    survey(mut c)
+}
+
+/// Walks outward from every hook and gate, filling in how far each tile is from it.
+/// Tram stops count as neighbours of each other, five steps apart.
+pub fn survey(mut c: City) {
+    let queue: [u32; 1664] = [0; 1664]
+    for field in 0..HOOKS + GATES {
+        let base = field * TILES
+        for i in 0..TILES { c.steps[base + i] = 255 }
+        let start: u64 = if field < HOOKS { c.hooks[field].tile } else { c.gates[field - HOOKS] }
+        if field < HOOKS && c.hooks[field].kind == 0 { continue }
+        if field >= HOOKS && field - HOOKS >= c.gate_count { continue }
+        c.steps[base + start] = 0
+        let read: u64 = 0
+        let write: u64 = 1
+        queue[0] = start.to_u32()
+        while read < write {
+            let at = queue[read].to_u64()
+            read += 1
+            let d = c.steps[base + at].to_u64()
+            let x = at % W
+            if x > 0 { write = reach_tile(mut c, mut queue, write, base, at - 1, d + 1) }
+            if x + 1 < W { write = reach_tile(mut c, mut queue, write, base, at + 1, d + 1) }
+            if at >= W { write = reach_tile(mut c, mut queue, write, base, at - W, d + 1) }
+            if at + W < TILES { write = reach_tile(mut c, mut queue, write, base, at + W, d + 1) }
+            if c.tiles[at].to_u64() == STOP {
+                for s in 0..c.stop_count { write = reach_tile(mut c, mut queue, write, base, c.stops[s], d + 5) }
+            }
+        }
+    }
+}
+
+priv fn reach_tile(mut c: City, mut queue: [u32; 1664], write: u64, base: u64, to: u64, d: u64) -> u64 {
+    if !walkable(c, to) || d >= c.steps[base + to].to_u64() || d > 250 || write >= 1664 { return write }
+    c.steps[base + to] = d.to_u8()
+    queue[write] = to.to_u32()
+    write + 1
+}
+
+pub fn district_rules(d: u64) -> u64 {
+    let rules: [u64; 8] = [0, RAIN, RAIN | SHOWS, TRAMS | SHOWS, DRAWBRIDGE | RAIN, RIVAL | TRAMS, BROWNOUT | RAIN, SKYLINE | TRAMS | DRAWBRIDGE | RIVAL | RAIN]
+    rules[d]
+}
+
+pub fn district_plan(d: u64) -> Vec<str> {
+    match d {
+        // Harrow Street: one good lane running up from the bench.
+        0 => [
+            "#############",
+            "##v##v#v##v##",
+            "E.....p.....E",
+            "###.#v.v#.###",
+            "###.##.##.###",
+            "#v#.v#.#v.#v#",
+            "E.....p.....E",
+            "####SSSSS####",
+        ],
+        // Tin Market: arcades stay dry, open streets don't.
+        1 => [
+            "###############",
+            "#v##v##v##v##v#",
+            "E.==q==.==q==.E",
+            "#.#v#v#.#v#v#.#",
+            "#.====p.p====.#",
+            "#.#v##v.v##v#.#",
+            "E....p...p....E",
+            "#####SSSSS#####",
+        ],
+        // The Theatre Mile: a long road that empties and fills with the shows.
+        2 => [
+            "###################",
+            "#v#M#v#v#M#v#v#M#v#",
+            "E....p...p...p....E",
+            "#.#v#v#.###.#v#v#.#",
+            "#..p....#.#....p..#",
+            "#v#.#v#.#.#.#v#.#v#",
+            "E..p.....p.....p..E",
+            "######SSSSSSS######",
+        ],
+        // The Loop: four islands of street that only the tram joins.
+        3 => [
+            "####################",
+            "#v#v#v#####v#v#v#v##",
+            "E.p..T####T...p....E",
+            "###.v######v.#######",
+            "###.##########v##v##",
+            "#v##v#v###T...p....E",
+            "E.p...T###.v########",
+            "#########.p.########",
+            "#####SSSSSSSS#######",
+        ],
+        // The Docks: two canals, three bridges and a ferry that wants them up.
+        4 => [
+            "####################",
+            "#v##v#v##v##v#v##v##",
+            "E..p.....p.....p...E",
+            "~~~B~~~~~B~~~~~B~~~~",
+            "F..p...p...p...p...F",
+            "#.v#v.v#v.v##v.v#.##",
+            "#.###.###.####.##.##",
+            "#.#v#.#v#.#v#v.#v.##",
+            "E...p.....p.....p..E",
+            "######SSSSSSSS######",
+        ],
+        // Halcyon Row: three white boards over the best corners.
+        5 => [
+            "#####################",
+            "#v#v#H#v#v##v#v#H#v##",
+            "E..p...T...p....p...E",
+            "#.##v#.###.#v##.##.##",
+            "#.p....#v.....T..p.##",
+            "#.v#v.#.v#v.#v.##v.##",
+            "#.###.#.###.H#.###.##",
+            "E..p..T.....p......pE",
+            "#######SSSSSSSS######",
+        ],
+        // The Powerhouse: a ring road round the machine hall.
+        6 => [
+            "#####################",
+            "#v#v#v#v#v#v#v#v#v#v#",
+            "E..p....p...p....p..E",
+            "#.#v#v#.#####.#v#v#.#",
+            "#.p.....#####.....p.#",
+            "#.#v#v#.#####.#v#v#.#",
+            "#.....p.......p.....#",
+            "#.##v#v#.#.#.#v#v##.#",
+            "E..p.....p.p.....p..E",
+            "#######SSSSSSS#######",
+        ],
+        // The whole city, both sides of the water.
+        _ => [
+            "##########################",
+            "#v#v#H#v#v#v##v#v#v#H#v#v#",
+            "E..p...T........p..T.....E",
+            "#.#v#.#v#.#v#v#.#v#.#v#.##",
+            "E..p............p........E",
+            "~~~B~~~~~B~~~~~~B~~~~B~~~~",
+            "F..p...p.....p.....p...p.F",
+            "#.#v#v#.#v##.#v#v#.#v#v#.#",
+            "#.p......p..T........p...#",
+            "#.#v#v#.#H#.#v#v#.#v#v#.##",
+            "E..p...T....p....p.T...p.E",
+            "########SSSSSSSSS#########",
+        ],
+    }
+}
+
+/// A street plan nobody has walked before, grown from a number. Long avenues first,
+/// then lanes between them, then shops wherever a wall meets a pavement.
+pub fn seeded_plan(mut c: City, night: u64) -> Vec<str> {
+    c.seed = 104729 + night * 7919
+    let wide = 15 + pick(mut c, 5) * 2
+    let bands = 2 + pick(mut c, 2)
+    let cells: [u8; 416] = ['#'; 416]
+    let tall = bands * 4 + 1
+    for b in 0..bands {
+        let z = b * 4 + 2
+        for x in 0..wide { cells[z * W + x] = if random(mut c) < 0.16 { '=' } else { '.' } }
+        cells[z * W] = 'E'
+        cells[z * W + wide - 1] = 'E'
+        if b + 1 < bands {
+            let lanes = 2 + pick(mut c, 3)
+            for i in 0..lanes {
+                let x = 2 + (i * (wide - 4)) / lanes + pick(mut c, 3)
+                for step in 1..4u64 { cells[(z + step) * W + x] = '.' }
+            }
+        }
+        for x in 1..wide - 1 {
+            if cells[(z - 1) * W + x] == '#' && random(mut c) < 0.52 && cells[(z - 1) * W + x - 1] != 'v' {
+                cells[(z - 1) * W + x] = if random(mut c) < 0.1 && rule(c, SHOWS) { 'M' } else { 'v' }
+            }
+            if x % 4 == 3 && random(mut c) < 0.7 && cells[z * W + x] == '.' { cells[z * W + x] = 'p' }
+        }
+    }
+    if rule(c, RIVAL) {
+        for x in 0..3u64 {
+            let at = W + 3 + x * (wide - 7) / 2
+            if cells[at] == '#' || cells[at] == 'v' { cells[at] = 'H' }
+        }
+    }
+    for x in 0..5u64 { cells[tall * W + wide / 2 - 2 + x] = 'S' }
+    let plan: Vec<str> = []
+    for z in 0..tall + 1 {
+        let line = ""
+        for x in 0..wide { line.push(letter(cells[z * W + x])) }
+        plan.push(line)
+    }
+    plan
+}
+
+priv fn letter(mark: u8) -> str {
+    match mark {
+        '.' => ".",
+        '=' => "=",
+        'E' => "E",
+        'v' => "v",
+        'M' => "M",
+        'H' => "H",
+        'p' => "p",
+        'S' => "S",
+        _ => "#",
+    }
+}
+
+/// Every hook can be walked to from every way in, trams and lowered bridges included.
+priv fn connected(c: City) -> bool {
+    if c.gate_count == 0 || c.hook_count < 8 { return false }
+    for h in 0..c.hook_count {
+        for g in 0..c.gate_count {
+            if to_hook(c, h, c.gates[g]) == FAR { return false }
+        }
+    }
+    true
+}
+
+test "every shop on every plan has a door and a way to reach it" {
+    let c = City {}
+    for d in 0..DISTRICTS {
+        let marks: u64 = 0
+        let plan = district_plan(d)
+        for line in plan {
+            for i in 0..line.len() {
+                if line.byte(i) == 'v' || line.byte(i) == 'M' || line.byte(i) == 'H' || line.byte(i) == 'p' || line.byte(i) == 'q' { marks += 1 }
+            }
+            assert line.len() == plan[0].len()
+        }
+        build_plan(mut c, plan)
+        assert connected(c)
+        assert marks == c.hook_count
+    }
+}
+
+test "seeded nights are walkable" {
+    let c = City {}
+    for night in 1..40u64 {
+        c.rules = if night % 2 == 0 { RIVAL } else { SHOWS }
+        let plan = seeded_plan(mut c, night)
+        build_plan(mut c, plan)
+        assert connected(c)
+        assert c.tall <= H && c.wide <= W
+    }
+}

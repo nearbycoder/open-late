@@ -1,0 +1,220 @@
+namespace sim
+
+// Hands that aren't yours. The arm repeats a signature, the crew hangs what's racked and
+// shopkeepers fill the hooks near them. All of it is only as good as the bend it copies.
+pub fn arm_period(c: City) -> f64 { if has(c, CAM) { 11.0 } else { 22.0 } }
+
+pub fn crew_tick(mut c: City, dt: f64) {
+    if has(c, ARM) && c.arm_on == 1 && c.stamps[0].on == 1 {
+        c.arm = lower(arm_period(c), c.arm + dt)
+        if c.arm >= arm_period(c) && free_slot(c) < RACK {
+            c.arm = 0.0
+            let runs: u64 = if has(c, SECOND_ARM) { 2 } else { 1 }
+            for n in 0..runs { arm_bend(mut c, n) }
+        }
+    }
+    if has(c, LADDER) && c.crew_on == 1 {
+        c.crew += dt
+        if c.crew >= 7.0 {
+            c.crew = 0.0
+            crew_turn(mut c)
+        }
+    }
+    let fence = chartered(c, 3, N_FENCE)
+    if has(c, KEEPERS) || fence {
+        c.keeper += dt
+        if c.keeper >= (if fence { 9.0 } else { 18.0 }) {
+            c.keeper = 0.0
+            keeper_turn(mut c, if fence { 1 } else { 2 })
+        }
+    }
+    if has(c, BOARD_OP) { switchboard(mut c) }
+}
+
+priv fn arm_bend(mut c: City, n: u64) {
+    let slot = free_slot(c)
+    if slot >= RACK { return }
+    let from = c.arm_stamp
+    if n == 1 {
+        for k in 1..STAMPS + 1 {
+            let other = (c.arm_stamp + k) % STAMPS
+            if c.stamps[other].on == 1 {
+                from = other
+                break
+            }
+        }
+    }
+    if from >= STAMPS || c.stamps[from].on == 0 { from = 0 }
+    let made = c.stamps[from]
+    made.clean = if has(c, TRACING) { made.clean } else { upper(0.4, made.clean * 0.75) }
+    c.rack[slot] = made
+    copy_stroke(mut c, HOOKS + RACK + from, HOOKS + slot)
+    emit(mut c, EV_ARM, 0.0, 0.0, made.clean, slot)
+}
+
+/// How much a sign on this empty hook would add: near the lit part of the street but not
+/// on top of it, and shops before posts.
+pub fn hook_worth(c: City, hook: u64) -> f64 {
+    let h = c.hooks[hook]
+    if c.signs[hook].on == 1 || h.kind == BOARD || h.kind == 0 { return 0.0 }
+    let near: u64 = FAR
+    for i in 0..c.hook_count {
+        if c.signs[i].on == 1 && c.hooks[i].kind != BOARD {
+            let d = to_hook(c, i, h.tile)
+            if d < near { near = d }
+        }
+    }
+    for g in 0..c.gate_count {
+        let d = to_gate(c, g, h.tile) + 2
+        if d < near { near = d }
+    }
+    let base: f64 = if h.kind == POST { 0.35 } else if h.kind == THEATRE { 1.8 } else { 1.0 }
+    base * (1.0 + 0.5 * h.level.to_f64()) / (1.0 + (near.to_f64() - 3.0).abs() * 0.4)
+}
+
+/// The gas this corner is shortest of.
+pub fn missing_gas(c: City, hook: u64) -> u64 {
+    let count: [u64; 3] = [0; 3]
+    for i in 0..c.hook_count {
+        if c.signs[i].on == 0 || c.hooks[i].kind == BOARD || i == hook { continue }
+        if to_hook(c, i, c.hooks[hook].tile) > 6 { continue }
+        for k in 0..3u64 { if answers(c.signs[i].gas) & (1u64 << k) != 0 { count[k] += 1 } }
+    }
+    let best: u64 = 0
+    let few: u64 = 999
+    for k in 0..3u64 {
+        if can_fill(c, k) && count[k] < few {
+            few = count[k]
+            best = k
+        }
+    }
+    best
+}
+
+priv fn crew_turn(mut c: City) {
+    let slot: u64 = RACK
+    for i in 0..RACK { if c.rack[i].on == 1 && slot == RACK { slot = i } }
+    if slot == RACK { return }
+    let cost = glass_cost(c)
+    if c.coins < cost * 1.3 { return }
+    let best: u64 = NONE
+    let worth: f64 = 0.0
+    if hung(c) < hang_limit(c) && c.demand + base_watts(c, c.rack[slot]) <= c.supply {
+        for h in 0..c.hook_count {
+            let w = hook_worth(c, h)
+            if w > worth {
+                worth = w
+                best = h
+            }
+        }
+    }
+    if best == NONE && has(c, FOREMAN) {
+        // Nowhere left: trade up the weakest sign if this one is clearly better.
+        let weak: f64 = base_pull(c, c.rack[slot]) * 0.8
+        for h in 0..c.hook_count {
+            if c.signs[h].on == 0 || c.hooks[h].kind == BOARD { continue }
+            let p = base_pull(c, c.signs[h])
+            if p < weak {
+                weak = p
+                best = h
+                c.rack[slot].gas = c.signs[h].gas
+            }
+        }
+        if best == NONE { c.rack[slot] = Sign {} }
+    } else if best != NONE && has(c, CHART) {
+        c.rack[slot].gas = missing_gas(c, best)
+    }
+    if best == NONE { return }
+    if hang(mut c, slot, best, 1) == 1 {
+        c.crew_hook = best
+        emit(mut c, EV_CREW, c.hooks[best].x, c.hooks[best].z, 0.0, best)
+        if has(c, GANG) && has(c, RELAY) { splice(mut c, best) }
+    }
+}
+
+// Joins a new sign on to the nearest chase tail with a different gas.
+pub fn splice(mut c: City, hook: u64) {
+    let best: u64 = NONE
+    let near: u64 = link_range(c) + 1
+    for i in 0..c.hook_count {
+        if i == hook || c.signs[i].on == 0 || c.signs[i].link > 0 || c.hooks[i].kind == BOARD { continue }
+        let d = to_hook(c, i, c.hooks[hook].tile) + (if c.signs[i].gas == c.signs[hook].gas { 3 } else { 0 })
+        if d < near {
+            near = d
+            best = i
+        }
+    }
+    if best != NONE { let _ok = link_signs(mut c, best, hook) }
+}
+
+priv fn keeper_turn(mut c: City, level: u64) {
+    if hung(c) >= hang_limit(c) || c.stamps[0].on == 0 || c.demand + 14.0 > c.supply { return }
+    if c.coins < glass_cost(c) { return }
+    for h in 0..c.hook_count {
+        if c.signs[h].on == 1 || c.hooks[h].kind == BOARD { continue }
+        for k in 0..c.hook_count {
+            if c.hooks[k].level < level || to_hook(c, k, c.hooks[h].tile) > 4 { continue }
+            let from = c.keeper_from()
+            let made = c.stamps[from]
+            made.clean = upper(0.4, made.clean * 0.75)
+            made.owner = 2
+            made.gas = missing_gas(c, h)
+            made.age = 0.0
+            made.visits = 0
+            let cost = glass_cost(c) * 0.5
+            c.coins = upper(0.0, c.coins - cost.floor())
+            c.signs[h] = made
+            c.glass += 1
+            copy_stroke(mut c, HOOKS + RACK + from, h)
+            rewire(mut c, 0.0)
+            emit(mut c, EV_KEEPER, c.hooks[h].x, c.hooks[h].z, k.to_f64(), h)
+            return
+        }
+    }
+}
+/// Keepers copy a different signature each time, so streets don't all look alike.
+pub fn City.keeper_from(c: City) -> u64 {
+    let n = c.glass % STAMPS
+    if c.stamps[n].on == 1 { n } else { 0 }
+}
+
+priv fn switchboard(mut c: City) {
+    for h in 0..c.hook_count {
+        if c.signs[h].on == 0 || c.hooks[h].kind == BOARD { continue }
+        let busy = c.signs[h].crowd
+        c.signs[h].bright = if busy < 0.4 && c.share < 0.99 { 0 } else if busy > 4.0 && has(c, TAP) && c.supply > c.demand * 1.3 { 2 } else if busy > 2.0 && c.signs[h].bright == 2 && c.share > 0.99 { 2 } else { 1 }
+    }
+}
+
+// Requests. A shopkeeper asks for a picture; hang it and they pay for it. No clock runs.
+pub fn requests_tick(mut c: City, dt: f64) {
+    if c.want_hook > 0 {
+        let h = c.want_hook - 1
+        let s = c.signs[h]
+        if s.on == 1 && s.shape == c.want_shape + 1 && s.gas == c.want_gas {
+            let gift = wage(c.district) * (60.0 + 25.0 * less(8, c.wants_done).to_f64()) * (0.6 + 0.8 * s.clean) * pay_scale(c)
+            earn(mut c, gift)
+            c.wants_done += 1
+            c.want_hook = 0
+            c.want_clock = 0.0
+            c.hooks[h].patrons += 6
+            emit(mut c, EV_THANKS, c.hooks[h].x, c.hooks[h].z, gift, h)
+        }
+        return
+    }
+    c.want_clock += dt
+    if c.want_clock < 35.0 || c.opened < 3 { return }
+    c.want_clock = 0.0
+    let start = pick(mut c, c.hook_count)
+    for k in 0..c.hook_count {
+        let h = (start + k) % c.hook_count
+        if !is_shop(c.hooks[h]) || c.hooks[h].kind == THEATRE || c.signs[h].on == 1 && c.signs[h].shape > 0 && random(mut c) < 0.7 { continue }
+        let shape = pick(mut c, SHAPES)
+        let kind = shape_kind(shape)
+        c.want_hook = h + 1
+        c.want_shape = shape
+        c.want_gas = if kind < 3 && can_fill(c, kind) { kind } else { missing_gas(c, h) }
+        emit(mut c, EV_WANT, c.hooks[h].x, c.hooks[h].z, 0.0, h)
+        return
+    }
+}

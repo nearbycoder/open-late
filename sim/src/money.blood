@@ -1,0 +1,173 @@
+namespace sim
+
+// Takings, shops and what a good night is worth.
+pub fn earn(mut c: City, amount: f64) {
+    c.coins = lower(CAP, c.coins + amount)
+    c.earned = lower(CAP, c.earned + amount)
+    c.lifetime = lower(CAP, c.lifetime + amount)
+    c.made_clock += amount
+}
+
+/// Everything that lifts prices across the whole district.
+pub fn pay_scale(c: City) -> f64 {
+    let scale = 1.25f64.pow(rank(c, R_PAY))
+    if chartered(c, 3, N_KNOWS) { scale *= 1.0 + 0.04 * c.opened.to_f64() }
+    scale
+}
+
+pub fn seats(c: City, hook: u64) -> u64 {
+    let h = c.hooks[hook]
+    if h.kind == THEATRE { return 40 }
+    let room: [u64; 5] = [6, 6, 9, 13, 18]
+    let n = room[less(4, h.level)]
+    if has(c, TABLES) { n += 6 }
+    if h.level >= 4 { n *= 2 }
+    if chartered(c, 1, M_BIG) { n *= 2 }
+    if chartered(c, 1, M_ROOM) { n = n * 5 / 2 }
+    if c.signs[hook].gas == TIDE { n *= 2 }
+    n
+}
+
+/// What one stop pays. The number on screen is exactly this number.
+pub fn price(c: City, i: u64, hook: u64, tuned: bool) -> f64 {
+    let h = c.hooks[hook]
+    let s = c.signs[hook]
+    if s.gas == VIOLET { return 0.0 }
+    let sum = 2.0 * wage(c.district) * pay_scale(c)
+    if h.kind == POST { return if has(c, MARKET) { sum * 1.2 } else { sum * 0.3 } }
+    if h.level > 1 { sum *= 1.0 + 0.5 * (h.level - 1).to_f64() }
+    if has(c, SPECIAL) { sum *= 1.0 + 0.4 * h.level.to_f64() }
+    if tuned {
+        let step = if has(c, AFTERGLOW) { 0.45 } else { 0.25 }
+        sum *= 1.0 + step * less(8, c.streak[i].to_u64()).to_f64()
+        if has(c, TIPS) { sum *= 1.5 }
+    }
+    if has(c, RICH_NEON) && answers(s.gas) & 1 != 0 { sum *= 2.0 }
+    if masterpiece(c, s) { sum *= 2.0 }
+    if has(c, COUPLES) && c.look[i] & PAIRED != 0 { sum *= 1.6 }
+    if has(c, FAR_SHORE) && c.look[i] & FERRIED != 0 { sum *= 2.0 }
+    if has(c, KITCHENS) && beside_other_trade(c, hook) { sum *= 1.35 }
+    let links = less(12, c.chased[i].to_u64()).to_f64()
+    if has(c, LONG_RELAY) { sum *= 1.0 + 0.12 * links }
+    if chartered(c, 2, C_MOMENTUM) { sum *= 1.0 + 0.2 * links }
+    if chartered(c, 1, M_ENCORE) { sum *= 1.0 + 0.08 * lower(40.0, s.crowd) }
+    if chartered(c, 3, N_COMPANY) { sum *= 1.0 + 0.12 * less(10, company(c, hook)).to_f64() }
+    if chartered(c, 1, M_MONUMENT) && busiest(c) == hook { sum *= 3.0 }
+    sum
+}
+
+priv fn beside_other_trade(c: City, hook: u64) -> bool {
+    let trade = c.hooks[hook].trade
+    for i in 0..c.hook_count {
+        let t = c.hooks[i].trade
+        if i != hook && t > 0 && t != trade && to_hook(c, i, c.hooks[hook].tile) <= 3 { return true }
+    }
+    false
+}
+pub fn busiest(c: City) -> u64 {
+    let best: u64 = NONE
+    let most: u64 = 0
+    for i in 0..c.hook_count {
+        if c.signs[i].on == 1 && c.signs[i].visits > most {
+            most = c.signs[i].visits
+            best = i
+        }
+    }
+    best
+}
+
+pub fn takings(mut c: City, i: u64, hook: u64, tuned: bool) {
+    let sum = price(c, i, hook, tuned)
+    if sum <= 0.0 { return }
+    earn(mut c, sum)
+    c.hooks[hook].takings += sum
+    emit(mut c, EV_VISIT, c.px[i].to_f64(), c.pz[i].to_f64(), sum, hook + (if tuned { 100 } else { 0 }))
+}
+
+/// Custom wakes a shop up: first the shutter, then more seats, then lights upstairs.
+pub fn trade(mut c: City, hook: u64) {
+    let h = c.hooks[hook]
+    if !is_shop(h) { return }
+    let gas = c.signs[hook].gas
+    if h.trade != gas + 1 {
+        c.hooks[hook].trade = gas + 1
+        if h.trade > 0 { c.hooks[hook].patrons = h.patrons / 2 }
+    }
+    c.hooks[hook].patrons += 1
+    let n = c.hooks[hook].patrons
+    let want: u64 = if has(c, OIL) { 1 } else { 3 }
+    if h.level == 0 && n >= want {
+        c.hooks[hook].level = 1
+        c.opened += 1
+        c.buzz = lower(1.5, c.buzz + 0.05)
+        emit(mut c, EV_OPEN, h.x, h.z, gas.to_f64(), hook)
+        if chartered(c, 3, N_POTLUCK) { potluck(mut c, hook) }
+        return
+    }
+    let bar: [u64; 4] = [0, 14, 50, 140]
+    let top: u64 = if has(c, ROOFS) { 4 } else if has(c, STOREY) { 3 } else { 2 }
+    if h.level > 0 && h.level < top && n >= bar[h.level] {
+        c.hooks[hook].level += 1
+        emit(mut c, EV_LEVEL, h.x, h.z, (h.level + 1).to_f64(), hook)
+    }
+}
+
+/// A big sign lights the shops either side of it as well.
+pub fn spill(mut c: City, hook: u64) {
+    if !chartered(c, 1, M_BIG) { return }
+    for i in 0..c.hook_count {
+        if i == hook || c.signs[i].on == 1 || !is_shop(c.hooks[i]) || to_hook(c, i, c.hooks[hook].tile) > 3 { continue }
+        c.hooks[i].patrons += 1
+        c.hooks[i].trade = c.signs[hook].gas + 1
+        if c.hooks[i].level == 0 && c.hooks[i].patrons >= 6 {
+            c.hooks[i].level = 1
+            emit(mut c, EV_OPEN, c.hooks[i].x, c.hooks[i].z, c.signs[hook].gas.to_f64(), i)
+        }
+    }
+}
+
+priv fn potluck(mut c: City, hook: u64) {
+    let bar: [u64; 5] = [2, 14, 50, 140, 0]
+    for i in 0..c.hook_count {
+        if i == hook || !is_shop(c.hooks[i]) || c.signs[i].on == 0 { continue }
+        if to_hook(c, i, c.hooks[hook].tile) <= 4 { c.hooks[i].patrons += bar[c.hooks[i].level] / 2 }
+    }
+}
+
+/// Fed, danced and rested in one walk. This is what brings people back.
+pub fn full_night(mut c: City, i: u64, hook: u64) {
+    c.tastes[i] = c.tastes[i] | 8
+    c.nights += 1
+    c.nights_ever += 1
+    c.buzz = lower(1.5, c.buzz + 0.02)
+    let gift = wage(c.district) * 4.0 * pay_scale(c)
+    if chartered(c, 3, N_PARTY) { gift += wage(c.district) * 1.2 * pay_scale(c) * c.opened.to_f64() }
+    earn(mut c, gift)
+    emit(mut c, EV_NIGHT, c.px[i].to_f64(), c.pz[i].to_f64(), gift, hook)
+}
+
+pub fn street_dance(mut c: City, i: u64) {
+    let sum = wage(c.district) * 0.8 * pay_scale(c)
+    earn(mut c, sum)
+    emit(mut c, EV_VISIT, c.px[i].to_f64(), c.pz[i].to_f64(), sum, 253)
+}
+pub fn last_dance(mut c: City, i: u64, hook: u64) {
+    let sum = wage(c.district) * 2.0 * pay_scale(c) * c.walk[i].to_f64() * (1.0 + 0.25 * less(8, c.streak[i].to_u64()).to_f64())
+    earn(mut c, sum)
+    emit(mut c, EV_JACKPOT, c.px[i].to_f64(), c.pz[i].to_f64(), sum, hook)
+}
+
+pub fn shops_tick(mut c: City, dt: f64) {
+    let open: u64 = 0
+    for i in 0..c.hook_count {
+        if c.hooks[i].level > 0 {
+            c.hooks[i].open = lower(1.0, c.hooks[i].open + dt * 0.9)
+            open += 1
+        }
+    }
+    c.opened = open
+    // A steady reading of what the block brings in, over roughly ten seconds.
+    c.income += (c.made_clock / upper(dt, 0.001) - c.income) * bound(dt * 0.12, 0.0, 1.0)
+    c.made_clock = 0.0
+    c.buzz = upper(0.0, c.buzz - dt * 0.004)
+}

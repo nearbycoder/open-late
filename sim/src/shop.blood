@@ -1,0 +1,295 @@
+namespace sim
+
+// Buying, building and saving.
+pub fn tool_state(c: City, tool: u64) -> u32 {
+    // 0 can be bought, 1 owned, 2 too dear, 3 needs another first, 4 its rival is owned,
+    // 5 not on sale in this part of town yet.
+    if tool >= TOOLS { return 5 }
+    if has(c, tool) { return 1 }
+    if tool_opens(tool) > c.furthest { return 5 }
+    let rival = tool_rival(tool)
+    if rival < TOOLS && has(c, rival) { return 4 }
+    let first = tool_needs(tool)
+    if first < TOOLS && !has(c, first) { return 3 }
+    if c.coins < tool_price(tool) { return 2 }
+    0
+}
+
+pub fn buy_tool(mut c: City, tool: u64) -> u32 {
+    if tool_state(c, tool) != 0 { return 0 }
+    c.coins -= tool_price(tool)
+    c.tools[tool] = 1
+    rewire(mut c, 0.0)
+    emit(mut c, EV_BUY, 0.0, 0.0, 0.0, tool)
+    1
+}
+
+/// Swaps one gas mix for its rival. Free, but anything filled with the old mix changes.
+pub fn swap_mix(mut c: City, tool: u64) -> u32 {
+    if tool >= TOOLS { return 0 }
+    let rival = tool_rival(tool)
+    if rival >= TOOLS || !has(c, rival) { return 0 }
+    c.tools[rival] = 0
+    c.tools[tool] = 1
+    let from = rival - ROSE_MIX + ROSE
+    let to = tool - ROSE_MIX + ROSE
+    for i in 0..HOOKS { if c.hooks[i].kind != BOARD && c.signs[i].gas == from { c.signs[i].gas = to } }
+    for i in 0..RACK { if c.rack[i].gas == from { c.rack[i].gas = to } }
+    for i in 0..STAMPS { if c.stamps[i].gas == from { c.stamps[i].gas = to } }
+    rewire(mut c, 0.0)
+    1
+}
+
+pub fn rank_price(c: City, i: u64) -> f64 {
+    let base: [f64; 5] = [220.0, 260.0, 240.0, 230.0, 210.0]
+    (base[i] * wage(1) * 2.3f64.pow((c.ranks[i]).to_f64()) * 1.6f64.pow(c.district.to_f64())).floor() + 1.0
+}
+pub fn buy_rank(mut c: City, i: u64) -> u32 {
+    if i >= RANKS || c.furthest == 0 || c.ranks[i] >= 60 { return 0 }
+    let cost = rank_price(c, i)
+    if c.coins < cost { return 0 }
+    c.coins -= cost
+    c.ranks[i] += 1
+    rewire(mut c, 0.0)
+    emit(mut c, EV_BUY, 0.0, 0.0, 0.0, 200 + i)
+    1
+}
+
+/// Takes on a charter. Changing your mind refunds every regular.
+pub fn set_build(mut c: City, build: u64) -> u32 {
+    if build > 3 || c.furthest == 0 { return 0 }
+    if build == c.build { return 0 }
+    for b in 0..3u64 {
+        for n in 0..8u64 {
+            if c.charter[b * 8 + n] == 1 {
+                c.charter[b * 8 + n] = 0
+                c.regulars += node_price(n)
+            }
+        }
+    }
+    c.build = build
+    for i in 0..c.hook_count { if c.signs[i].link > 0 && build != 2 { trim_ring(mut c, i) } }
+    rewire(mut c, 0.0)
+    1
+}
+// Rings need Round and Round. Without it the loop is cut where it closes.
+priv fn trim_ring(mut c: City, start: u64) {
+    let at = start
+    for _i in 0..HOOKS {
+        let next = c.signs[at].link
+        if next == 0 { return }
+        if next == start + 1 {
+            c.signs[at].link = 0
+            return
+        }
+        at = next - 1
+    }
+}
+
+pub fn node_state(c: City, build: u64, node: u64) -> u32 {
+    if build == 0 || build > 3 || node >= 8 || c.build != build { return 5 }
+    if c.charter[(build - 1) * 8 + node] == 1 { return 1 }
+    if node > 0 && c.charter[(build - 1) * 8 + node - 1] == 0 { return 3 }
+    if c.regulars < node_price(node) { return 2 }
+    0
+}
+pub fn buy_node(mut c: City, node: u64) -> u32 {
+    if node_state(c, c.build, node) != 0 { return 0 }
+    c.regulars -= node_price(node)
+    c.charter[(c.build - 1) * 8 + node] = 1
+    if c.build == 1 && node == M_BIG {
+        // Only eight frames are strong enough. The rest come down, least visited first.
+        while hung(c) > hang_limit(c) {
+            let worst: u64 = NONE
+            let few: u64 = 999999999
+            for i in 0..c.hook_count {
+                if c.signs[i].on == 1 && c.hooks[i].kind != BOARD && c.signs[i].visits < few {
+                    few = c.signs[i].visits
+                    worst = i
+                }
+            }
+            if worst == NONE || drop_sign(mut c, worst) == 0 { break }
+        }
+    }
+    rewire(mut c, 0.0)
+    emit(mut c, EV_BUY, 0.0, 0.0, 0.0, 100 + (c.build - 1) * 8 + node)
+    1
+}
+
+/// Headline figures, for showing what a purchase would change before it is made.
+pub fn figure(c: City, which: u64) -> f64 {
+    let n: f64 = 0.0
+    let sum: f64 = 0.0
+    let s = if c.stamps[0].on == 1 { c.stamps[0] } else { Sign { on: 1, clean: 0.8, length: 5.5, turns: 2.0 } }
+    match which {
+        0 => {
+            for i in 0..c.hook_count {
+                if c.signs[i].on == 1 && c.hooks[i].kind != BOARD {
+                    sum += c.signs[i].lure
+                    n += 1.0
+                }
+            }
+            if n > 0.0 { sum / n } else { base_pull(c, s) }
+        },
+        1 => {
+            for i in 0..c.hook_count {
+                if c.signs[i].on == 1 && c.hooks[i].kind != BOARD {
+                    sum += c.signs[i].reach
+                    n += 1.0
+                }
+            }
+            if n > 0.0 { sum / n } else { base_reach(c, s) }
+        },
+        2 => c.demand,
+        3 => c.supply,
+        4 => {
+            for g in 0..c.gate_count { sum += arrivals(c, g) * 60.0 }
+            sum
+        },
+        5 => stamina(c).to_f64(),
+        6 => {
+            for i in 0..c.hook_count { if is_shop(c.hooks[i]) && c.signs[i].on == 1 { sum += seats(c, i).to_f64() } }
+            sum
+        },
+        7 => pace(c),
+        8 => arm_period(c),
+        9 => glass_cost(c),
+        10 => crowd_limit(c).to_f64(),
+        11 => regulars_due(c).to_f64(),
+        12 => glass_length(c),
+        _ => pay_scale(c) * 2.0 * wage(c.district),
+    }
+}
+
+pub fn new_city(mut c: City, seed: u64) {
+    c.version = 1
+    c.seed = seed % 2147483646 + 1
+    c.share = 1.0
+    c.arm_on = 1
+    c.crew_on = 1
+    c.rules = district_rules(0)
+    settle_in(mut c, 0, district_plan(0))
+}
+
+/// One tick of the whole city.
+pub fn tick(mut c: City, dt: f64) {
+    c.clock += dt
+    c.pulse += dt * (if has(c, QUICK) { 1.0 } else { 0.7 })
+    if c.pulse >= 1000.0 { c.pulse -= 1000.0 }
+    sort_folk(mut c)
+    rewire(mut c, dt)
+    glow(mut c, dt)
+    weather_tick(mut c, dt)
+    sag_tick(mut c, dt)
+    if c.dawn < DAWN_LENGTH || c.mode != 1 { gates_tick(mut c, dt) }
+    bus_tick(mut c, dt)
+    shows_tick(mut c, dt)
+    water_tick(mut c, dt)
+    trams_tick(mut c, dt)
+    boards_tick(mut c, dt)
+    walk_all(mut c, dt)
+    crew_tick(mut c, dt)
+    requests_tick(mut c, dt)
+    shops_tick(mut c, dt)
+    pylons_tick(mut c, dt)
+    dawn_tick(mut c, dt)
+    story_tick(mut c)
+    night_tick(mut c)
+}
+
+/// What the block took while you were out: a share of its usual income, for two hours at
+/// most. Nobody has to wait for anything; this is only so coming back feels like coming back.
+pub fn offline(mut c: City, seconds: f64) -> f64 {
+    if !finite(seconds) || seconds < 60.0 || c.mode == 1 { return 0.0 }
+    let share = if has(c, ROAD) { 0.5 } else { 0.25 }
+    let sum = (lower(7200.0, seconds) * upper(0.0, c.income) * share).floor()
+    earn(mut c, sum)
+    c.made_clock = 0.0
+    sum
+}
+
+/// Checks a city read back from disk before it goes live, and rebuilds everything that is
+/// worked out rather than stored. Returns 0 if the numbers could not have come from play.
+pub fn restore(mut c: City) -> u32 {
+    if c.version != 1 || c.seed == 0 || c.seed >= 2147483647 { return 0 }
+    if c.district >= DISTRICTS || c.furthest >= DISTRICTS || c.furthest < c.district { return 0 }
+    if c.mode > 3 || c.won > 1 || c.step >= STEPS + 1 || c.build > 3 || c.ready > 1 { return 0 }
+    if c.mode >= 2 && c.won == 0 { return 0 }
+    if c.night > 100000 || c.rules > 2047 || c.medals > 63 { return 0 }
+    let money: [f64; 6] = [c.coins, c.earned, c.lifetime, c.income, c.buzz, c.clock]
+    for m in money { if !finite(m) || m < 0.0 { return 0 } }
+    if c.coins > CAP || c.buzz > 1.5 || c.regulars > 1000000 { return 0 }
+    for i in 0..TOOLS {
+        if c.tools[i] > 1 || (c.tools[i] == 1 && tool_opens(i) > c.furthest) { return 0 }
+        let rival = tool_rival(i)
+        if rival < TOOLS && has(c, i) && has(c, rival) { return 0 }
+        let first = tool_needs(i)
+        if first < TOOLS && has(c, i) && !has(c, first) { return 0 }
+    }
+    for i in 0..CHARTER {
+        if c.charter[i] > 1 || (c.charter[i] == 1 && i / 8 + 1 != c.build) { return 0 }
+    }
+    for i in 0..RANKS { if c.ranks[i] > 60 { return 0 } }
+    for i in 0..SHAPES { if c.shapes[i] > 1 { return 0 } }
+    for i in 0..HOOKS { if !sane_sign(c.signs[i]) { return 0 } }
+    for i in 0..RACK { if !sane_sign(c.rack[i]) || !sane_sign(c.stamps[i]) { return 0 } }
+    for i in 0..8192u64 {
+        let v = c.strokes[i].to_f64()
+        if !(v.abs() <= 1.01) { return 0 }
+    }
+    // Saved shops keep their trade; the plan itself is always laid out afresh.
+    let saved = c.hooks
+    let hooks = c.hook_count
+    let charge = c.pylon_charge
+    let plan = if c.mode == 3 { seeded_plan(mut c, less(9999, c.plan_number)) } else { district_plan(c.district) }
+    if c.mode < 2 { c.rules = if c.mode == 1 { SKYLINE | TRAMS } else { district_rules(c.district) } }
+    let up = c.bridge_up
+    c.bridge_up = 0
+    build_plan(mut c, plan)
+    if hooks != c.hook_count { return 0 }
+    for i in 0..c.hook_count {
+        let s = saved[i]
+        if s.level > 4 || s.trade > 7 || s.patrons > 100000000 || !finite(s.takings) || !finite(s.open) || !finite(s.show) || !finite(s.grip) { return 0 }
+        c.hooks[i].level = s.level
+        c.hooks[i].patrons = s.patrons
+        c.hooks[i].trade = s.trade
+        c.hooks[i].takings = s.takings
+        c.hooks[i].open = if s.level > 0 { 1.0 } else { 0.0 }
+        c.hooks[i].show = bound(s.show, 0.0, 42.0)
+        if c.hooks[i].kind == BOARD {
+            c.hooks[i].grip = bound(s.grip, 0.0, 1.0)
+            if s.kind == VENUE {
+                c.hooks[i].kind = VENUE
+                c.hooks[i].y = 1.42
+                c.hooks[i].grip = 0.0
+            }
+        }
+        if c.signs[i].link > c.hook_count { return 0 }
+    }
+    for i in c.hook_count..HOOKS { c.signs[i] = Sign {} }
+    if rule(c, SKYLINE) { raise_pylons(mut c) }
+    for k in 0..PYLONS { c.pylon_charge[k] = if finite(charge[k]) { bound(charge[k], 0.0, PYLON_FILL) } else { 0.0 } }
+    if up == 1 { let _r = set_bridge(mut c, 1) }
+    if c.want_hook > c.hook_count || c.want_shape >= SHAPES || c.want_gas > 6 { c.want_hook = 0 }
+    if c.arm_stamp >= STAMPS { c.arm_stamp = 0 }
+    c.storm = bound(c.storm, 0.0, 80.0)
+    c.sag_clock = bound(c.sag_clock, 0.0, 78.0)
+    c.ferry = bound(c.ferry, 0.0, 40.0)
+    c.dawn = bound(c.dawn, 0.0, DAWN_LENGTH)
+    c.bending = 0
+    c.dots = 0
+    c.serial = 0
+    c.made_clock = 0.0
+    c.footfall = bound(c.footfall, 0.0, 4000.0)
+    clear_folk(mut c)
+    c.gate_clock = [1.0; 10]
+    rewire(mut c, 0.0)
+    1
+}
+priv fn sane_sign(s: Sign) -> bool {
+    if s.on == 0 { return true }
+    if s.on > 1 || s.gas > 6 || s.bright > 2 || s.link > HOOKS || s.owner > 3 || s.shape > SHAPES || s.stamp > STAMPS { return false }
+    if !finite(s.clean) || !finite(s.length) || !finite(s.turns) || !finite(s.age) || !finite(s.wear) || !finite(s.lit) { return false }
+    if s.clean < 0.0 || s.clean > 1.0 || s.length < 0.0 || s.length > 14.0 || s.turns < 0.0 || s.turns > 200.0 { return false }
+    s.age >= 0.0 && s.wear >= 0.0 && s.wear <= 1.0 && s.lit >= 0.0 && s.lit <= 2.0
+}

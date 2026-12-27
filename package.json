@@ -1,0 +1,15 @@
+{
+  "name": "open-late",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Bend the light. Bring them back. A neon-bending, crowd-routing incremental game written in Blood.",
+  "scripts": {},
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "three": "^0.188.0"
+  }
+}

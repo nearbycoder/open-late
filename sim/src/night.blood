@@ -1,0 +1,270 @@
+namespace sim
+
+// Things that happen to a street: arrivals, rain, shows letting out, trams, bridges,
+// ferries, brownouts and the white boards.
+
+/// How strongly the block calls from one way in.
+priv fn calling(c: City, gate: u64) -> f64 {
+    let far = first_look(c)
+    let sum: f64 = 0.0
+    for h in 0..c.hook_count {
+        let s = c.signs[h]
+        if s.on == 0 || c.hooks[h].kind == BOARD { continue }
+        if to_hook(c, h, c.gates[gate]).to_f64() <= s.reach * (0.6 + 0.4 * lower(1.0, s.lit)) + far { sum += s.lure * s.lit }
+    }
+    sum
+}
+
+/// People per second through one gate.
+pub fn arrivals(c: City, gate: u64) -> f64 {
+    let pull = c.gate_pull[gate]
+    if pull < 1.0 { return 0.0 }
+    let rate = 0.26 * (pull / 10.0).pow(0.42) * (1.0 + c.buzz) * 1.15f64.pow(rank(c, R_CROWD))
+    if has(c, WORD) { rate *= 1.5 }
+    if has(c, LANTERNS) && c.rain > 0.4 { rate *= 1.5 }
+    if c.mode == 1 { rate *= 3.0 }
+    if rule(c, RUSH) { rate *= 1.8 }
+    rate
+}
+
+priv fn hungry_for(mut c: City) -> u64 {
+    let r = random(mut c)
+    if r < 0.18 && has(c, ARGON_GAS) { return 2 }
+    if r < 0.42 && has(c, GOLD_GAS) { return 1 }
+    0
+}
+
+pub fn gates_tick(mut c: City, dt: f64) {
+    for g in 0..c.gate_count {
+        if c.tiles[c.gates[g]].to_u64() == FERRY { continue }
+        c.gate_pull[g] = calling(c, g)
+        c.gate_clock[g] = lower(3.0, c.gate_clock[g] + arrivals(c, g) * dt)
+        if c.gate_clock[g] < 1.0 { continue }
+        c.gate_clock[g] -= 1.0
+        welcome(mut c, c.gates[g], 0)
+    }
+}
+
+/// One arrival: alone, with a friend, or with the whole family.
+pub fn welcome(mut c: City, tile: u64, look: u32) {
+    let want = hungry_for(mut c)
+    let party: u64 = if has(c, FAMILIES) && random(mut c) < 0.25 { 4 } else if has(c, FRIEND) && random(mut c) < 0.34 { 2 } else { 1 }
+    let how = look | (if party > 1 { PAIRED } else { 0 })
+    for _n in 0..party {
+        let dog = if has(c, DOGS) && random(mut c) < 0.125 { DOG } else { 0 }
+        let who = spawn(mut c, tile, want, how | dog)
+        if who == FOLK { return }
+    }
+    emit(mut c, EV_ARRIVE, tile_x(tile), tile_z(tile), party.to_f64(), 0)
+}
+
+pub fn weather_tick(mut c: City, dt: f64) {
+    if !rule(c, RAIN) && !rule(c, HARD_RAIN) {
+        c.rain = upper(0.0, c.rain - dt * 0.3)
+        return
+    }
+    c.storm += dt
+    if c.storm >= 80.0 { c.storm -= 80.0 }
+    let pouring = c.storm > 40.0 || rule(c, HARD_RAIN)
+    let was = c.rain
+    c.rain = bound(c.rain + (if pouring { dt * 0.25 } else { -dt * 0.2 }), 0.0, 1.0)
+    if was < 0.4 && c.rain >= 0.4 { emit(mut c, EV_STORM, 0.0, 0.0, 1.0, 0) }
+    if was >= 0.4 && c.rain < 0.4 { emit(mut c, EV_STORM, 0.0, 0.0, 0.0, 0) }
+}
+
+pub fn shows_tick(mut c: City, dt: f64) {
+    if !rule(c, SHOWS) { return }
+    for h in 0..c.hook_count {
+        if c.hooks[h].kind != THEATRE || c.hooks[h].level == 0 || c.signs[h].on == 0 { continue }
+        c.hooks[h].show -= dt
+        if c.hooks[h].show > 0.0 { continue }
+        c.hooks[h].show = if has(c, BILL) { 21.0 } else { 42.0 }
+        let n: u64 = if has(c, STAGE) { 24 } else { 12 }
+        for _i in 0..n {
+            let who = spawn(mut c, c.hooks[h].tile, 0, 0)
+            if who == FOLK { continue }
+            c.seen[who] = c.seen[who] | (1u64 << h)
+            if has(c, STAGE) { c.streak[who] = 2 }
+            if c.goal[who].to_u64() == h && !choose(mut c, who) { go_home(mut c, who) }
+        }
+        emit(mut c, EV_SHOW, c.hooks[h].x, c.hooks[h].z, n.to_f64(), h)
+    }
+}
+
+// Trams run round their stops on a viaduct. Position is a stop number and a fraction.
+const GOING_HOME: u32 = 64
+pub const TRAM_ROOM: u64 = 40
+pub fn board_queue(mut c: City, i: u64, field: u64, at: u64) {
+    let best: u64 = 255
+    let to: u64 = 0
+    for s in 0..c.stop_count {
+        let d = c.steps[field * TILES + c.stops[s]].to_u64()
+        if c.stops[s] != at && d < best {
+            best = d
+            to = s
+        }
+    }
+    // Someone on their way home stays on their way home after the ride.
+    let home: u32 = if c.state[i] == HOMEWARD { GOING_HOME } else { 0 }
+    c.state[i] = QUEUEING
+    c.next[i] = to.to_u32() | home
+}
+pub fn tram_count(c: City) -> u64 { if c.stop_count < 2 { 0 } else if has(c, TRAM_TWO) { 2 } else { 1 } }
+
+/// Where a tram is, in tiles.
+pub fn tram_at(c: City, car: u64) -> (f64, f64) {
+    let a = less(c.stop_count - 1, c.tram[car].to_u64())
+    let b = (a + 1) % c.stop_count
+    let t = bound(c.tram[car] - a.to_f64(), 0.0, 1.0)
+    let s = t * t * (3.0 - 2.0 * t)
+    let x = tile_x(c.stops[a]) * (1.0 - s) + tile_x(c.stops[b]) * s
+    let z = tile_z(c.stops[a]) * (1.0 - s) + tile_z(c.stops[b]) * s
+    (x, z)
+}
+
+pub fn trams_tick(mut c: City, dt: f64) {
+    c.made = upper(0.0, c.made - dt * 4.0)
+    for car in 0..tram_count(c) {
+        if car == 1 && c.tram[1] == 0.0 && c.tram_wait[1] == 0.0 { c.tram[1] = (c.stop_count / 2).to_f64() }
+        if c.tram_wait[car] > 0.0 {
+            c.tram_wait[car] = upper(0.0, c.tram_wait[car] - dt)
+            continue
+        }
+        let a = less(c.stop_count - 1, c.tram[car].to_u64())
+        let b = (a + 1) % c.stop_count
+        let run = (sq(tile_x(c.stops[a]) - tile_x(c.stops[b])) + sq(tile_z(c.stops[a]) - tile_z(c.stops[b]))).sqrt()
+        c.tram[car] += dt * 4.2 / upper(2.0, run)
+        if c.tram[car] >= (a + 1).to_f64() {
+            c.tram[car] = b.to_f64()
+            c.tram_wait[car] = 1.2
+            call_at(mut c, car, b)
+        }
+    }
+    for i in 0..FOLK {
+        if c.state[i] != ABOARD { continue }
+        let (x, z) = tram_at(c, less(1, c.hop[i].to_u64()))
+        c.px[i] = x.to_f32()
+        c.pz[i] = z.to_f32()
+    }
+}
+
+priv fn call_at(mut c: City, car: u64, stop: u64) {
+    let off: u64 = 0
+    let on: u64 = 0
+    let tile = c.stops[stop]
+    for i in 0..FOLK {
+        if c.state[i] == ABOARD && c.hop[i].to_u64() == car && (c.next[i] & 63).to_u64() == stop {
+            c.px[i] = (tile_x(tile) + c.lane[i].to_f64()).to_f32()
+            c.pz[i] = (tile_z(tile) + 0.2).to_f32()
+            c.hop[i] = tile.to_u32()
+            c.state[i] = WALKING
+            c.tram_load[car] -= if c.tram_load[car] > 0 { 1 } else { 0 }
+            if has(c, CONDUCTOR) { c.want[i] = wanted_there(c, c.goal[i].to_u64(), c.want[i].to_u64()).to_u32() }
+            off += 1
+        }
+    }
+    for i in 0..FOLK {
+        if c.state[i] != QUEUEING || spot(c, i) != tile || c.tram_load[car] >= TRAM_ROOM { continue }
+        on += 1
+        // Going home by tram is as good as gone.
+        if c.next[i] & GOING_HOME != 0 {
+            vanish(mut c, i)
+            continue
+        }
+        c.state[i] = ABOARD
+        c.hop[i] = car.to_u32()
+        c.tram_load[car] += 1
+    }
+    c.rides += on
+    if on + off > 0 { emit(mut c, EV_TRAM, tile_x(tile), tile_z(tile), (on + off).to_f64(), stop) }
+    if has(c, BRAKES) { c.made = lower(180.0, c.made + 60.0) }
+}
+priv fn wanted_there(c: City, hook: u64, want: u64) -> u64 {
+    let bits = answers(c.signs[hook].gas)
+    for k in 0..3u64 { if bits & (1u64 << k) != 0 { return k } }
+    want
+}
+
+/// Raises or lowers every drawbridge at once.
+pub fn set_bridge(mut c: City, up: u64) -> u32 {
+    if !rule(c, DRAWBRIDGE) || up > 1 || up == c.bridge_up { return 0 }
+    c.bridge_up = up
+    survey(mut c)
+    emit(mut c, EV_BRIDGE, 0.0, 0.0, up.to_f64(), 0)
+    1
+}
+
+pub fn water_tick(mut c: City, dt: f64) {
+    if !rule(c, DRAWBRIDGE) { return }
+    c.bridge_lift = bound(c.bridge_lift + (if c.bridge_up == 1 { dt } else { -dt }) * 0.5, 0.0, 1.0)
+    let was = c.ferry
+    c.ferry = upper(0.0, c.ferry - dt)
+    if c.ferry > 0.0 { return }
+    if was > 0.0 { emit(mut c, EV_FERRY, 0.0, 0.0, 0.0, 0) }
+    if has(c, BRIDGEKEEPER) && c.bridge_up == 0 { let _r = set_bridge(mut c, 1) }
+    if c.bridge_lift < 1.0 { return }
+    let n: u64 = if has(c, FERRY_LAMPS) { 32 } else { 16 }
+    for g in 0..c.gate_count {
+        let tile = c.gates[g]
+        if c.tiles[tile].to_u64() != FERRY { continue }
+        for _i in 0..n / 2 {
+            let want = hungry_for(mut c)
+            let _who = spawn(mut c, tile, want, FERRIED)
+        }
+        emit(mut c, EV_ARRIVE, tile_x(tile), tile_z(tile), (n / 2).to_f64(), 1)
+    }
+    c.ferry_load += 1
+    c.ferry = if has(c, FAR_SHORE) { 20.0 } else { 40.0 }
+    if has(c, BRIDGEKEEPER) { let _r = set_bridge(mut c, 0) }
+}
+
+pub fn bus_tick(mut c: City, dt: f64) {
+    if !has(c, BUS) { return }
+    c.bus += dt
+    if c.bus < 30.0 { return }
+    c.bus = 0.0
+    let g = pick(mut c, c.gate_count)
+    if c.tiles[c.gates[g]].to_u64() == FERRY { g = 0 }
+    for _i in 0..10u64 {
+        let want = hungry_for(mut c)
+        let _who = spawn(mut c, c.gates[g], want, 0)
+    }
+    emit(mut c, EV_BUS, tile_x(c.gates[g]), tile_z(c.gates[g]), 10.0, g)
+}
+
+pub fn sag_tick(mut c: City, dt: f64) {
+    if !rule(c, BROWNOUT) {
+        c.sag = upper(0.0, c.sag - dt)
+        return
+    }
+    let was = c.sag_clock
+    c.sag_clock += dt
+    if was < 52.0 && c.sag_clock >= 52.0 { emit(mut c, EV_SAG, 0.0, 0.0, 1.0, 0) }
+    let down = c.sag_clock >= 60.0
+    c.sag = bound(c.sag + (if down { dt * 0.6 } else { -dt * 0.4 }), 0.0, 1.0)
+    if c.sag_clock >= 78.0 {
+        c.sag_clock = 0.0
+        c.night += 1
+        emit(mut c, EV_SAG, 0.0, 0.0, 0.0, c.night)
+    }
+}
+
+/// A board feeds on being looked at. Send people past it and it starves.
+pub fn boards_tick(mut c: City, dt: f64) {
+    for h in 0..c.hook_count {
+        if c.hooks[h].kind != BOARD || c.hooks[h].grip <= 0.0 { continue }
+        let fade = 1.0 / 95.0 * (if has(c, HECKLER) { 2.0 } else { 1.0 })
+        // Colour nearby is what breaks the spell.
+        let rivals: f64 = 0.0
+        for i in 0..c.hook_count {
+            if i != h && c.signs[i].on == 1 && c.hooks[i].kind != BOARD && c.signs[i].lit > 0.5 && to_hook(c, i, c.hooks[h].tile) <= 5 { rivals += if chartered(c, 1, M_BIG) { 3.0 } else { 1.0 } }
+        }
+        c.hooks[h].grip = lower(1.0, c.hooks[h].grip - dt * fade * (rivals - 1.0) * 0.6)
+        if c.hooks[h].grip > 0.0 { continue }
+        c.hooks[h].grip = 0.0
+        c.hooks[h].kind = VENUE
+        c.hooks[h].y = 1.42
+        c.signs[h] = Sign {}
+        emit(mut c, EV_BOARD, c.hooks[h].x, c.hooks[h].z, 0.0, h)
+    }
+}

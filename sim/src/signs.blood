@@ -1,0 +1,304 @@
+namespace sim
+
+// What a sign does. Pull decides which way people turn, reach decides who can see it, and
+// watts are what it costs to keep both. Everything a player tunes ends up in these three.
+
+/// The appetites a gas answers, as bits: 1 food, 2 dancing, 4 rest.
+pub fn answers(gas: u64) -> u64 {
+    let bits: [u64; 7] = [1, 2, 4, 5, 3, 6, 7]
+    bits[gas]
+}
+pub fn can_fill(c: City, gas: u64) -> bool {
+    match gas {
+        NEON => true,
+        GOLD => has(c, GOLD_GAS),
+        ARGON => has(c, ARGON_GAS),
+        ROSE => has(c, ROSE_MIX),
+        EMBER => has(c, EMBER_MIX),
+        TIDE => has(c, TIDE_MIX),
+        VIOLET => has(c, VIOLET_MIX),
+        _ => false,
+    }
+}
+
+/// How well a picture suits its gas: 1 for a match, one half for a picture that suits
+/// anything, 0 for freehand or a mismatch.
+pub fn suits(s: Sign) -> f64 {
+    if s.shape == 0 { return 0.0 }
+    let kind = shape_kind(s.shape - 1)
+    if kind == 3 { return 0.5 }
+    if answers(s.gas) & (1u64 << kind) != 0 { 1.0 } else { 0.0 }
+}
+
+pub fn quality(c: City, s: Sign) -> f64 { if has(c, HANDS) { upper(0.9, s.clean) } else { s.clean } }
+pub fn masterpiece(c: City, s: Sign) -> bool { has(c, COBALT) && quality(c, s) >= 0.9 }
+
+/// Pull before anything about the place it hangs.
+pub fn base_pull(c: City, s: Sign) -> f64 {
+    let pull = 10.0 * (0.45 + 0.55 * quality(c, s)) * (1.0 + 0.09 * lower(5.0, s.turns))
+    pull *= 1.0 + suits(s) * (if has(c, PATTERN) { 1.0 } else { 0.4 })
+    if has(c, DOUBLE) { pull *= 1.6 }
+    if has(c, TRIPLE) { pull *= 1.6 }
+    if has(c, RICH_GOLD) && answers(s.gas) & 2 != 0 { pull *= 1.5 }
+    if chartered(c, 1, M_BIG) { pull *= 3.0 }
+    pull * 1.2f64.pow(rank(c, R_PULL))
+}
+pub fn base_reach(c: City, s: Sign) -> f64 {
+    let reach = 4.4 + 0.22 * lower(13.5, s.length) + 0.5 * rank(c, R_REACH)
+    if has(c, LONG) { reach += 2.0 }
+    if chartered(c, 1, M_BEACON) { reach += 5.0 }
+    reach
+}
+pub fn base_watts(c: City, s: Sign) -> f64 {
+    let watts = 5.0 + 1.1 * s.length
+    if has(c, DOUBLE) { watts *= 1.25 }
+    if has(c, TRIPLE) { watts *= 1.2 }
+    if has(c, ELECTRODES) { watts *= 0.75 }
+    if chartered(c, 1, M_BIG) { watts *= 2.0 }
+    if chartered(c, 3, N_SMALL) { watts *= 0.67 }
+    // Purer gas burns hotter, so pull is never quite free.
+    watts * 1.12f64.pow(rank(c, R_PULL))
+}
+
+/// Lit signs near enough to count as company.
+pub fn company(c: City, hook: u64) -> u64 {
+    let n: u64 = 0
+    for i in 0..c.hook_count {
+        if i != hook && c.signs[i].on == 1 && to_hook(c, i, c.hooks[hook].tile) <= 4 { n += 1 }
+    }
+    n
+}
+pub fn on_chase(c: City, hook: u64) -> bool {
+    if c.signs[hook].link > 0 { return true }
+    for i in 0..c.hook_count { if c.signs[i].on == 1 && c.signs[i].link == hook + 1 { return true } }
+    false
+}
+
+/// Recomputes every hanging sign and the state of the grid. Runs a few times a second and
+/// after anything the player changes.
+pub fn rewire(mut c: City, dt: f64) {
+    let copies: [u64; 9] = [0; 9]
+    let finest: u64 = NONE
+    let finest_clean: f64 = 0.0
+    let demand: f64 = 0.0
+    for i in 0..c.hook_count {
+        let s = c.signs[i]
+        if s.on == 0 || c.hooks[i].kind == BOARD { continue }
+        if s.stamp > 0 && s.stamp <= STAMPS { copies[s.stamp] += 1 }
+        if s.clean > finest_clean {
+            finest_clean = s.clean
+            finest = i
+        }
+    }
+    let spare = if has(c, CIRCUIT) && c.demand > 0.0 { bound(c.supply / c.demand - 1.0, 0.0, 1.0) } else { 0.0 }
+    for i in 0..c.hook_count {
+        let s = c.signs[i]
+        if s.on == 0 || c.hooks[i].kind == BOARD { continue }
+        let h = c.hooks[i]
+        let pull = base_pull(c, s) * (1.0 - 0.6 * s.wear) * (1.0 + spare)
+        let reach = base_reach(c, s)
+        let watts = base_watts(c, s)
+        if has(c, PUMP) && s.age < 60.0 { pull *= 2.0 }
+        if has(c, ANNEAL) { pull *= 1.0 + 0.6 * bound(s.age / 180.0, 0.0, 1.0) }
+        if has(c, STAMP) && s.stamp > 0 && s.stamp <= STAMPS { pull *= 1.0 + 0.08 * less(10, copies[s.stamp] - 1).to_f64() }
+        if has(c, BANDS) && h.level >= 2 && h.trade == GOLD + 1 { pull *= 1.6 }
+        if has(c, WINDOWS) && h.open >= 1.0 { reach += 2.0 }
+        if chartered(c, 1, M_GRAVITY) { pull *= 1.0 + 0.06 * lower(40.0, s.crowd) }
+        if chartered(c, 2, C_AFTERIMAGE) && on_chase(c, i) { pull *= 1.8 }
+        let friends = company(c, i)
+        if chartered(c, 3, N_COMPANY) { pull *= 1.0 + 0.12 * less(10, friends).to_f64() }
+        if chartered(c, 3, N_STRING) { watts *= 1.0 - 0.05 * less(8, friends).to_f64() }
+        if s.bright == 0 {
+            pull *= 0.55
+            reach -= 1.5
+            watts *= 0.45
+        } else if s.bright == 2 {
+            pull *= 1.6
+            reach += 3.0
+            watts *= 2.0
+        }
+        if c.rain > 0.0 && !covered(c, h.tile) {
+            if has(c, PUDDLES) { reach += 4.0 * c.rain } else if !has(c, HOODS) { reach -= 2.2 * c.rain }
+        }
+        if s.gas == VIOLET || (chartered(c, 1, M_SPECTACLE) && i == finest) { reach = 60.0 }
+        c.signs[i].lure = pull
+        c.signs[i].reach = upper(2.0, reach)
+        c.signs[i].watts = watts
+        demand += watts
+    }
+    c.demand = demand
+    c.supply = grid(c)
+    let share = if demand <= c.supply || demand <= 0.0 { 1.0 } else { c.supply / demand }
+    if has(c, PHOSPHOR) { share = upper(share, 0.75) }
+    c.share += (share - c.share) * bound(dt * 3.0, 0.0, 1.0)
+}
+
+/// Watts available: what's left of the old grid, and what people make by walking about.
+/// It was always both. The meter just never said so.
+pub fn grid(c: City) -> f64 {
+    let base: [f64; 8] = [70.0, 95.0, 120.0, 140.0, 165.0, 190.0, 170.0, 240.0]
+    let old = base[less(7, c.district)] + (if has(c, FUSES) { 40.0 } else { 0.0 })
+    if has(c, COPPER) { old *= 1.6 }
+    if rule(c, NO_GRID) { old = 12.0 }
+    let sag = c.sag * (if has(c, CAPACITORS) { 0.35 } else { 0.7 })
+    old *= 1.0 - sag
+    (old + c.footfall) * (1.0 + 0.15 * rank(c, R_POWER))
+}
+
+/// Glass for the next sign. The first two of each district are Dot's own stock.
+pub fn glass_cost(c: City) -> f64 {
+    if c.glass < 2 { return 0.0 }
+    let cost = 7.0 * wage(c.district) * 1.17f64.pow(less(40, c.glass - 2).to_f64())
+    if chartered(c, 3, N_SMALL) { cost *= 0.5 }
+    cost.floor()
+}
+pub fn hung(c: City) -> u64 {
+    let n: u64 = 0
+    for i in 0..c.hook_count { if c.signs[i].on == 1 && c.hooks[i].kind != BOARD { n += 1 } }
+    n
+}
+pub fn hang_limit(c: City) -> u64 {
+    if chartered(c, 1, M_BIG) { return 8 }
+    if rule(c, FEW_SIGNS) { 6 } else { HOOKS }
+}
+
+/// Hangs a racked sign. Returns 0 when it can't: wrong hook, no money or no room.
+pub fn hang(mut c: City, slot: u64, hook: u64, owner: u64) -> u32 {
+    if slot >= RACK || hook >= c.hook_count || c.rack[slot].on == 0 { return 0 }
+    if c.hooks[hook].kind == BOARD && c.hooks[hook].grip > 0.0 { return 0 }
+    let cost = glass_cost(c)
+    if c.coins < cost { return 2 }
+    let swap = c.signs[hook].on == 1
+    if !swap && hung(c) >= hang_limit(c) { return 3 }
+    let old = c.signs[hook]
+    let fresh = c.rack[slot]
+    fresh.owner = owner
+    fresh.link = if swap { old.link } else { 0 }
+    fresh.age = 0.0
+    fresh.wear = 0.0
+    fresh.visits = 0
+    c.coins -= cost
+    c.signs[hook] = fresh
+    copy_stroke(mut c, HOOKS + slot, hook)
+    c.rack[slot] = Sign {}
+    c.glass += 1
+    c.demand += base_watts(c, fresh)
+    rewire(mut c, 0.0)
+    let h = c.hooks[hook]
+    if h.kind == BOARD { c.hooks[hook].kind = VENUE }
+    emit(mut c, EV_HANG, h.x, h.z, owner.to_f64(), hook)
+    1
+}
+
+/// Moves a hanging sign to another hook, or swaps two. Free: ladders are cheap.
+pub fn move_sign(mut c: City, from: u64, to: u64) -> u32 {
+    if from >= c.hook_count || to >= c.hook_count || from == to || c.signs[from].on == 0 { return 0 }
+    if c.hooks[from].kind == BOARD || c.hooks[to].kind == BOARD { return 0 }
+    let a = c.signs[from]
+    let b = c.signs[to]
+    a.link = b.link
+    b.link = c.signs[from].link
+    let form: [f32; 128] = [0.0; 128]
+    for i in 0..128u64 { form[i] = c.strokes[to * 128 + i] }
+    copy_stroke(mut c, from, to)
+    set_stroke(mut c, from, form)
+    c.signs[to] = a
+    c.signs[from] = if b.on == 1 { b } else { Sign {} }
+    if b.on == 0 { unlink(mut c, from) }
+    rewire(mut c, 0.0)
+    emit(mut c, EV_HANG, c.hooks[to].x, c.hooks[to].z, 0.0, to)
+    1
+}
+
+/// Takes a sign down. Half the glass comes back.
+pub fn drop_sign(mut c: City, hook: u64) -> u32 {
+    if hook >= c.hook_count || c.signs[hook].on == 0 || c.hooks[hook].kind == BOARD { return 0 }
+    c.signs[hook] = Sign {}
+    unlink(mut c, hook)
+    if c.glass > 0 { c.glass -= 1 }
+    rewire(mut c, 0.0)
+    1
+}
+priv fn unlink(mut c: City, hook: u64) {
+    c.signs[hook].link = 0
+    for i in 0..c.hook_count { if c.signs[i].link == hook + 1 { c.signs[i].link = 0 } }
+}
+
+pub fn refill_cost(c: City) -> f64 {
+    if has(c, MANIFOLD) { 0.0 } else { (6.0 * wage(c.district)).floor() }
+}
+pub fn refill(mut c: City, hook: u64, gas: u64) -> u32 {
+    if hook >= c.hook_count || c.signs[hook].on == 0 || !can_fill(c, gas) { return 0 }
+    if c.hooks[hook].kind == BOARD || c.signs[hook].gas == gas { return 0 }
+    let cost = refill_cost(c)
+    if c.coins < cost { return 2 }
+    c.coins -= cost
+    c.signs[hook].gas = gas
+    if has(c, MANIFOLD) && c.hooks[hook].trade > 0 { c.hooks[hook].trade = gas + 1 }
+    rewire(mut c, 0.0)
+    1
+}
+
+pub fn set_bright(mut c: City, hook: u64, level: u64) -> u32 {
+    if hook >= c.hook_count || c.signs[hook].on == 0 || level > 2 { return 0 }
+    if level == 2 && !has(c, TAP) { return 0 }
+    if c.hooks[hook].kind == BOARD { return 0 }
+    c.signs[hook].bright = level
+    rewire(mut c, 0.0)
+    1
+}
+
+/// How far a chase can throw a crowd.
+pub fn link_range(c: City) -> u64 { if chartered(c, 2, C_FUSE) { 60 } else { 9 } }
+
+/// Joins two signs, or parts them if they already were. Tails can't be bitten without
+/// Round and Round.
+pub fn link_signs(mut c: City, from: u64, to: u64) -> u32 {
+    if !has(c, RELAY) || from >= c.hook_count || to >= c.hook_count || from == to { return 0 }
+    if c.signs[from].on == 0 || c.signs[to].on == 0 { return 0 }
+    if c.hooks[from].kind == BOARD || c.hooks[to].kind == BOARD { return 0 }
+    if c.signs[from].link == to + 1 {
+        c.signs[from].link = 0
+        return 1
+    }
+    if to_hook(c, to, c.hooks[from].tile) > link_range(c) { return 2 }
+    // Following the chain from `to` finds out whether this would close a ring.
+    let at = to
+    for _i in 0..HOOKS {
+        let next = c.signs[at].link
+        if next == 0 { break }
+        at = next - 1
+        if at == from && !chartered(c, 2, C_ROUND) { return 3 }
+        if at == from || at == to { break }
+    }
+    for i in 0..c.hook_count { if c.signs[i].link == to + 1 { c.signs[i].link = 0 } }
+    c.signs[from].link = to + 1
+    1
+}
+
+/// Wipes the rain off a sign.
+pub fn wipe_sign(mut c: City, hook: u64) {
+    if hook < c.hook_count { c.signs[hook].wear = 0.0 }
+}
+
+pub fn glow(mut c: City, dt: f64) {
+    let ease = bound(dt * 3.5, 0.0, 1.0)
+    for i in 0..c.hook_count {
+        if c.signs[i].on == 0 { continue }
+        c.signs[i].age += dt
+        if c.hooks[i].kind == BOARD {
+            c.signs[i].lit += (c.hooks[i].grip - c.signs[i].lit) * ease
+            continue
+        }
+        let level: [f64; 3] = [0.45, 1.0, 1.5]
+        let want = level[c.signs[i].bright] * c.share * (1.0 - 0.5 * c.signs[i].wear)
+        c.signs[i].lit += (want - c.signs[i].lit) * ease
+        if c.rain > 0.3 && !covered(c, c.hooks[i].tile) && !has(c, POLISH) {
+            let was = c.signs[i].wear
+            c.signs[i].wear = lower(1.0, was + dt * c.rain / 150.0)
+            if was < 0.6 && c.signs[i].wear >= 0.6 { emit(mut c, EV_FIZZ, c.hooks[i].x, c.hooks[i].z, 0.0, i) }
+        } else if has(c, POLISH) {
+            c.signs[i].wear = upper(0.0, c.signs[i].wear - dt * 0.2)
+        }
+    }
+}

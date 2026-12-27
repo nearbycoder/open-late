@@ -1,0 +1,65 @@
+namespace sim
+
+// Everything JavaScript can ask for. Blood won't let an exported function be called from
+// ordinary code, so each of these is one line in front of the function that does the work.
+@export("game_outline") pub fn game_outline(shape: u64, mut out: [f32]) { if shape < SHAPES && out.len() >= 128 { outline(shape, mut out) } }
+@export("game_bend_start") pub fn game_bend_start(mut c: City, x: f64, y: f64) -> u32 { bend_start(mut c, x, y) }
+@export("game_bend_aim") pub fn game_bend_aim(mut c: City, x: f64, y: f64) { bend_aim(mut c, x, y) }
+@export("game_bend_step") pub fn game_bend_step(mut c: City, dt: f64) -> u32 { bend_step(mut c, dt) }
+@export("game_bend_clean") pub fn game_bend_clean(c: City) -> f64 { cleanness(c) }
+@export("game_bend_length") pub fn game_bend_length(c: City) -> f64 { glass_length(c) }
+@export("game_guide_aim") pub fn game_guide_aim(mut c: City, shape: u64, along: f64, miss: f64) { guide_aim(mut c, shape, along, miss) }
+@export("game_seal") pub fn game_seal(mut c: City, gas: u64) -> u32 { seal_tube(mut c, gas) }
+@export("game_keep") pub fn game_keep(mut c: City, stamp: u64, slot: u64) -> u32 { keep_signature(mut c, stamp, slot) }
+@export("game_press") pub fn game_press(mut c: City, stamp: u64, gas: u64) -> u32 { press_signature(mut c, stamp, gas) }
+@export("game_scrap") pub fn game_scrap(mut c: City, slot: u64) { scrap(mut c, slot) }
+@export("game_hang") pub fn game_hang(mut c: City, slot: u64, hook: u64) -> u32 { hang(mut c, slot, hook, 0) }
+@export("game_move") pub fn game_move(mut c: City, from: u64, to: u64) -> u32 { move_sign(mut c, from, to) }
+@export("game_drop") pub fn game_drop(mut c: City, hook: u64) -> u32 { drop_sign(mut c, hook) }
+@export("game_refill") pub fn game_refill(mut c: City, hook: u64, gas: u64) -> u32 { refill(mut c, hook, gas) }
+@export("game_refill_cost") pub fn game_refill_cost(c: City) -> f64 { refill_cost(c) }
+@export("game_glass_cost") pub fn game_glass_cost(c: City) -> f64 { glass_cost(c) }
+@export("game_bright") pub fn game_bright(mut c: City, hook: u64, level: u64) -> u32 { set_bright(mut c, hook, level) }
+@export("game_link") pub fn game_link(mut c: City, from: u64, to: u64) -> u32 { link_signs(mut c, from, to) }
+@export("game_wipe") pub fn game_wipe(mut c: City, hook: u64) { wipe_sign(mut c, hook) }
+@export("game_can_fill") pub fn game_can_fill(c: City, gas: u64) -> u32 { if can_fill(c, gas) { 1 } else { 0 } }
+@export("game_steps") pub fn game_steps(c: City, hook: u64, tile: u64) -> u32 { if hook < HOOKS && tile < TILES { to_hook(c, hook, tile).to_u32() } else { 255 } }
+@export("game_new") pub fn game_new(mut c: City, seed: u64) { new_city(mut c, seed) }
+@export("game_step") pub fn game_step(mut c: City, dt: f64) { if dt > 0.0 && dt <= 0.1 { tick(mut c, dt) } }
+@export("game_restore") pub fn game_restore(mut c: City) -> u32 { restore(mut c) }
+@export("game_offline") pub fn game_offline(mut c: City, seconds: f64) -> f64 { offline(mut c, seconds) }
+@export("game_tool_state") pub fn game_tool_state(c: City, tool: u64) -> u32 { tool_state(c, tool) }
+@export("game_tool_price") pub fn game_tool_price(tool: u64) -> f64 { if tool < TOOLS { tool_price(tool) } else { 0.0 } }
+@export("game_tool_opens") pub fn game_tool_opens(tool: u64) -> u32 { if tool < TOOLS { tool_opens(tool).to_u32() } else { 99 } }
+@export("game_tool_needs") pub fn game_tool_needs(tool: u64) -> u32 { tool_needs(tool).to_u32() }
+@export("game_tool_rival") pub fn game_tool_rival(tool: u64) -> u32 { tool_rival(tool).to_u32() }
+@export("game_buy") pub fn game_buy(mut c: City, tool: u64) -> u32 { buy_tool(mut c, tool) }
+@export("game_swap_mix") pub fn game_swap_mix(mut c: City, tool: u64) -> u32 { swap_mix(mut c, tool) }
+@export("game_rank_price") pub fn game_rank_price(c: City, i: u64) -> f64 { if i < RANKS { rank_price(c, i) } else { 0.0 } }
+@export("game_buy_rank") pub fn game_buy_rank(mut c: City, i: u64) -> u32 { buy_rank(mut c, i) }
+@export("game_build") pub fn game_build(mut c: City, build: u64) -> u32 { set_build(mut c, build) }
+@export("game_node_state") pub fn game_node_state(c: City, build: u64, node: u64) -> u32 { node_state(c, build, node) }
+@export("game_node_price") pub fn game_node_price(node: u64) -> u32 { if node < 8 { node_price(node).to_u32() } else { 0 } }
+@export("game_buy_node") pub fn game_buy_node(mut c: City, node: u64) -> u32 { buy_node(mut c, node) }
+@export("game_figure") pub fn game_figure(c: City, which: u64) -> f64 { figure(c, which) }
+@export("game_ask_kind") pub fn game_ask_kind(c: City, step: u64) -> u32 { asks(c.district, step).0.to_u32() }
+@export("game_ask_count") pub fn game_ask_count(c: City, step: u64) -> u32 { asks(c.district, step).1.to_u32() }
+@export("game_progress") pub fn game_progress(c: City, step: u64) -> u32 { progress(c, step).to_u32() }
+@export("game_night_goal") pub fn game_night_goal(kind: u64) -> u32 { night_goal(kind).to_u32() }
+@export("game_regulars_due") pub fn game_regulars_due(c: City) -> u32 { regulars_due(c).to_u32() }
+@export("game_move_bench") pub fn game_move_bench(mut c: City) -> u32 { move_bench(mut c) }
+@export("game_bridge") pub fn game_bridge(mut c: City, up: u64) -> u32 { set_bridge(mut c, up) }
+@export("game_skyline") pub fn game_skyline(mut c: City) -> u32 { light_skyline(mut c) }
+@export("game_lights_out") pub fn game_lights_out(mut c: City) -> u32 { lights_out(mut c) }
+@export("game_start_night") pub fn game_start_night(mut c: City, kind: u64, number: u64) -> u32 { start_night(mut c, kind, number) }
+@export("game_revisit") pub fn game_revisit(mut c: City, d: u64) -> u32 { revisit(mut c, d) }
+@export("game_seats") pub fn game_seats(c: City, hook: u64) -> u32 { if hook < HOOKS { seats(c, hook).to_u32() } else { 0 } }
+@export("game_hang_limit") pub fn game_hang_limit(c: City) -> u32 { hang_limit(c).to_u32() }
+@export("game_rack_room") pub fn game_rack_room(c: City) -> u32 { rack_room(c).to_u32() }
+@export("game_link_range") pub fn game_link_range(c: City) -> u32 { link_range(c).to_u32() }
+@export("game_missing_gas") pub fn game_missing_gas(c: City, hook: u64) -> u32 { if hook < c.hook_count { missing_gas(c, hook).to_u32() } else { 0 } }
+@export("game_hook_worth") pub fn game_hook_worth(c: City, hook: u64) -> f64 { if hook < c.hook_count { hook_worth(c, hook) } else { 0.0 } }
+@export("game_shape_kind") pub fn game_shape_kind(shape: u64) -> u32 { if shape < SHAPES { shape_kind(shape).to_u32() } else { 3 } }
+@export("game_sign_reach") pub fn game_sign_reach(c: City, slot: u64) -> f64 { if slot < RACK { base_reach(c, c.rack[slot]) } else { 0.0 } }
+@export("game_sign_watts") pub fn game_sign_watts(c: City, slot: u64) -> f64 { if slot < RACK { base_watts(c, c.rack[slot]) } else { 0.0 } }
+@export("game_sign_pull") pub fn game_sign_pull(c: City, slot: u64) -> f64 { if slot < RACK { base_pull(c, c.rack[slot]) } else { 0.0 } }

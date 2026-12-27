@@ -1,0 +1,203 @@
+namespace sim
+
+// Pattern outlines, each bent from one length of tube. Pairs of x, y from 0 to 100 with
+// y up. A point written twice is a sharp corner; everything else flows through a spline.
+const FISH: [u8; 24] = [4,20, 4,20, 29,49, 52,75, 77,72, 97,50, 77,28, 52,25, 29,51, 4,80, 4,80, 12,50]
+const MOON: [u8; 24] = [64,96, 64,96, 30,82, 13,50, 30,18, 64,4, 64,4, 46,26, 40,50, 46,74, 64,96, 64,96]
+const STAR: [u8; 44] = [50,98,50,98, 61,64,61,64, 97,64,97,64, 68,42,68,42, 79,6,79,6, 50,28,50,28, 21,6,21,6, 32,42,32,42, 3,64,3,64, 39,64,39,64, 50,98,50,98]
+const BOWL: [u8; 32] = [96,98,96,98, 63,60,63,60, 96,60,96,60, 86,28, 64,8, 36,8, 14,28, 4,60,4,60, 63,60,63,60, 63,60, 63,60]
+const HEART: [u8; 28] = [50,6,50,6, 14,42, 4,70, 24,93, 50,72,50,72, 76,93, 96,70, 86,42, 50,6,50,6, 50,6, 50,6]
+const WAVE: [u8; 22] = [2,16, 16,42, 32,76, 54,88, 70,72, 62,52, 50,60, 56,36, 72,18, 88,14, 98,20]
+const BIRD: [u8; 18] = [2,50, 20,80, 42,68, 50,42,50,42, 58,68, 80,80, 98,50, 98,50]
+const SHOE: [u8; 36] = [10,6,10,6, 15,44, 5,78,5,78, 32,60, 56,36, 86,26, 98,10,98,10, 60,8, 36,28, 21,40,21,40, 17,6,17,6, 10,6,10,6]
+const CUP: [u8; 36] = [72,34,72,34, 93,40, 97,62, 76,68,76,68, 77,86,77,86, 9,86,9,86, 14,38, 30,12, 58,12, 71,30, 76,68,76,68, 76,68, 76,68]
+const CAT: [u8; 34] = [12,97,12,97, 31,78,31,78, 69,78,69,78, 88,97,88,97, 95,48, 76,14, 50,4, 24,14, 5,48, 12,97,12,97, 12,97, 12,97]
+const FLOWER: [u8; 52] = [50,53, 36,81, 40,97, 60,97, 64,81, 53,51, 75,73, 91,74, 98,55, 84,46, 52,48, 79,33, 86,18, 69,6, 57,17, 48,48, 43,17, 31,6, 14,18, 21,33, 47,51, 16,46, 2,55, 9,74, 25,73, 50,53]
+const UMBRELLA: [u8; 32] = [34,16, 38,4, 49,4, 53,18, 53,54,53,54, 3,54,3,54, 18,86, 52,98, 84,86, 98,54,98,54, 53,54,53,54, 53,54]
+const KEY: [u8; 36] = [46,50, 38,68, 20,73, 5,60, 5,40, 20,27, 38,32, 46,50,46,50, 97,50,97,50, 97,27,97,27, 81,27,81,27, 81,50,81,50, 81,50]
+const BOLT: [u8; 28] = [62,98,62,98, 18,44,18,44, 47,44,47,44, 34,2,34,2, 84,58,84,58, 54,58,54,58, 62,98,62,98]
+const SPIRAL: [u8; 38] = [52,50, 58,56, 50,63, 39,58, 38,44, 50,34, 65,38, 71,53, 63,70, 45,77, 27,68, 21,48, 30,27, 51,18, 74,25, 87,46, 83,73, 62,93, 34,94]
+const CROWN: [u8; 32] = [9,14,9,14, 4,82,4,82, 28,46,28,46, 50,94,50,94, 72,46,72,46, 96,82,96,82, 91,14,91,14, 9,14,9,14]
+const COTTAGE: [u8; 32] = [16,4,16,4, 16,54,16,54, 3,54,3,54, 50,97,50,97, 97,54,97,54, 84,54,84,54, 84,4,84,4, 16,4,16,4]
+const NOTE: [u8; 26] = [56,20, 46,7, 26,4, 15,16, 24,30, 44,31, 56,20,56,20, 56,97,56,97, 86,78, 84,52,84,52]
+const SWOOP: [u8; 36] = [2,18,2,18, 28,50, 64,57,64,57, 61,36,61,36, 98,67,98,67, 60,96,60,96, 63,77,63,77, 26,70, 2,18,2,18, 2,18, 2,18]
+const SKIFF: [u8; 36] = [2,34,2,34, 98,34,98,34, 80,6,80,6, 20,6,20,6, 2,34,2,34, 50,34,50,34, 50,98,50,98, 86,44,86,44, 50,44,50,44]
+const GLASS: [u8; 28] = [28,3,28,3, 72,3,72,3, 50,6,50,6, 50,48,50,48, 95,96,95,96, 5,96,5,96, 50,48,50,48]
+const EYE: [u8; 20] = [2,50,2,50, 28,80, 72,80, 98,50,98,50, 72,20, 28,20, 2,50,2,50]
+const BUTTERFLY: [u8; 40] = [50,50,50,50, 70,90, 96,88, 90,58, 50,50, 83,38, 84,10, 62,10, 50,50, 38,10, 16,10, 17,38, 50,50, 10,58, 4,88, 30,90, 50,50,50,50, 50,50]
+const RING: [u8; 26] = [50,97, 80,87, 97,60, 95,33, 74,8, 45,4, 17,18, 4,46, 12,76, 33,94, 50,97, 50,97, 50,97]
+
+// What a picture promises. 0 food, 1 dancing, 2 rest, 3 anything at all.
+const KINDS: [u64; 24] = [0, 2, 1, 0, 3, 2, 2, 1, 0, 3, 3, 2, 3, 1, 3, 1, 2, 1, 3, 2, 0, 3, 3, 3]
+
+pub fn shape_kind(shape: u64) -> u64 { KINDS[shape] }
+
+/// Runs a spline through the outline and leaves 64 evenly spaced points in `out`.
+priv fn trace(knots: [u8], mut out: [f32]) {
+    let n = knots.len() / 2
+    let fine_x: [f64; 640] = [0.0; 640]
+    let fine_y: [f64; 640] = [0.0; 640]
+    let count: u64 = 0
+    for i in 0..n - 1 {
+        let a = if i == 0 { 0 } else { i - 1 }
+        let d = less(n - 1, i + 2)
+        let ax = knots[a * 2].to_f64()
+        let ay = knots[a * 2 + 1].to_f64()
+        let bx = knots[i * 2].to_f64()
+        let by = knots[i * 2 + 1].to_f64()
+        let cx = knots[i * 2 + 2].to_f64()
+        let cy = knots[i * 2 + 3].to_f64()
+        let dx = knots[d * 2].to_f64()
+        let dy = knots[d * 2 + 1].to_f64()
+        if bx == cx && by == cy { continue }
+        for j in 0..20u64 {
+            let t = j.to_f64() / 20.0
+            fine_x[count] = spline(ax, bx, cx, dx, t)
+            fine_y[count] = spline(ay, by, cy, dy, t)
+            count += 1
+        }
+    }
+    fine_x[count] = knots[n * 2 - 2].to_f64()
+    fine_y[count] = knots[n * 2 - 1].to_f64()
+    count += 1
+    even(fine_x[0..count], fine_y[0..count], mut out)
+    fit(mut out)
+}
+
+priv fn spline(a: f64, b: f64, c: f64, d: f64, t: f64) -> f64 {
+    // A corner is a repeated knot, so its tangent is dropped and the run in is straight.
+    let m = if a == b { 0.0 } else { (c - a) * 0.5 }
+    let n = if c == d { 0.0 } else { (d - b) * 0.5 }
+    if a == b && c == d { return b + (c - b) * t }
+    let u = t * t
+    let v = u * t
+    (2.0 * v - 3.0 * u + 1.0) * b + (v - 2.0 * u + t) * m + (3.0 * u - 2.0 * v) * c + (v - u) * n
+}
+
+/// 64 points at equal distances along a polyline.
+pub fn even(xs: [f64], ys: [f64], mut out: [f32]) {
+    let n = xs.len()
+    let total: f64 = 0.0
+    for i in 1..n { total += (sq(xs[i] - xs[i - 1]) + sq(ys[i] - ys[i - 1])).sqrt() }
+    let gap = total / (DOTS - 1).to_f64()
+    let made: u64 = 0
+    let along: f64 = 0.0
+    for i in 1..n {
+        let d = (sq(xs[i] - xs[i - 1]) + sq(ys[i] - ys[i - 1])).sqrt()
+        while made < DOTS && made.to_f64() * gap <= along + d + 0.000001 {
+            let t = if d < 0.000001 { 0.0 } else { bound((made.to_f64() * gap - along) / d, 0.0, 1.0) }
+            out[made * 2] = (xs[i - 1] + (xs[i] - xs[i - 1]) * t).to_f32()
+            out[made * 2 + 1] = (ys[i - 1] + (ys[i] - ys[i - 1]) * t).to_f32()
+            made += 1
+        }
+        along += d
+    }
+    while made < DOTS {
+        out[made * 2] = xs[n - 1].to_f32()
+        out[made * 2 + 1] = ys[n - 1].to_f32()
+        made += 1
+    }
+}
+
+/// Centres an outline and scales its longer side to one.
+pub fn fit(mut out: [f32]) {
+    let lx: f32 = 1000000.0
+    let hx: f32 = -1000000.0
+    let ly: f32 = 1000000.0
+    let hy: f32 = -1000000.0
+    for i in 0..DOTS {
+        lx = if out[i * 2] < lx { out[i * 2] } else { lx }
+        hx = if out[i * 2] > hx { out[i * 2] } else { hx }
+        ly = if out[i * 2 + 1] < ly { out[i * 2 + 1] } else { ly }
+        hy = if out[i * 2 + 1] > hy { out[i * 2 + 1] } else { hy }
+    }
+    let wide = hx - lx
+    let high = hy - ly
+    let span: f32 = if wide > high { wide } else { high }
+    if span < 0.001 { span = 0.001 }
+    let mx = (lx + hx) * 0.5
+    let my = (ly + hy) * 0.5
+    for i in 0..DOTS {
+        out[i * 2] = (out[i * 2] - mx) / span
+        out[i * 2 + 1] = (out[i * 2 + 1] - my) / span
+    }
+}
+
+pub fn outline(shape: u64, mut out: [f32]) {
+    match shape {
+        0 => trace(FISH, mut out),
+        1 => trace(MOON, mut out),
+        2 => trace(STAR, mut out),
+        3 => trace(BOWL, mut out),
+        4 => trace(HEART, mut out),
+        5 => trace(WAVE, mut out),
+        6 => trace(BIRD, mut out),
+        7 => trace(SHOE, mut out),
+        8 => trace(CUP, mut out),
+        9 => trace(CAT, mut out),
+        10 => trace(FLOWER, mut out),
+        11 => trace(UMBRELLA, mut out),
+        12 => trace(KEY, mut out),
+        13 => trace(BOLT, mut out),
+        14 => trace(SPIRAL, mut out),
+        15 => trace(CROWN, mut out),
+        16 => trace(COTTAGE, mut out),
+        17 => trace(NOTE, mut out),
+        18 => trace(SWOOP, mut out),
+        19 => trace(SKIFF, mut out),
+        20 => trace(GLASS, mut out),
+        21 => trace(EYE, mut out),
+        22 => trace(BUTTERFLY, mut out),
+        _ => trace(RING, mut out),
+    }
+}
+
+/// How far apart two outlines are, however and in whatever order they were drawn:
+/// the mean distance from each point of one to the nearest point of the other.
+pub fn apart(a: [f32], b: [f32]) -> f64 { (nearest(a, b) + nearest(b, a)) * 0.5 }
+
+priv fn nearest(a: [f32], b: [f32]) -> f64 {
+    let sum: f64 = 0.0
+    for i in 0..DOTS {
+        let best: f32 = 9.0
+        for j in 0..DOTS {
+            let dx = a[i * 2] - b[j * 2]
+            let dy = a[i * 2 + 1] - b[j * 2 + 1]
+            let d = dx * dx + dy * dy
+            if d < best { best = d }
+        }
+        sum += best.to_f64().sqrt()
+    }
+    sum / DOTS.to_f64()
+}
+
+/// The pattern a stroke looks like, plus one, or zero when it is its own thing.
+pub fn recognise(stroke: [f32]) -> u64 {
+    let best: f64 = 1.0
+    let which: u64 = 0
+    let form: [f32; 128] = [0.0; 128]
+    for shape in 0..SHAPES {
+        outline(shape, mut form)
+        let d = apart(stroke, form)
+        if d < best {
+            best = d
+            which = shape + 1
+        }
+    }
+    if best < 0.052 { which } else { 0 }
+}
+
+test "every outline is told apart from every other" {
+    let a: [f32; 128] = [0.0; 128]
+    let b: [f32; 128] = [0.0; 128]
+    let close: u64 = 0
+    for i in 0..SHAPES {
+        outline(i, mut a)
+        assert recognise(a) == i + 1
+        for j in 0..i {
+            outline(j, mut b)
+            if apart(a, b) < 0.045 { close += 1 }
+        }
+    }
+    assert close == 0
+}

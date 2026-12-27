@@ -1,0 +1,312 @@
+namespace sim
+
+// The shape of the campaign: what each district asks for, moving the bench, the sign
+// across the skyline, and the morning.
+pub const ASK_SIGNS: u64 = 1
+pub const ASK_SHOPS: u64 = 2
+pub const ASK_NIGHTS: u64 = 3
+pub const ASK_WALK: u64 = 4
+pub const ASK_TOOL: u64 = 5
+pub const ASK_CHASE: u64 = 6
+pub const ASK_BOARDS: u64 = 7
+pub const ASK_SAGS: u64 = 8
+pub const ASK_FERRIES: u64 = 9
+pub const ASK_PYLONS: u64 = 10
+pub const ASK_WISHES: u64 = 12
+pub const ASK_RIDES: u64 = 13
+pub const STEPS: u64 = 5
+
+/// What a step asks for, and how much of it.
+pub fn asks(d: u64, step: u64) -> (u64, u64) {
+    let kinds: [u64; 40] = [
+        ASK_SIGNS, ASK_SHOPS, ASK_TOOL, ASK_SHOPS, ASK_NIGHTS,
+        ASK_SHOPS, ASK_WISHES, ASK_NIGHTS, ASK_SHOPS, ASK_NIGHTS,
+        ASK_SHOPS, ASK_CHASE, ASK_WALK, ASK_NIGHTS, ASK_SHOPS,
+        ASK_SHOPS, ASK_RIDES, ASK_NIGHTS, ASK_SHOPS, ASK_NIGHTS,
+        ASK_SHOPS, ASK_FERRIES, ASK_NIGHTS, ASK_SHOPS, ASK_NIGHTS,
+        ASK_SHOPS, ASK_BOARDS, ASK_NIGHTS, ASK_BOARDS, ASK_NIGHTS,
+        ASK_SHOPS, ASK_SAGS, ASK_TOOL, ASK_NIGHTS, ASK_SHOPS,
+        ASK_SHOPS, ASK_NIGHTS, ASK_PYLONS, ASK_NIGHTS, ASK_PYLONS,
+    ]
+    let counts: [u64; 40] = [
+        1, 3, ARGON_GAS, 8, 150,
+        4, 1, 250, 11, 1000,
+        5, 4, 7, 900, 16,
+        5, 80, 450, 14, 1300,
+        7, 2, 900, 18, 3200,
+        7, 1, 900, 3, 2600,
+        8, 1, PLATES, 1400, 22,
+        12, 400, 5, 900, 12,
+    ]
+    let i = less(7, d) * STEPS + less(4, step)
+    (kinds[i], counts[i])
+}
+
+pub fn progress(c: City, step: u64) -> u64 {
+    let (kind, _n) = asks(c.district, step)
+    match kind {
+        ASK_SIGNS => hung(c),
+        ASK_SHOPS => c.opened,
+        ASK_NIGHTS => c.nights,
+        ASK_WALK => c.best_walk,
+        ASK_CHASE => longest_chase(c),
+        ASK_BOARDS => boards_down(c),
+        ASK_SAGS => c.night,
+        ASK_FERRIES => c.ferry_load,
+        ASK_PYLONS => c.pylon_lit,
+        ASK_WISHES => c.wants_done,
+        ASK_RIDES => c.rides,
+        _ => 0,
+    }
+}
+
+pub fn longest_chase(c: City) -> u64 {
+    let best: u64 = 0
+    for h in 0..c.hook_count {
+        if c.signs[h].on == 0 { continue }
+        let n: u64 = 1
+        let at = h
+        while c.signs[at].link > 0 && n < HOOKS {
+            at = c.signs[at].link - 1
+            n += 1
+            if at == h { break }
+        }
+        if n > best { best = n }
+    }
+    best
+}
+priv fn boards_down(c: City) -> u64 {
+    let boards: u64 = 0
+    for h in 0..c.hook_count { if c.hooks[h].kind == BOARD { boards += 1 } }
+    let whole: u64 = if c.district == 5 { 3 } else if c.district == 7 { 3 } else { 0 }
+    if boards < whole { whole - boards } else { 0 }
+}
+
+pub fn story_tick(mut c: City) {
+    if c.mode != 0 || c.ready == 1 { return }
+    let (kind, n) = asks(c.district, c.step)
+    let done = if kind == ASK_TOOL { has(c, n) } else { progress(c, c.step) >= n }
+    if !done { return }
+    if c.district == 6 && kind == ASK_SAGS { c.truth = 1 }
+    c.step += 1
+    earn(mut c, wage(c.district) * 30.0)
+    emit(mut c, EV_STEP, 0.0, 0.0, 0.0, c.step)
+    if c.step >= STEPS {
+        c.step = STEPS - 1
+        c.ready = 1
+        emit(mut c, EV_READY, 0.0, 0.0, 0.0, c.district)
+    }
+}
+
+/// Regulars who will follow you to the next district.
+pub fn regulars_due(c: City) -> u64 {
+    let n = 0.32 * c.nights.to_f64().sqrt() + 2.0 * c.district.to_f64() + 3.0
+    if has(c, LETTERS) { n *= 1.5 }
+    n.to_u64()
+}
+
+/// Lays out a district from scratch. Tools, gases, signatures and regulars stay.
+pub fn settle_in(mut c: City, d: u64, plan: Vec<str>) {
+    c.district = d
+    if d > c.furthest { c.furthest = d }
+    c.step = 0
+    c.ready = 0
+    c.nights = 0
+    c.visits = 0
+    c.opened = 0
+    c.best_walk = 0
+    c.glass = 0
+    c.buzz = 0.0
+    c.coins = 0.0
+    c.earned = 0.0
+    c.income = 0.0
+    c.made_clock = 0.0
+    c.footfall = 0.0
+    c.made = 0.0
+    c.share = 1.0
+    c.rain = 0.0
+    c.storm = 20.0
+    c.sag = 0.0
+    c.sag_clock = 20.0
+    c.night = 0
+    c.want_hook = 0
+    c.want_clock = 0.0
+    c.wants_done = 0
+    c.tram = [0.0; 2]
+    c.tram_wait = [0.0; 2]
+    c.tram_load = [0; 2]
+    c.rides = 0
+    c.bridge_up = 0
+    c.bridge_lift = 0.0
+    c.ferry = 30.0
+    c.ferry_load = 0
+    c.bus = 0.0
+    c.pylon_count = 0
+    c.pylon_lit = 0
+    c.pylon_charge = [0.0; 12]
+    c.arm = 0.0
+    c.crew = 0.0
+    c.signs = [Sign {}; 48]
+    c.rack = [Sign {}; 8]
+    c.gate_clock = [0.6; 10]
+    c.gate_pull = [0.0; 10]
+    clear_folk(mut c)
+    build_plan(mut c, plan)
+    for h in 0..c.hook_count {
+        if c.hooks[h].kind == BOARD { c.signs[h] = Sign { on: 1, gas: VIOLET, owner: 3, clean: 1.0, lit: 1.0, reach: 9.0 } }
+        c.hooks[h].show = 24.0
+    }
+    if rule(c, SKYLINE) { raise_pylons(mut c) }
+}
+
+pub fn clear_folk(mut c: City) {
+    c.state = [0; 640]
+    c.folk_count = 0
+}
+
+/// Dot takes the bench to the next district, and the regulars come along.
+pub fn move_bench(mut c: City) -> u32 {
+    if c.mode != 0 || c.ready == 0 || c.district >= DISTRICTS - 1 { return 0 }
+    let n = regulars_due(c)
+    c.regulars += n
+    c.regulars_ever += n
+    let d = c.district + 1
+    c.rules = district_rules(d)
+    settle_in(mut c, d, district_plan(d))
+    1
+}
+
+/// Spreads the first shape this player ever drew over the whole city and marks the twelve
+/// street corners its supports stand on.
+pub fn raise_pylons(mut c: City) {
+    let base = (HOOKS + RACK) * DOTS * 2
+    for k in 0..PYLONS {
+        let dot = k * (DOTS - 1) / (PYLONS - 1)
+        let x = (c.strokes[base + dot * 2].to_f64() + 0.5) * (c.wide - 3).to_f64() + 1.5
+        let z = (0.5 - c.strokes[base + dot * 2 + 1].to_f64()) * (c.tall - 3).to_f64() + 1.5
+        let best: u64 = 0
+        let near: f64 = 1000000.0
+        for t in 0..TILES {
+            if !walkable(c, t) || c.tiles[t].to_u64() == BRIDGE || pylon_at(c, t, k) { continue }
+            let d = sq(tile_x(t) - x) + sq(tile_z(t) - z)
+            if d < near {
+                near = d
+                best = t
+            }
+        }
+        c.pylons[k] = best
+        c.pylon_count = k + 1
+    }
+}
+priv fn pylon_at(c: City, tile: u64, n: u64) -> bool {
+    for k in 0..n { if c.pylons[k] == tile { return true } }
+    false
+}
+
+/// People standing under a support light its length of the great sign.
+pub const PYLON_FILL: f64 = 30.0
+priv fn people_on(c: City, tile: u64) -> f64 {
+    let n: f64 = 0.0
+    let near = c.head[tile].to_u64()
+    while near > 0 && n < 64.0 {
+        n += 1.0
+        near = c.after[near - 1].to_u64()
+    }
+    n
+}
+pub fn pylons_tick(mut c: City, dt: f64) {
+    if c.pylon_count == 0 { return }
+    let lit: u64 = 0
+    for k in 0..c.pylon_count {
+        if c.pylon_charge[k] >= PYLON_FILL {
+            lit += 1
+            continue
+        }
+        let at = c.pylons[k]
+        let n = people_on(c, at)
+        if at > 0 { n += people_on(c, at - 1) * 0.5 }
+        if at + 1 < TILES { n += people_on(c, at + 1) * 0.5 }
+        for h in 0..c.hook_count { if c.hooks[h].tile == c.pylons[k] { n += c.hooks[h].inside.to_f64() * 0.5 } }
+        c.pylon_charge[k] = lower(PYLON_FILL, c.pylon_charge[k] + lower(8.0, n) * dt)
+        if c.pylon_charge[k] >= PYLON_FILL {
+            lit += 1
+            emit(mut c, EV_PYLON, tile_x(c.pylons[k]), tile_z(c.pylons[k]), 0.0, k)
+        }
+    }
+    c.pylon_lit = lit
+}
+
+/// The switch. Everything the city made tonight goes up in one sign.
+pub fn light_skyline(mut c: City) -> u32 {
+    if c.mode != 0 || c.district != DISTRICTS - 1 || c.ready == 0 { return 0 }
+    c.mode = 1
+    c.dawn = 0.0
+    c.rules = SKYLINE | TRAMS
+    c.bridge_up = 0
+    survey(mut c)
+    emit(mut c, EV_SKYLINE, 0.0, 0.0, 0.0, 0)
+    1
+}
+pub const DAWN_LENGTH: f64 = 75.0
+pub fn dawn_tick(mut c: City, dt: f64) {
+    if c.mode != 1 { return }
+    let was = c.dawn
+    c.dawn = lower(DAWN_LENGTH, c.dawn + dt)
+    // Boats, from the far shore, for as long as the sign is up.
+    if (was / 4.0).to_u64() != (c.dawn / 4.0).to_u64() {
+        for g in 0..c.gate_count {
+            if c.tiles[c.gates[g]].to_u64() != FERRY { continue }
+            for _i in 0..6u64 {
+                let want = pick(mut c, 3)
+                let _who = spawn(mut c, c.gates[g], want, FERRIED)
+            }
+        }
+    }
+    if was < DAWN_LENGTH && c.dawn >= DAWN_LENGTH { emit(mut c, EV_DAWN, 0.0, 0.0, 0.0, 0) }
+}
+/// The last thing to do is turn it off.
+pub fn lights_out(mut c: City) -> u32 {
+    if c.mode != 1 || c.dawn < DAWN_LENGTH { return 0 }
+    c.mode = 2
+    c.won = 1
+    c.regulars += 40
+    c.regulars_ever += 40
+    emit(mut c, EV_END, 0.0, 0.0, 0.0, 0)
+    1
+}
+
+// After dawn: any district again, or a seeded night with a rule of its own.
+pub const MEDALS: u64 = 6
+pub fn night_rules(kind: u64) -> u64 {
+    let rules: [u64; 6] = [NO_GRID, FEW_SIGNS, HARD_RAIN, RIVAL, RUSH | BROWNOUT, NO_GRID | HARD_RAIN | SHOWS]
+    rules[less(5, kind)]
+}
+pub fn night_goal(kind: u64) -> u64 {
+    let goals: [u64; 6] = [120, 160, 180, 200, 240, 300]
+    goals[less(5, kind)]
+}
+pub fn start_night(mut c: City, kind: u64, number: u64) -> u32 {
+    if c.won == 0 || kind >= MEDALS || number == 0 || number > 9999 { return 0 }
+    c.regulars += regulars_due(c)
+    c.mode = 3
+    c.rules = night_rules(kind)
+    let plan = seeded_plan(mut c, number)
+    settle_in(mut c, 4 + kind / 2, plan)
+    c.step = kind
+    c.plan_number = number
+    1
+}
+pub fn revisit(mut c: City, d: u64) -> u32 {
+    if c.won == 0 || d >= DISTRICTS { return 0 }
+    c.regulars += regulars_due(c)
+    c.mode = 2
+    c.rules = district_rules(d)
+    settle_in(mut c, d, district_plan(d))
+    1
+}
+pub fn night_tick(mut c: City) {
+    if c.mode != 3 || c.ready == 1 || c.nights < night_goal(c.step) { return }
+    c.ready = 1
+    c.medals = c.medals | (1u64 << c.step)
+    emit(mut c, EV_MEDAL, 0.0, 0.0, 0.0, c.step)
+}

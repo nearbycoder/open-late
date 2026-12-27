@@ -1,0 +1,284 @@
+namespace sim
+
+// Bending. The end of the tube follows the hand, but only as fast as the glass allows:
+// hot glass follows closely and turns tightly, cold glass lags and rounds things off.
+// Going slowly heats it. Turning cold glass sharply strains it, and enough strain kinks.
+//
+// The bench is a sheet about 3.4 wide and 2.2 high, centred on the flame.
+pub const EDGE_X: f64 = 1.7
+pub const EDGE_Y: f64 = 1.1
+const GAP: f64 = 0.032
+
+pub fn glass_length(c: City) -> f64 { if has(c, LONG) { 13.5 } else { 9.0 } }
+priv fn easy_speed(c: City) -> f64 { if has(c, RIBBON) { 5.6 } else { 2.8 } }
+
+pub fn bend_start(mut c: City, x: f64, y: f64) -> u32 {
+    if !finite(x) || !finite(y) { return 0 }
+    c.bending = 1
+    c.dots = 0
+    c.run = 0.0
+    c.strain = 0.0
+    c.kinks = 0
+    c.heat = 0.75
+    c.tip_x = bound(x, -EDGE_X, EDGE_X)
+    c.tip_y = bound(y, -EDGE_Y, EDGE_Y)
+    c.aim_x = c.tip_x
+    c.aim_y = c.tip_y
+    lay(mut c)
+    1
+}
+
+pub fn bend_aim(mut c: City, x: f64, y: f64) {
+    if c.bending == 0 || !finite(x) || !finite(y) { return }
+    c.aim_x = bound(x, -EDGE_X, EDGE_X)
+    c.aim_y = bound(y, -EDGE_Y, EDGE_Y)
+}
+
+priv fn lay(mut c: City) {
+    if c.dots >= 512 { return }
+    c.raw_x[c.dots] = c.tip_x.to_f32()
+    c.raw_y[c.dots] = c.tip_y.to_f32()
+    c.raw_heat[c.dots] = 1.0
+    c.raw_strain[c.dots] = 0.0
+    c.dots += 1
+}
+
+/// Advances the glass. Returns 1 while there is tube left to bend.
+pub fn bend_step(mut c: City, dt: f64) -> u32 {
+    if dt <= 0.0 || dt > 0.1 { return 1 }
+    let cool = (dt * 0.42).to_f32()
+    for i in 0..c.dots {
+        let h = c.raw_heat[i] - cool
+        c.raw_heat[i] = if h > 0.0 { h } else { 0.0 }
+    }
+    if c.bending == 0 { return 1 }
+    let left = dt
+    while left > 0.000001 {
+        let step = lower(left, 0.004)
+        left -= step
+        if !pull(mut c, step) { return 0 }
+    }
+    1
+}
+
+priv fn pull(mut c: City, dt: f64) -> bool {
+    let dx = c.aim_x - c.tip_x
+    let dy = c.aim_y - c.tip_y
+    let follow = (if has(c, STEADY) { 9.0 } else { 13.0 }) + 20.0 * c.heat
+    let ease = 1.0 - (-follow * dt).exp()
+    let was_x = c.tip_x
+    let was_y = c.tip_y
+    c.tip_x += dx * ease
+    c.tip_y += dy * ease
+    let moved = (sq(c.tip_x - was_x) + sq(c.tip_y - was_y)).sqrt()
+    let speed = moved / dt
+    let want = bound(1.12 - speed / (easy_speed(c) * 2.2), 0.05, 1.0)
+    c.heat += (want - c.heat) * (1.0 - (-7.0 * dt).exp())
+    let last = c.dots - 1
+    let gap = (sq(c.tip_x - c.raw_x[last].to_f64()) + sq(c.tip_y - c.raw_y[last].to_f64())).sqrt()
+    if gap < GAP { return true }
+    c.run += gap
+    lay(mut c)
+    if c.dots > 6 { flex(mut c) }
+    c.run < glass_length(c) && c.dots < 512
+}
+
+// Turning strains glass in proportion to how cold it is. A sharp turn in cold glass kinks.
+priv fn flex(mut c: City) {
+    let n = c.dots
+    let cold = 1.0 - c.heat
+    let bite = cold * cold.sqrt()
+    c.strain += bend_at(c, n - 2).abs() * bite
+    let ax = c.raw_x[n - 1].to_f64() - c.raw_x[n - 4].to_f64()
+    let ay = c.raw_y[n - 1].to_f64() - c.raw_y[n - 4].to_f64()
+    let bx = c.raw_x[n - 4].to_f64() - c.raw_x[n - 7].to_f64()
+    let by = c.raw_y[n - 4].to_f64() - c.raw_y[n - 7].to_f64()
+    let turn = (bx * ay - by * ax).atan2(ax * bx + ay * by).abs()
+    let over = bound(turn * bite * 1.4, 0.0, 1.0)
+    c.raw_strain[n - 4] = over.to_f32()
+    if over > 0.55 && c.raw_strain[n - 5] <= 0.55 {
+        c.kinks += 1
+        emit(mut c, EV_KINK, c.tip_x, c.tip_y, over, c.kinks)
+    }
+}
+
+/// How cleanly the tube on the bench is bent, 0 to 1.
+pub fn cleanness(c: City) -> f64 {
+    if c.dots < 8 { return 0.4 }
+    // Fine tremor: direction changes that cancel themselves out within a few millimetres.
+    let shake: f64 = 0.0
+    for i in 4..c.dots - 2 {
+        let a = bend_at(c, i - 1)
+        let b = bend_at(c, i)
+        if a * b < 0.0 { shake += lower(a.abs(), b.abs()) }
+    }
+    let tremor = shake / upper(1.0, c.run) * (if has(c, STEADY) { 0.25 } else { 0.6 })
+    let score = 1.0 - c.strain * 0.05 - c.kinks.to_f64() * 0.03 - lower(0.3, tremor)
+    bound(score, 0.4, 1.0)
+}
+
+priv fn bend_at(c: City, i: u64) -> f64 {
+    let ax = c.raw_x[i].to_f64() - c.raw_x[i - 1].to_f64()
+    let ay = c.raw_y[i].to_f64() - c.raw_y[i - 1].to_f64()
+    let bx = c.raw_x[i + 1].to_f64() - c.raw_x[i].to_f64()
+    let by = c.raw_y[i + 1].to_f64() - c.raw_y[i].to_f64()
+    (ax * by - ay * bx).atan2(ax * bx + ay * by)
+}
+
+/// Seals the tube and sets it on the rack. Returns the rack slot plus one, 0 when the
+/// stroke was too short to hold gas, or 99 when the rack is full.
+pub fn seal_tube(mut c: City, gas: u64) -> u32 {
+    c.bending = 0
+    if c.run < 0.7 || c.dots < 12 { return 0 }
+    let slot = free_slot(c)
+    if slot >= RACK { return 99 }
+    let form: [f32; 128] = [0.0; 128]
+    settle(c, mut form)
+    set_stroke(mut c, HOOKS + slot, form)
+    let shape = recognise(form)
+    if shape > 0 && c.shapes[shape - 1] == 0 {
+        c.shapes[shape - 1] = 1
+        emit(mut c, EV_SHAPE, 0.0, 0.0, 0.0, shape - 1)
+    }
+    let turn: f64 = 0.0
+    for i in 1..c.dots - 1 { turn += bend_at(c, i).abs() }
+    let made = Sign {
+        on: 1,
+        gas: if can_fill(c, gas) { gas } else { NEON },
+        shape,
+        clean: cleanness(c),
+        length: c.run,
+        turns: turn / 6.283185307,
+    }
+    c.rack[slot] = made
+    c.bends += 1
+    if c.bends == 1 { keep_stamp(mut c, 0, slot) }
+    if has(c, TWIN_TORCH) {
+        let other = free_slot(c)
+        if other < RACK {
+            copy_stroke(mut c, HOOKS + slot, HOOKS + other)
+            c.rack[other] = made
+        }
+    }
+    (slot + 1).to_u32()
+}
+
+/// Smooths the raw tube into its 64-point outline.
+priv fn settle(c: City, mut form: [f32]) {
+    let xs: [f64; 512] = [0.0; 512]
+    let ys: [f64; 512] = [0.0; 512]
+    for i in 0..c.dots {
+        xs[i] = c.raw_x[i].to_f64()
+        ys[i] = c.raw_y[i].to_f64()
+    }
+    even(xs[0..c.dots], ys[0..c.dots], mut form)
+    fit(mut form)
+}
+
+// Outlines are numbered hung signs first, then the rack, then signatures.
+pub fn set_stroke(mut c: City, to: u64, form: [f32]) {
+    for i in 0..DOTS * 2 { c.strokes[to * DOTS * 2 + i] = form[i] }
+}
+pub fn copy_stroke(mut c: City, from: u64, to: u64) {
+    for i in 0..DOTS * 2 { c.strokes[to * DOTS * 2 + i] = c.strokes[from * DOTS * 2 + i] }
+}
+
+pub fn rack_room(c: City) -> u64 { if has(c, VAN) { 8 } else { 4 } }
+pub fn free_slot(c: City) -> u64 {
+    for i in 0..rack_room(c) { if c.rack[i].on == 0 { return i } }
+    RACK
+}
+
+/// Keeps a racked sign as a signature. The first of all is never overwritten.
+pub fn keep_stamp(mut c: City, stamp: u64, slot: u64) {
+    c.stamps[stamp] = c.rack[slot]
+    c.stamps[stamp].stamp = stamp + 1
+    c.rack[slot].stamp = stamp + 1
+    copy_stroke(mut c, HOOKS + slot, HOOKS + RACK + stamp)
+}
+
+pub fn keep_signature(mut c: City, stamp: u64, slot: u64) -> u32 {
+    if stamp == 0 || stamp >= STAMPS || slot >= RACK || c.rack[slot].on == 0 { return 0 }
+    // Signs already hanging stop being copies of whatever this slot held before.
+    for i in 0..HOOKS { if c.signs[i].stamp == stamp + 1 { c.signs[i].stamp = 0 } }
+    for i in 0..RACK { if c.rack[i].stamp == stamp + 1 { c.rack[i].stamp = 0 } }
+    keep_stamp(mut c, stamp, slot)
+    1
+}
+
+/// Presses a copy of a signature onto the rack, for the price of the glass.
+pub fn press_signature(mut c: City, stamp: u64, gas: u64) -> u32 {
+    if stamp >= STAMPS || c.stamps[stamp].on == 0 || !can_fill(c, gas) { return 0 }
+    let slot = free_slot(c)
+    if slot >= RACK { return 99 }
+    let made = c.stamps[stamp]
+    made.gas = gas
+    made.clean = if has(c, TRACING) { made.clean } else { upper(0.4, made.clean * 0.85) }
+    c.rack[slot] = made
+    copy_stroke(mut c, HOOKS + RACK + stamp, HOOKS + slot)
+    (slot + 1).to_u32()
+}
+
+pub fn scrap(mut c: City, slot: u64) {
+    if slot < RACK { c.rack[slot] = Sign {} }
+}
+
+// Guided bending, for keys and pads: the tube runs along a pattern by itself, one bend at
+// a time, and each press decides how hot the glass is when it turns.
+pub const BENDS: u64 = 8
+pub fn guide_aim(mut c: City, shape: u64, along: f64, miss: f64) {
+    if shape >= SHAPES { return }
+    let form: [f32; 128] = [0.0; 128]
+    outline(shape, mut form)
+    let at = bound(along, 0.0, 1.0) * (DOTS - 1).to_f64()
+    let i = less(DOTS - 2, at.to_u64())
+    let t = at - i.to_f64()
+    let x = form[i * 2].to_f64() * (1.0 - t) + form[i * 2 + 2].to_f64() * t
+    let y = form[i * 2 + 1].to_f64() * (1.0 - t) + form[i * 2 + 3].to_f64() * t
+    let wobble = bound(miss, 0.0, 1.0) * 0.09 * (along * 150.0).sin()
+    if c.bending == 0 {
+        let _ok = bend_start(mut c, x * 1.9, y * 1.9)
+    } else {
+        bend_aim(mut c, x * 1.9 + wobble, y * 1.9 - wobble)
+    }
+}
+
+priv fn follow(mut c: City, shape: u64, seconds: f64) {
+    let frames = (seconds * 60.0).to_u64()
+    for i in 0..frames {
+        guide_aim(mut c, shape, i.to_f64() / frames.to_f64(), 0.0)
+        let _more = bend_step(mut c, 0.016666)
+    }
+    for _i in 0..20u64 { let _more = bend_step(mut c, 0.016666) }
+}
+
+test "a careful fish is a fish, and a rushed one is still a sign" {
+    let c = City {}
+    follow(mut c, 0, 5.0)
+    let careful = cleanness(c)
+    assert seal_tube(mut c, NEON) == 1
+    assert c.rack[0].shape == 1
+    assert c.stamps[0].on == 1
+    follow(mut c, 0, 0.55)
+    let rushed = cleanness(c)
+    assert seal_tube(mut c, NEON) == 2
+    follow(mut c, 0, 2.2)
+    let brisk = cleanness(c)
+    assert careful > 0.9
+    assert brisk > 0.8
+    assert rushed < careful - 0.1
+    assert rushed >= 0.4
+}
+
+test "every pattern can be followed cleanly" {
+    let c = City {}
+    c.tools[LONG] = 1
+    for shape in 0..SHAPES {
+        c.rack[0] = Sign {}
+        follow(mut c, shape, 7.0)
+        let clean = cleanness(c)
+        assert seal_tube(mut c, NEON) == 1
+        assert c.rack[0].shape == shape + 1
+        assert clean > 0.8
+    }
+}
