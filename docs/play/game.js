@@ -1,7 +1,7 @@
 // web/layout.js
 var records = { "Sign": [["on", "u64", 0, 0], ["gas", "u64", 0, 8], ["bright", "u64", 0, 16], ["link", "u64", 0, 24], ["owner", "u64", 0, 32], ["shape", "u64", 0, 40], ["stamp", "u64", 0, 48], ["visits", "u64", 0, 56], ["clean", "f64", 0, 64], ["length", "f64", 0, 72], ["turns", "f64", 0, 80], ["age", "f64", 0, 88], ["wear", "f64", 0, 96], ["lit", "f64", 0, 104], ["lure", "f64", 0, 112], ["reach", "f64", 0, 120], ["watts", "f64", 0, 128], ["crowd", "f64", 0, 136]], "Hook": [["kind", "u64", 0, 0], ["tile", "u64", 0, 8], ["house", "u64", 0, 16], ["face", "u64", 0, 24], ["level", "u64", 0, 32], ["patrons", "u64", 0, 40], ["inside", "u64", 0, 48], ["waiting", "u64", 0, 56], ["open", "f64", 0, 64], ["trade", "u64", 0, 72], ["takings", "f64", 0, 80], ["x", "f64", 0, 88], ["z", "f64", 0, 96], ["y", "f64", 0, 104], ["grip", "f64", 0, 112], ["show", "f64", 0, 120]], "Signal": [["kind", "u64", 0, 0], ["x", "f64", 0, 8], ["z", "f64", 0, 16], ["value", "f64", 0, 24], ["which", "u64", 0, 32]], "City": [["version", "u64", 0, 0], ["seed", "u64", 0, 8], ["clock", "f64", 0, 16], ["mode", "u64", 0, 24], ["district", "u64", 0, 32], ["furthest", "u64", 0, 40], ["won", "u64", 0, 48], ["rules", "u64", 0, 56], ["night", "u64", 0, 64], ["plan_number", "u64", 0, 72], ["medals", "u64", 0, 80], ["coins", "f64", 0, 88], ["earned", "f64", 0, 96], ["lifetime", "f64", 0, 104], ["regulars", "u64", 0, 112], ["regulars_ever", "u64", 0, 120], ["income", "f64", 0, 128], ["tools", "u64", 84, 136], ["charter", "u64", 24, 808], ["build", "u64", 0, 1e3], ["ranks", "u64", 5, 1008], ["shapes", "u64", 24, 1048], ["step", "u64", 0, 1240], ["ready", "u64", 0, 1248], ["nights", "u64", 0, 1256], ["nights_ever", "u64", 0, 1264], ["visits", "u64", 0, 1272], ["opened", "u64", 0, 1280], ["best_walk", "u64", 0, 1288], ["bends", "u64", 0, 1296], ["glass", "u64", 0, 1304], ["buzz", "f64", 0, 1312], ["supply", "f64", 0, 1320], ["demand", "f64", 0, 1328], ["footfall", "f64", 0, 1336], ["share", "f64", 0, 1344], ["truth", "u64", 0, 1352], ["rain", "f64", 0, 1360], ["storm", "f64", 0, 1368], ["sag", "f64", 0, 1376], ["sag_clock", "f64", 0, 1384], ["arm", "f64", 0, 1392], ["arm_on", "u64", 0, 1400], ["arm_stamp", "u64", 0, 1408], ["crew", "f64", 0, 1416], ["crew_on", "u64", 0, 1424], ["crew_hook", "u64", 0, 1432], ["keeper", "f64", 0, 1440], ["want_hook", "u64", 0, 1448], ["want_shape", "u64", 0, 1456], ["want_gas", "u64", 0, 1464], ["want_clock", "f64", 0, 1472], ["wants_done", "u64", 0, 1480], ["tram", "f64", 2, 1488], ["tram_wait", "f64", 2, 1504], ["tram_load", "u64", 2, 1520], ["rides", "u64", 0, 1536], ["stops", "u64", 8, 1544], ["stop_count", "u64", 0, 1608], ["bridge_up", "u64", 0, 1616], ["bridge_lift", "f64", 0, 1624], ["ferry", "f64", 0, 1632], ["ferry_load", "u64", 0, 1640], ["bus", "f64", 0, 1648], ["pylons", "u64", 12, 1656], ["pylon_charge", "f64", 12, 1752], ["pylon_count", "u64", 0, 1848], ["pylon_lit", "u64", 0, 1856], ["dawn", "f64", 0, 1864], ["bending", "u64", 0, 1872], ["tip_x", "f64", 0, 1880], ["tip_y", "f64", 0, 1888], ["aim_x", "f64", 0, 1896], ["aim_y", "f64", 0, 1904], ["heat", "f64", 0, 1912], ["dots", "u64", 0, 1920], ["run", "f64", 0, 1928], ["strain", "f64", 0, 1936], ["kinks", "u64", 0, 1944], ["ghost", "u64", 0, 1952], ["wide", "u64", 0, 1960], ["tall", "u64", 0, 1968], ["hook_count", "u64", 0, 1976], ["gate_count", "u64", 0, 1984], ["folk_count", "u64", 0, 1992], ["pulse", "f64", 0, 2e3], ["serial", "u64", 0, 2008], ["made", "f64", 0, 2016], ["made_clock", "f64", 0, 2024], ["signs", "Sign", 48, 2032], ["rack", "Sign", 8, 8944], ["stamps", "Sign", 8, 10096], ["hooks", "Hook", 48, 11248], ["gates", "u64", 10, 17392], ["gate_clock", "f64", 10, 17472], ["gate_pull", "f64", 10, 17552], ["signals", "Signal", 64, 17632], ["strokes", "f32", 8192, 20192], ["raw_x", "f32", 512, 52960], ["raw_y", "f32", 512, 55008], ["raw_heat", "f32", 512, 57056], ["raw_strain", "f32", 512, 59104], ["px", "f32", 640, 61152], ["pz", "f32", 640, 63712], ["vx", "f32", 640, 66272], ["vz", "f32", 640, 68832], ["stride", "f32", 640, 71392], ["timer", "f32", 640, 73952], ["lane", "f32", 640, 76512], ["state", "u32", 640, 79072], ["want", "u32", 640, 81632], ["goal", "u32", 640, 84192], ["next", "u32", 640, 86752], ["walk", "u32", 640, 89312], ["streak", "u32", 640, 91872], ["tastes", "u32", 640, 94432], ["look", "u32", 640, 96992], ["hop", "u32", 640, 99552], ["chased", "u32", 640, 102112], ["seen", "u64", 640, 104672], ["head", "u32", 416, 109792], ["after", "u32", 640, 111456], ["tiles", "u8", 416, 114016], ["steps", "u8", 24128, 114432]] };
 var sizes = { "Sign": 144, "Hook": 128, "Signal": 40, "City": 138560 };
-var constants = { "W": 26, "H": 16, "TILES": 416, "HOOKS": 48, "FOLK": 640, "GATES": 10, "RACK": 8, "STAMPS": 8, "TOOLS": 84, "CHARTER": 24, "RANKS": 5, "DOTS": 64, "SHAPES": 24, "DISTRICTS": 8, "PYLONS": 12, "FAR": 255, "CAP": 1e18, "NEON": 0, "GOLD": 1, "ARGON": 2, "ROSE": 3, "EMBER": 4, "TIDE": 5, "VIOLET": 6, "WALL": 0, "STREET": 1, "ARCADE": 2, "WATER": 3, "BRIDGE": 4, "STOP": 5, "GATE": 6, "FERRY": 7, "SHOP": 8, "HOUSE": 9, "VENUE": 1, "POST": 2, "THEATRE": 3, "BOARD": 4, "RAIN": 1, "SHOWS": 2, "TRAMS": 4, "DRAWBRIDGE": 8, "RIVAL": 16, "BROWNOUT": 32, "SKYLINE": 64, "NO_GRID": 128, "FEW_SIGNS": 256, "HARD_RAIN": 512, "RUSH": 1024, "EV_VISIT": 1, "EV_OPEN": 2, "EV_LEVEL": 3, "EV_NIGHT": 4, "EV_HANG": 5, "EV_BUY": 6, "EV_ARRIVE": 7, "EV_WANT": 8, "EV_THANKS": 9, "EV_SHOW": 10, "EV_STORM": 11, "EV_SAG": 12, "EV_TRAM": 13, "EV_BRIDGE": 14, "EV_FERRY": 15, "EV_BUS": 16, "EV_BOARD": 17, "EV_STEP": 18, "EV_READY": 19, "EV_ARM": 20, "EV_CREW": 21, "EV_KEEPER": 22, "EV_KINK": 23, "EV_PYLON": 24, "EV_SKYLINE": 25, "EV_DAWN": 26, "EV_END": 27, "EV_SHAPE": 28, "EV_JACKPOT": 29, "EV_MEDAL": 30, "EV_FIZZ": 31, "WALKING": 1, "STANDING": 2, "HOMEWARD": 3, "QUEUEING": 4, "ABOARD": 5, "STARING": 6, "INDOORS": 7, "PAIRED": 256, "DOG": 512, "FERRIED": 1024, "EDGE_X": 1.7, "EDGE_Y": 1.1, "BENDS": 8, "TRAM_ROOM": 40, "ASK_SIGNS": 1, "ASK_SHOPS": 2, "ASK_NIGHTS": 3, "ASK_WALK": 4, "ASK_TOOL": 5, "ASK_CHASE": 6, "ASK_BOARDS": 7, "ASK_SAGS": 8, "ASK_FERRIES": 9, "ASK_PYLONS": 10, "ASK_WISHES": 12, "ASK_RIDES": 13, "STEPS": 5, "PYLON_FILL": 30, "DAWN_LENGTH": 75, "MEDALS": 6, "RIBBON": 0, "STEADY": 1, "LONG": 2, "DOUBLE": 3, "PUMP": 4, "PATTERN": 5, "ANNEAL": 6, "COBALT": 7, "TWIN_TORCH": 8, "TRIPLE": 9, "STAMP": 10, "HANDS": 11, "GOLD_GAS": 12, "ARGON_GAS": 13, "MANIFOLD": 14, "RICH_NEON": 15, "RICH_GOLD": 16, "RICH_ARGON": 17, "ROSE_MIX": 18, "EMBER_MIX": 19, "TIDE_MIX": 20, "VIOLET_MIX": 21, "PHOSPHOR": 22, "AFTERGLOW": 23, "WORD": 24, "FRIEND": 25, "SHOES": 26, "HANDBILLS": 27, "UMBRELLAS": 28, "BUS": 29, "SONG": 30, "COUPLES": 31, "DOGS": 32, "DANCERS": 33, "LETTERS": 34, "FAMILIES": 35, "OIL": 36, "TABLES": 37, "TIPS": 38, "STOREY": 39, "WINDOWS": 40, "KITCHENS": 41, "BANDS": 42, "ROOFS": 43, "LOYALTY": 44, "MARKET": 45, "SPECIAL": 46, "ROAD": 47, "ARM": 48, "LADDER": 49, "CAM": 50, "CHART": 51, "POLISH": 52, "TRACING": 53, "KEEPERS": 54, "FOREMAN": 55, "VAN": 56, "GANG": 57, "SECOND_ARM": 58, "BOARD_OP": 59, "FUSES": 60, "ELECTRODES": 61, "TAP": 62, "COPPER": 63, "RELAY": 64, "QUICK": 65, "LONG_RELAY": 66, "CAPACITORS": 67, "PLATES": 68, "DYNAMO": 69, "BRAKES": 70, "CIRCUIT": 71, "HOODS": 72, "PUDDLES": 73, "LANTERNS": 74, "STAGE": 75, "BILL": 76, "TRAM_TWO": 77, "CONDUCTOR": 78, "BRIDGEKEEPER": 79, "FERRY_LAMPS": 80, "SHOULDER": 81, "HECKLER": 82, "FAR_SHORE": 83, "M_BIG": 0, "M_GRAVITY": 1, "M_ROOM": 2, "M_BEACON": 3, "M_ENCORE": 4, "M_LANDMARK": 5, "M_SPECTACLE": 6, "M_MONUMENT": 7, "C_RUNNING": 0, "C_MOMENTUM": 1, "C_SLIPSTREAM": 2, "C_FUSE": 3, "C_ROUND": 4, "C_DYNAMO": 5, "C_AFTERIMAGE": 6, "C_LAST": 7, "N_COMPANY": 0, "N_SMALL": 1, "N_FENCE": 2, "N_POTLUCK": 3, "N_PARTY": 4, "N_USUAL": 5, "N_STRING": 6, "N_KNOWS": 7, "R_PULL": 0, "R_PAY": 1, "R_POWER": 2, "R_CROWD": 3, "R_REACH": 4, "NONE": 255 };
+var constants = { "W": 26, "H": 16, "TILES": 416, "HOOKS": 48, "FOLK": 640, "GATES": 10, "RACK": 8, "STAMPS": 8, "TOOLS": 84, "CHARTER": 24, "RANKS": 5, "DOTS": 64, "SHAPES": 24, "DISTRICTS": 8, "PYLONS": 12, "FAR": 255, "CAP": 1e18, "NEON": 0, "GOLD": 1, "ARGON": 2, "ROSE": 3, "EMBER": 4, "TIDE": 5, "VIOLET": 6, "WALL": 0, "STREET": 1, "ARCADE": 2, "WATER": 3, "BRIDGE": 4, "STOP": 5, "GATE": 6, "FERRY": 7, "SHOP": 8, "HOUSE": 9, "VENUE": 1, "POST": 2, "THEATRE": 3, "BOARD": 4, "RAIN": 1, "SHOWS": 2, "TRAMS": 4, "DRAWBRIDGE": 8, "RIVAL": 16, "BROWNOUT": 32, "SKYLINE": 64, "NO_GRID": 128, "FEW_SIGNS": 256, "HARD_RAIN": 512, "RUSH": 1024, "EV_VISIT": 1, "EV_OPEN": 2, "EV_LEVEL": 3, "EV_NIGHT": 4, "EV_HANG": 5, "EV_BUY": 6, "EV_ARRIVE": 7, "EV_WANT": 8, "EV_THANKS": 9, "EV_SHOW": 10, "EV_STORM": 11, "EV_SAG": 12, "EV_TRAM": 13, "EV_BRIDGE": 14, "EV_FERRY": 15, "EV_BUS": 16, "EV_BOARD": 17, "EV_STEP": 18, "EV_READY": 19, "EV_ARM": 20, "EV_CREW": 21, "EV_KEEPER": 22, "EV_KINK": 23, "EV_PYLON": 24, "EV_SKYLINE": 25, "EV_DAWN": 26, "EV_END": 27, "EV_SHAPE": 28, "EV_JACKPOT": 29, "EV_MEDAL": 30, "EV_FIZZ": 31, "WALKING": 1, "STANDING": 2, "HOMEWARD": 3, "QUEUEING": 4, "ABOARD": 5, "STARING": 6, "INDOORS": 7, "PAIRED": 256, "DOG": 512, "FERRIED": 1024, "EDGE_X": 1.7, "EDGE_Y": 1.1, "BENDS": 8, "TRAM_ROOM": 40, "FERRY_PASS": 7, "ASK_SIGNS": 1, "ASK_SHOPS": 2, "ASK_NIGHTS": 3, "ASK_WALK": 4, "ASK_TOOL": 5, "ASK_CHASE": 6, "ASK_BOARDS": 7, "ASK_SAGS": 8, "ASK_FERRIES": 9, "ASK_PYLONS": 10, "ASK_WISHES": 12, "ASK_RIDES": 13, "STEPS": 5, "PYLON_FILL": 30, "DAWN_LENGTH": 75, "MEDALS": 6, "RIBBON": 0, "STEADY": 1, "LONG": 2, "DOUBLE": 3, "PUMP": 4, "PATTERN": 5, "ANNEAL": 6, "COBALT": 7, "TWIN_TORCH": 8, "TRIPLE": 9, "STAMP": 10, "HANDS": 11, "GOLD_GAS": 12, "ARGON_GAS": 13, "MANIFOLD": 14, "RICH_NEON": 15, "RICH_GOLD": 16, "RICH_ARGON": 17, "ROSE_MIX": 18, "EMBER_MIX": 19, "TIDE_MIX": 20, "VIOLET_MIX": 21, "PHOSPHOR": 22, "AFTERGLOW": 23, "WORD": 24, "FRIEND": 25, "SHOES": 26, "HANDBILLS": 27, "UMBRELLAS": 28, "BUS": 29, "SONG": 30, "COUPLES": 31, "DOGS": 32, "DANCERS": 33, "LETTERS": 34, "FAMILIES": 35, "OIL": 36, "TABLES": 37, "TIPS": 38, "STOREY": 39, "WINDOWS": 40, "KITCHENS": 41, "BANDS": 42, "ROOFS": 43, "LOYALTY": 44, "MARKET": 45, "SPECIAL": 46, "ROAD": 47, "ARM": 48, "LADDER": 49, "CAM": 50, "CHART": 51, "POLISH": 52, "TRACING": 53, "KEEPERS": 54, "FOREMAN": 55, "VAN": 56, "GANG": 57, "SECOND_ARM": 58, "BOARD_OP": 59, "FUSES": 60, "ELECTRODES": 61, "TAP": 62, "COPPER": 63, "RELAY": 64, "QUICK": 65, "LONG_RELAY": 66, "CAPACITORS": 67, "PLATES": 68, "DYNAMO": 69, "BRAKES": 70, "CIRCUIT": 71, "HOODS": 72, "PUDDLES": 73, "LANTERNS": 74, "STAGE": 75, "BILL": 76, "TRAM_TWO": 77, "CONDUCTOR": 78, "BRIDGEKEEPER": 79, "FERRY_LAMPS": 80, "SHOULDER": 81, "HECKLER": 82, "FAR_SHORE": 83, "M_BIG": 0, "M_GRAVITY": 1, "M_ROOM": 2, "M_BEACON": 3, "M_ENCORE": 4, "M_LANDMARK": 5, "M_SPECTACLE": 6, "M_MONUMENT": 7, "C_RUNNING": 0, "C_MOMENTUM": 1, "C_SLIPSTREAM": 2, "C_FUSE": 3, "C_ROUND": 4, "C_DYNAMO": 5, "C_AFTERIMAGE": 6, "C_LAST": 7, "N_COMPANY": 0, "N_SMALL": 1, "N_FENCE": 2, "N_POTLUCK": 3, "N_PARTY": 4, "N_USUAL": 5, "N_STRING": 6, "N_KNOWS": 7, "R_PULL": 0, "R_PAY": 1, "R_POWER": 2, "R_CROWD": 3, "R_REACH": 4, "NONE": 255 };
 var tools = [
   {
     "key": "RIBBON",
@@ -3882,17 +3882,17 @@ var Matrix3 = class {
    * @return {Matrix3} A reference to this matrix.
    */
   transpose() {
-    let tmp;
+    let tmp3;
     const m = this.elements;
-    tmp = m[1];
+    tmp3 = m[1];
     m[1] = m[3];
-    m[3] = tmp;
-    tmp = m[2];
+    m[3] = tmp3;
+    tmp3 = m[2];
     m[2] = m[6];
-    m[6] = tmp;
-    tmp = m[5];
+    m[6] = tmp3;
+    tmp3 = m[5];
     m[5] = m[7];
-    m[7] = tmp;
+    m[7] = tmp3;
     return this;
   }
   /**
@@ -6387,25 +6387,25 @@ var Matrix4 = class _Matrix4 {
    */
   transpose() {
     const te = this.elements;
-    let tmp;
-    tmp = te[1];
+    let tmp3;
+    tmp3 = te[1];
     te[1] = te[4];
-    te[4] = tmp;
-    tmp = te[2];
+    te[4] = tmp3;
+    tmp3 = te[2];
     te[2] = te[8];
-    te[8] = tmp;
-    tmp = te[6];
+    te[8] = tmp3;
+    tmp3 = te[6];
     te[6] = te[9];
-    te[9] = tmp;
-    tmp = te[3];
+    te[9] = tmp3;
+    tmp3 = te[3];
     te[3] = te[12];
-    te[12] = tmp;
-    tmp = te[7];
+    te[12] = tmp3;
+    tmp3 = te[7];
     te[7] = te[13];
-    te[13] = tmp;
-    tmp = te[11];
+    te[13] = tmp3;
+    tmp3 = te[11];
     te[11] = te[14];
-    te[14] = tmp;
+    te[14] = tmp3;
     return this;
   }
   /**
@@ -8004,11 +8004,11 @@ var Object3D = class _Object3D extends EventDispatcher {
     this.matrix.compose(this.position, this.quaternion, this.scale);
     const pivot = this.pivot;
     if (pivot !== null) {
-      const px = pivot.x, py = pivot.y, pz = pivot.z;
+      const px2 = pivot.x, py2 = pivot.y, pz2 = pivot.z;
       const te = this.matrix.elements;
-      te[12] += px - te[0] * px - te[4] * py - te[8] * pz;
-      te[13] += py - te[1] * px - te[5] * py - te[9] * pz;
-      te[14] += pz - te[2] * px - te[6] * py - te[10] * pz;
+      te[12] += px2 - te[0] * px2 - te[4] * py2 - te[8] * pz2;
+      te[13] += py2 - te[1] * px2 - te[5] * py2 - te[9] * pz2;
+      te[14] += pz2 - te[2] * px2 - te[6] * py2 - te[10] * pz2;
     }
     this.matrixWorldNeedsUpdate = true;
   }
@@ -11572,26 +11572,26 @@ var BufferGeometry = class _BufferGeometry extends EventDispatcher {
         );
       }
     }
-    const tmp = new Vector3(), tmp2 = new Vector3();
+    const tmp3 = new Vector3(), tmp22 = new Vector3();
     const n = new Vector3(), n2 = new Vector3();
     function handleVertex(v) {
       n.fromBufferAttribute(normalAttribute, v);
       n2.copy(n);
       const t = tan1[v];
-      tmp.copy(t);
-      tmp.sub(n.multiplyScalar(n.dot(t))).normalize();
-      if (tmp.lengthSq() === 0) {
+      tmp3.copy(t);
+      tmp3.sub(n.multiplyScalar(n.dot(t))).normalize();
+      if (tmp3.lengthSq() === 0) {
         if (Math.abs(n2.x) < 0.9) {
-          tmp.set(1, 0, 0);
+          tmp3.set(1, 0, 0);
         } else {
-          tmp.set(0, 1, 0);
+          tmp3.set(0, 1, 0);
         }
-        tmp.crossVectors(n2, tmp).normalize();
+        tmp3.crossVectors(n2, tmp3).normalize();
       }
-      tmp2.crossVectors(n2, t);
-      const test = tmp2.dot(tan2[v]);
+      tmp22.crossVectors(n2, t);
+      const test = tmp22.dot(tan2[v]);
       const w = test < 0 ? -1 : 1;
-      tangentAttribute.setXYZW(v, tmp.x, tmp.y, tmp.z, w);
+      tangentAttribute.setXYZW(v, tmp3.x, tmp3.y, tmp3.z, w);
     }
     for (let i = 0, il = positionAttribute.count; i < il; ++i) {
       if (used[i]) handleVertex(i);
@@ -14861,6 +14861,1033 @@ var BoxGeometry = class _BoxGeometry extends BufferGeometry {
     return new _BoxGeometry(data.width, data.height, data.depth, data.widthSegments, data.heightSegments, data.depthSegments);
   }
 };
+var Curve = class {
+  /**
+   * Constructs a new curve.
+   */
+  constructor() {
+    this.type = "Curve";
+    this.arcLengthDivisions = 200;
+    this.needsUpdate = false;
+    this.cacheArcLengths = null;
+  }
+  /**
+   * This method returns a vector in 2D or 3D space (depending on the curve definition)
+   * for the given interpolation factor.
+   *
+   * @abstract
+   * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+   * @param {(Vector2|Vector3)} [optionalTarget] - The optional target vector the result is written to.
+   * @return {(Vector2|Vector3)} The position on the curve. It can be a 2D or 3D vector depending on the curve definition.
+   */
+  getPoint() {
+    warn("Curve: .getPoint() not implemented.");
+  }
+  /**
+   * This method returns a vector in 2D or 3D space (depending on the curve definition)
+   * for the given interpolation factor. Unlike {@link Curve#getPoint}, this method honors the length
+   * of the curve which equidistant samples.
+   *
+   * @param {number} u - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+   * @param {(Vector2|Vector3)} [optionalTarget] - The optional target vector the result is written to.
+   * @return {(Vector2|Vector3)} The position on the curve. It can be a 2D or 3D vector depending on the curve definition.
+   */
+  getPointAt(u, optionalTarget) {
+    const t = this.getUtoTmapping(u);
+    return this.getPoint(t, optionalTarget);
+  }
+  /**
+   * This method samples the curve via {@link Curve#getPoint} and returns an array of points representing
+   * the curve shape.
+   *
+   * @param {number} [divisions=5] - The number of divisions.
+   * @return {Array<(Vector2|Vector3)>} An array holding the sampled curve values. The number of points is `divisions + 1`.
+   */
+  getPoints(divisions = 5) {
+    const points = [];
+    for (let d = 0; d <= divisions; d++) {
+      points.push(this.getPoint(d / divisions));
+    }
+    return points;
+  }
+  // Get sequence of points using getPointAt( u )
+  /**
+   * This method samples the curve via {@link Curve#getPointAt} and returns an array of points representing
+   * the curve shape. Unlike {@link Curve#getPoints}, this method returns equi-spaced points across the entire
+   * curve.
+   *
+   * @param {number} [divisions=5] - The number of divisions.
+   * @return {Array<(Vector2|Vector3)>} An array holding the sampled curve values. The number of points is `divisions + 1`.
+   */
+  getSpacedPoints(divisions = 5) {
+    const points = [];
+    for (let d = 0; d <= divisions; d++) {
+      points.push(this.getPointAt(d / divisions));
+    }
+    return points;
+  }
+  /**
+   * Returns the total arc length of the curve.
+   *
+   * @return {number} The length of the curve.
+   */
+  getLength() {
+    const lengths = this.getLengths();
+    return lengths[lengths.length - 1];
+  }
+  /**
+   * Returns an array of cumulative segment lengths of the curve.
+   *
+   * @param {number} [divisions=this.arcLengthDivisions] - The number of divisions.
+   * @return {Array<number>} An array holding the cumulative segment lengths.
+   */
+  getLengths(divisions = this.arcLengthDivisions) {
+    if (this.cacheArcLengths && this.cacheArcLengths.length === divisions + 1 && !this.needsUpdate) {
+      return this.cacheArcLengths;
+    }
+    this.needsUpdate = false;
+    const cache = [];
+    let current, last = this.getPoint(0);
+    let sum2 = 0;
+    cache.push(0);
+    for (let p = 1; p <= divisions; p++) {
+      current = this.getPoint(p / divisions);
+      sum2 += current.distanceTo(last);
+      cache.push(sum2);
+      last = current;
+    }
+    this.cacheArcLengths = cache;
+    return cache;
+  }
+  /**
+   * Update the cumulative segment distance cache. The method must be called
+   * every time curve parameters are changed. If an updated curve is part of a
+   * composed curve like {@link CurvePath}, this method must be called on the
+   * composed curve, too.
+   */
+  updateArcLengths() {
+    this.needsUpdate = true;
+    this.getLengths();
+  }
+  /**
+   * Given an interpolation factor in the range `[0,1]`, this method returns an updated
+   * interpolation factor in the same range that can be ued to sample equidistant points
+   * from a curve.
+   *
+   * @param {number} u - The interpolation factor.
+   * @param {?number} distance - An optional distance on the curve.
+   * @return {number} The updated interpolation factor.
+   */
+  getUtoTmapping(u, distance = null) {
+    const arcLengths = this.getLengths();
+    let i = 0;
+    const il = arcLengths.length;
+    let targetArcLength;
+    if (distance) {
+      targetArcLength = distance;
+    } else {
+      targetArcLength = u * arcLengths[il - 1];
+    }
+    let low = 0, high = il - 1, comparison;
+    while (low <= high) {
+      i = Math.floor(low + (high - low) / 2);
+      comparison = arcLengths[i] - targetArcLength;
+      if (comparison < 0) {
+        low = i + 1;
+      } else if (comparison > 0) {
+        high = i - 1;
+      } else {
+        high = i;
+        break;
+      }
+    }
+    i = high;
+    if (arcLengths[i] === targetArcLength) {
+      return i / (il - 1);
+    }
+    const lengthBefore = arcLengths[i];
+    const lengthAfter = arcLengths[i + 1];
+    const segmentLength = lengthAfter - lengthBefore;
+    const segmentFraction = (targetArcLength - lengthBefore) / segmentLength;
+    const t = (i + segmentFraction) / (il - 1);
+    return t;
+  }
+  /**
+   * Returns a unit vector tangent for the given interpolation factor.
+   * If the derived curve does not implement its tangent derivation,
+   * two points a small delta apart will be used to find its gradient
+   * which seems to give a reasonable approximation.
+   *
+   * @param {number} t - The interpolation factor.
+   * @param {(Vector2|Vector3)} [optionalTarget] - The optional target vector the result is written to.
+   * @return {(Vector2|Vector3)} The tangent vector.
+   */
+  getTangent(t, optionalTarget) {
+    const delta = 1e-4;
+    let t1 = t - delta;
+    let t2 = t + delta;
+    if (t1 < 0) t1 = 0;
+    if (t2 > 1) t2 = 1;
+    const pt1 = this.getPoint(t1);
+    const pt2 = this.getPoint(t2);
+    const tangent = optionalTarget || (pt1.isVector2 ? new Vector2() : new Vector3());
+    tangent.copy(pt2).sub(pt1).normalize();
+    return tangent;
+  }
+  /**
+   * Same as {@link Curve#getTangent} but with equidistant samples.
+   *
+   * @param {number} u - The interpolation factor.
+   * @param {(Vector2|Vector3)} [optionalTarget] - The optional target vector the result is written to.
+   * @return {(Vector2|Vector3)} The tangent vector.
+   * @see {@link Curve#getPointAt}
+   */
+  getTangentAt(u, optionalTarget) {
+    const t = this.getUtoTmapping(u);
+    return this.getTangent(t, optionalTarget);
+  }
+  /**
+   * Generates the Frenet Frames. Requires a curve definition in 3D space. Used
+   * in geometries like {@link TubeGeometry} or {@link ExtrudeGeometry}.
+   *
+   * @param {number} segments - The number of segments.
+   * @param {boolean} [closed=false] - Whether the curve is closed or not.
+   * @return {{tangents: Array<Vector3>, normals: Array<Vector3>, binormals: Array<Vector3>}} The Frenet Frames.
+   */
+  computeFrenetFrames(segments, closed = false) {
+    const normal = new Vector3();
+    const tangents = [];
+    const normals = [];
+    const binormals = [];
+    const vec = new Vector3();
+    const mat = new Matrix4();
+    for (let i = 0; i <= segments; i++) {
+      const u = i / segments;
+      tangents[i] = this.getTangentAt(u, new Vector3());
+    }
+    normals[0] = new Vector3();
+    binormals[0] = new Vector3();
+    let min = Number.MAX_VALUE;
+    const tx = Math.abs(tangents[0].x);
+    const ty = Math.abs(tangents[0].y);
+    const tz = Math.abs(tangents[0].z);
+    if (tx <= min) {
+      min = tx;
+      normal.set(1, 0, 0);
+    }
+    if (ty <= min) {
+      min = ty;
+      normal.set(0, 1, 0);
+    }
+    if (tz <= min) {
+      normal.set(0, 0, 1);
+    }
+    vec.crossVectors(tangents[0], normal).normalize();
+    normals[0].crossVectors(tangents[0], vec);
+    binormals[0].crossVectors(tangents[0], normals[0]);
+    for (let i = 1; i <= segments; i++) {
+      normals[i] = normals[i - 1].clone();
+      binormals[i] = binormals[i - 1].clone();
+      vec.crossVectors(tangents[i - 1], tangents[i]);
+      if (vec.length() > Number.EPSILON) {
+        vec.normalize();
+        const theta = Math.acos(clamp(tangents[i - 1].dot(tangents[i]), -1, 1));
+        normals[i].applyMatrix4(mat.makeRotationAxis(vec, theta));
+      }
+      binormals[i].crossVectors(tangents[i], normals[i]);
+    }
+    if (closed === true) {
+      let theta = Math.acos(clamp(normals[0].dot(normals[segments]), -1, 1));
+      theta /= segments;
+      if (tangents[0].dot(vec.crossVectors(normals[0], normals[segments])) > 0) {
+        theta = -theta;
+      }
+      for (let i = 1; i <= segments; i++) {
+        normals[i].applyMatrix4(mat.makeRotationAxis(tangents[i], theta * i));
+        binormals[i].crossVectors(tangents[i], normals[i]);
+      }
+    }
+    return {
+      tangents,
+      normals,
+      binormals
+    };
+  }
+  /**
+   * Returns a new curve with copied values from this instance.
+   *
+   * @return {Curve} A clone of this instance.
+   */
+  clone() {
+    return new this.constructor().copy(this);
+  }
+  /**
+   * Copies the values of the given curve to this instance.
+   *
+   * @param {Curve} source - The curve to copy.
+   * @return {Curve} A reference to this curve.
+   */
+  copy(source) {
+    this.arcLengthDivisions = source.arcLengthDivisions;
+    this.cacheArcLengths = null;
+    return this;
+  }
+  /**
+   * Serializes the curve into JSON.
+   *
+   * @return {Object} A JSON object representing the serialized curve.
+   * @see {@link ObjectLoader#parse}
+   */
+  toJSON() {
+    const data = {
+      metadata: {
+        version: 4.7,
+        type: "Curve",
+        generator: "Curve.toJSON"
+      }
+    };
+    data.arcLengthDivisions = this.arcLengthDivisions;
+    data.type = this.type;
+    return data;
+  }
+  /**
+   * Deserializes the curve from the given JSON.
+   *
+   * @param {Object} json - The JSON holding the serialized curve.
+   * @return {Curve} A reference to this curve.
+   */
+  fromJSON(json) {
+    this.arcLengthDivisions = json.arcLengthDivisions;
+    this.cacheArcLengths = null;
+    return this;
+  }
+};
+var EllipseCurve = class extends Curve {
+  /**
+   * Constructs a new ellipse curve.
+   *
+   * @param {number} [aX=0] - The X center of the ellipse.
+   * @param {number} [aY=0] - The Y center of the ellipse.
+   * @param {number} [xRadius=1] - The radius of the ellipse in the x direction.
+   * @param {number} [yRadius=1] - The radius of the ellipse in the y direction.
+   * @param {number} [aStartAngle=0] - The start angle of the curve in radians starting from the positive X axis.
+   * @param {number} [aEndAngle=Math.PI*2] - The end angle of the curve in radians starting from the positive X axis.
+   * @param {boolean} [aClockwise=false] - Whether the ellipse is drawn clockwise or not.
+   * @param {number} [aRotation=0] - The rotation angle of the ellipse in radians, counterclockwise from the positive X axis.
+   */
+  constructor(aX = 0, aY = 0, xRadius = 1, yRadius = 1, aStartAngle = 0, aEndAngle = Math.PI * 2, aClockwise = false, aRotation = 0) {
+    super();
+    this.isEllipseCurve = true;
+    this.type = "EllipseCurve";
+    this.aX = aX;
+    this.aY = aY;
+    this.xRadius = xRadius;
+    this.yRadius = yRadius;
+    this.aStartAngle = aStartAngle;
+    this.aEndAngle = aEndAngle;
+    this.aClockwise = aClockwise;
+    this.aRotation = aRotation;
+  }
+  /**
+   * Returns a point on the curve.
+   *
+   * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+   * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
+   * @return {Vector2} The position on the curve.
+   */
+  getPoint(t, optionalTarget = new Vector2()) {
+    const point = optionalTarget;
+    const twoPi = Math.PI * 2;
+    let deltaAngle = this.aEndAngle - this.aStartAngle;
+    const samePoints = Math.abs(deltaAngle) < Number.EPSILON;
+    while (deltaAngle < 0) deltaAngle += twoPi;
+    while (deltaAngle > twoPi) deltaAngle -= twoPi;
+    if (deltaAngle < Number.EPSILON) {
+      if (samePoints) {
+        deltaAngle = 0;
+      } else {
+        deltaAngle = twoPi;
+      }
+    }
+    if (this.aClockwise === true && !samePoints) {
+      if (deltaAngle === twoPi) {
+        deltaAngle = -twoPi;
+      } else {
+        deltaAngle = deltaAngle - twoPi;
+      }
+    }
+    const angle = this.aStartAngle + t * deltaAngle;
+    let x = this.aX + this.xRadius * Math.cos(angle);
+    let y = this.aY + this.yRadius * Math.sin(angle);
+    if (this.aRotation !== 0) {
+      const cos = Math.cos(this.aRotation);
+      const sin = Math.sin(this.aRotation);
+      const tx = x - this.aX;
+      const ty = y - this.aY;
+      x = tx * cos - ty * sin + this.aX;
+      y = tx * sin + ty * cos + this.aY;
+    }
+    return point.set(x, y);
+  }
+  copy(source) {
+    super.copy(source);
+    this.aX = source.aX;
+    this.aY = source.aY;
+    this.xRadius = source.xRadius;
+    this.yRadius = source.yRadius;
+    this.aStartAngle = source.aStartAngle;
+    this.aEndAngle = source.aEndAngle;
+    this.aClockwise = source.aClockwise;
+    this.aRotation = source.aRotation;
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.aX = this.aX;
+    data.aY = this.aY;
+    data.xRadius = this.xRadius;
+    data.yRadius = this.yRadius;
+    data.aStartAngle = this.aStartAngle;
+    data.aEndAngle = this.aEndAngle;
+    data.aClockwise = this.aClockwise;
+    data.aRotation = this.aRotation;
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.aX = json.aX;
+    this.aY = json.aY;
+    this.xRadius = json.xRadius;
+    this.yRadius = json.yRadius;
+    this.aStartAngle = json.aStartAngle;
+    this.aEndAngle = json.aEndAngle;
+    this.aClockwise = json.aClockwise;
+    this.aRotation = json.aRotation;
+    return this;
+  }
+};
+var ArcCurve = class extends EllipseCurve {
+  /**
+   * Constructs a new arc curve.
+   *
+   * @param {number} [aX=0] - The X center of the ellipse.
+   * @param {number} [aY=0] - The Y center of the ellipse.
+   * @param {number} [aRadius=1] - The radius of the arc.
+   * @param {number} [aStartAngle=0] - The start angle of the curve in radians starting from the positive X axis.
+   * @param {number} [aEndAngle=Math.PI*2] - The end angle of the curve in radians starting from the positive X axis.
+   * @param {boolean} [aClockwise=false] - Whether the ellipse is drawn clockwise or not.
+   */
+  constructor(aX, aY, aRadius, aStartAngle, aEndAngle, aClockwise) {
+    super(aX, aY, aRadius, aRadius, aStartAngle, aEndAngle, aClockwise);
+    this.isArcCurve = true;
+    this.type = "ArcCurve";
+  }
+};
+function CubicPoly() {
+  let c0 = 0, c1 = 0, c2 = 0, c3 = 0;
+  function init(x0, x1, t0, t1) {
+    c0 = x0;
+    c1 = t0;
+    c2 = -3 * x0 + 3 * x1 - 2 * t0 - t1;
+    c3 = 2 * x0 - 2 * x1 + t0 + t1;
+  }
+  return {
+    initCatmullRom: function(x0, x1, x2, x3, tension) {
+      init(x1, x2, tension * (x2 - x0), tension * (x3 - x1));
+    },
+    initNonuniformCatmullRom: function(x0, x1, x2, x3, dt0, dt1, dt2) {
+      let t1 = (x1 - x0) / dt0 - (x2 - x0) / (dt0 + dt1) + (x2 - x1) / dt1;
+      let t2 = (x2 - x1) / dt1 - (x3 - x1) / (dt1 + dt2) + (x3 - x2) / dt2;
+      t1 *= dt1;
+      t2 *= dt1;
+      init(x1, x2, t1, t2);
+    },
+    calc: function(t) {
+      const t2 = t * t;
+      const t3 = t2 * t;
+      return c0 + c1 * t + c2 * t2 + c3 * t3;
+    }
+  };
+}
+var tmp = /* @__PURE__ */ new Vector3();
+var tmp2 = /* @__PURE__ */ new Vector3();
+var px = /* @__PURE__ */ new CubicPoly();
+var py = /* @__PURE__ */ new CubicPoly();
+var pz = /* @__PURE__ */ new CubicPoly();
+var CatmullRomCurve3 = class extends Curve {
+  /**
+   * Constructs a new Catmull-Rom curve.
+   *
+   * @param {Array<Vector3>} [points] - An array of 3D points defining the curve.
+   * @param {boolean} [closed=false] - Whether the curve is closed or not.
+   * @param {('centripetal'|'chordal'|'catmullrom')} [curveType='centripetal'] - The curve type.
+   * @param {number} [tension=0.5] - Tension of the curve. Only used when `curveType` is `'catmullrom'`.
+   */
+  constructor(points = [], closed = false, curveType = "centripetal", tension = 0.5) {
+    super();
+    this.isCatmullRomCurve3 = true;
+    this.type = "CatmullRomCurve3";
+    this.points = points;
+    this.closed = closed;
+    this.curveType = curveType;
+    this.tension = tension;
+  }
+  /**
+   * Returns a point on the curve.
+   *
+   * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+   * @param {Vector3} [optionalTarget] - The optional target vector the result is written to.
+   * @return {Vector3} The position on the curve.
+   */
+  getPoint(t, optionalTarget = new Vector3()) {
+    const point = optionalTarget;
+    const points = this.points;
+    const l = points.length;
+    const p = (l - (this.closed ? 0 : 1)) * t;
+    let intPoint = Math.floor(p);
+    let weight = p - intPoint;
+    if (this.closed) {
+      intPoint += intPoint > 0 ? 0 : (Math.floor(Math.abs(intPoint) / l) + 1) * l;
+    } else if (weight === 0 && intPoint === l - 1) {
+      intPoint = l - 2;
+      weight = 1;
+    }
+    let p0, p3;
+    if (this.closed || intPoint > 0) {
+      p0 = points[(intPoint - 1) % l];
+    } else {
+      tmp2.subVectors(points[0], points[1]).add(points[0]);
+      p0 = tmp2;
+    }
+    const p1 = points[intPoint % l];
+    const p2 = points[(intPoint + 1) % l];
+    if (this.closed || intPoint + 2 < l) {
+      p3 = points[(intPoint + 2) % l];
+    } else {
+      tmp.subVectors(points[l - 1], points[l - 2]).add(points[l - 1]);
+      p3 = tmp;
+    }
+    if (this.curveType === "centripetal" || this.curveType === "chordal") {
+      const pow = this.curveType === "chordal" ? 0.5 : 0.25;
+      let dt0 = Math.pow(p0.distanceToSquared(p1), pow);
+      let dt1 = Math.pow(p1.distanceToSquared(p2), pow);
+      let dt2 = Math.pow(p2.distanceToSquared(p3), pow);
+      if (dt1 < 1e-4) dt1 = 1;
+      if (dt0 < 1e-4) dt0 = dt1;
+      if (dt2 < 1e-4) dt2 = dt1;
+      px.initNonuniformCatmullRom(p0.x, p1.x, p2.x, p3.x, dt0, dt1, dt2);
+      py.initNonuniformCatmullRom(p0.y, p1.y, p2.y, p3.y, dt0, dt1, dt2);
+      pz.initNonuniformCatmullRom(p0.z, p1.z, p2.z, p3.z, dt0, dt1, dt2);
+    } else if (this.curveType === "catmullrom") {
+      px.initCatmullRom(p0.x, p1.x, p2.x, p3.x, this.tension);
+      py.initCatmullRom(p0.y, p1.y, p2.y, p3.y, this.tension);
+      pz.initCatmullRom(p0.z, p1.z, p2.z, p3.z, this.tension);
+    }
+    point.set(
+      px.calc(weight),
+      py.calc(weight),
+      pz.calc(weight)
+    );
+    return point;
+  }
+  copy(source) {
+    super.copy(source);
+    this.points = [];
+    for (let i = 0, l = source.points.length; i < l; i++) {
+      const point = source.points[i];
+      this.points.push(point.clone());
+    }
+    this.closed = source.closed;
+    this.curveType = source.curveType;
+    this.tension = source.tension;
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.points = [];
+    for (let i = 0, l = this.points.length; i < l; i++) {
+      const point = this.points[i];
+      data.points.push(point.toArray());
+    }
+    data.closed = this.closed;
+    data.curveType = this.curveType;
+    data.tension = this.tension;
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.points = [];
+    for (let i = 0, l = json.points.length; i < l; i++) {
+      const point = json.points[i];
+      this.points.push(new Vector3().fromArray(point));
+    }
+    this.closed = json.closed;
+    this.curveType = json.curveType;
+    this.tension = json.tension;
+    return this;
+  }
+};
+function CatmullRom(t, p0, p1, p2, p3) {
+  const v0 = (p2 - p0) * 0.5;
+  const v12 = (p3 - p1) * 0.5;
+  const t2 = t * t;
+  const t3 = t * t2;
+  return (2 * p1 - 2 * p2 + v0 + v12) * t3 + (-3 * p1 + 3 * p2 - 2 * v0 - v12) * t2 + v0 * t + p1;
+}
+function QuadraticBezierP0(t, p) {
+  const k = 1 - t;
+  return k * k * p;
+}
+function QuadraticBezierP1(t, p) {
+  return 2 * (1 - t) * t * p;
+}
+function QuadraticBezierP2(t, p) {
+  return t * t * p;
+}
+function QuadraticBezier(t, p0, p1, p2) {
+  return QuadraticBezierP0(t, p0) + QuadraticBezierP1(t, p1) + QuadraticBezierP2(t, p2);
+}
+function CubicBezierP0(t, p) {
+  const k = 1 - t;
+  return k * k * k * p;
+}
+function CubicBezierP1(t, p) {
+  const k = 1 - t;
+  return 3 * k * k * t * p;
+}
+function CubicBezierP2(t, p) {
+  return 3 * (1 - t) * t * t * p;
+}
+function CubicBezierP3(t, p) {
+  return t * t * t * p;
+}
+function CubicBezier(t, p0, p1, p2, p3) {
+  return CubicBezierP0(t, p0) + CubicBezierP1(t, p1) + CubicBezierP2(t, p2) + CubicBezierP3(t, p3);
+}
+var CubicBezierCurve = class extends Curve {
+  /**
+   * Constructs a new Cubic Bezier curve.
+   *
+   * @param {Vector2} [v0] - The start point.
+   * @param {Vector2} [v1] - The first control point.
+   * @param {Vector2} [v2] - The second control point.
+   * @param {Vector2} [v3] - The end point.
+   */
+  constructor(v0 = new Vector2(), v12 = new Vector2(), v23 = new Vector2(), v32 = new Vector2()) {
+    super();
+    this.isCubicBezierCurve = true;
+    this.type = "CubicBezierCurve";
+    this.v0 = v0;
+    this.v1 = v12;
+    this.v2 = v23;
+    this.v3 = v32;
+  }
+  /**
+   * Returns a point on the curve.
+   *
+   * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+   * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
+   * @return {Vector2} The position on the curve.
+   */
+  getPoint(t, optionalTarget = new Vector2()) {
+    const point = optionalTarget;
+    const v0 = this.v0, v12 = this.v1, v23 = this.v2, v32 = this.v3;
+    point.set(
+      CubicBezier(t, v0.x, v12.x, v23.x, v32.x),
+      CubicBezier(t, v0.y, v12.y, v23.y, v32.y)
+    );
+    return point;
+  }
+  copy(source) {
+    super.copy(source);
+    this.v0.copy(source.v0);
+    this.v1.copy(source.v1);
+    this.v2.copy(source.v2);
+    this.v3.copy(source.v3);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.v0 = this.v0.toArray();
+    data.v1 = this.v1.toArray();
+    data.v2 = this.v2.toArray();
+    data.v3 = this.v3.toArray();
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.v0.fromArray(json.v0);
+    this.v1.fromArray(json.v1);
+    this.v2.fromArray(json.v2);
+    this.v3.fromArray(json.v3);
+    return this;
+  }
+};
+var CubicBezierCurve3 = class extends Curve {
+  /**
+   * Constructs a new Cubic Bezier curve.
+   *
+   * @param {Vector3} [v0] - The start point.
+   * @param {Vector3} [v1] - The first control point.
+   * @param {Vector3} [v2] - The second control point.
+   * @param {Vector3} [v3] - The end point.
+   */
+  constructor(v0 = new Vector3(), v12 = new Vector3(), v23 = new Vector3(), v32 = new Vector3()) {
+    super();
+    this.isCubicBezierCurve3 = true;
+    this.type = "CubicBezierCurve3";
+    this.v0 = v0;
+    this.v1 = v12;
+    this.v2 = v23;
+    this.v3 = v32;
+  }
+  /**
+   * Returns a point on the curve.
+   *
+   * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+   * @param {Vector3} [optionalTarget] - The optional target vector the result is written to.
+   * @return {Vector3} The position on the curve.
+   */
+  getPoint(t, optionalTarget = new Vector3()) {
+    const point = optionalTarget;
+    const v0 = this.v0, v12 = this.v1, v23 = this.v2, v32 = this.v3;
+    point.set(
+      CubicBezier(t, v0.x, v12.x, v23.x, v32.x),
+      CubicBezier(t, v0.y, v12.y, v23.y, v32.y),
+      CubicBezier(t, v0.z, v12.z, v23.z, v32.z)
+    );
+    return point;
+  }
+  copy(source) {
+    super.copy(source);
+    this.v0.copy(source.v0);
+    this.v1.copy(source.v1);
+    this.v2.copy(source.v2);
+    this.v3.copy(source.v3);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.v0 = this.v0.toArray();
+    data.v1 = this.v1.toArray();
+    data.v2 = this.v2.toArray();
+    data.v3 = this.v3.toArray();
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.v0.fromArray(json.v0);
+    this.v1.fromArray(json.v1);
+    this.v2.fromArray(json.v2);
+    this.v3.fromArray(json.v3);
+    return this;
+  }
+};
+var LineCurve = class extends Curve {
+  /**
+   * Constructs a new line curve.
+   *
+   * @param {Vector2} [v1] - The start point.
+   * @param {Vector2} [v2] - The end point.
+   */
+  constructor(v12 = new Vector2(), v23 = new Vector2()) {
+    super();
+    this.isLineCurve = true;
+    this.type = "LineCurve";
+    this.v1 = v12;
+    this.v2 = v23;
+  }
+  /**
+   * Returns a point on the line.
+   *
+   * @param {number} t - A interpolation factor representing a position on the line. Must be in the range `[0,1]`.
+   * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
+   * @return {Vector2} The position on the line.
+   */
+  getPoint(t, optionalTarget = new Vector2()) {
+    const point = optionalTarget;
+    if (t === 1) {
+      point.copy(this.v2);
+    } else {
+      point.copy(this.v2).sub(this.v1);
+      point.multiplyScalar(t).add(this.v1);
+    }
+    return point;
+  }
+  // Line curve is linear, so we can overwrite default getPointAt
+  getPointAt(u, optionalTarget) {
+    return this.getPoint(u, optionalTarget);
+  }
+  getTangent(t, optionalTarget = new Vector2()) {
+    return optionalTarget.subVectors(this.v2, this.v1).normalize();
+  }
+  getTangentAt(u, optionalTarget) {
+    return this.getTangent(u, optionalTarget);
+  }
+  copy(source) {
+    super.copy(source);
+    this.v1.copy(source.v1);
+    this.v2.copy(source.v2);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.v1 = this.v1.toArray();
+    data.v2 = this.v2.toArray();
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.v1.fromArray(json.v1);
+    this.v2.fromArray(json.v2);
+    return this;
+  }
+};
+var LineCurve3 = class extends Curve {
+  /**
+   * Constructs a new line curve.
+   *
+   * @param {Vector3} [v1] - The start point.
+   * @param {Vector3} [v2] - The end point.
+   */
+  constructor(v12 = new Vector3(), v23 = new Vector3()) {
+    super();
+    this.isLineCurve3 = true;
+    this.type = "LineCurve3";
+    this.v1 = v12;
+    this.v2 = v23;
+  }
+  /**
+   * Returns a point on the line.
+   *
+   * @param {number} t - A interpolation factor representing a position on the line. Must be in the range `[0,1]`.
+   * @param {Vector3} [optionalTarget] - The optional target vector the result is written to.
+   * @return {Vector3} The position on the line.
+   */
+  getPoint(t, optionalTarget = new Vector3()) {
+    const point = optionalTarget;
+    if (t === 1) {
+      point.copy(this.v2);
+    } else {
+      point.copy(this.v2).sub(this.v1);
+      point.multiplyScalar(t).add(this.v1);
+    }
+    return point;
+  }
+  // Line curve is linear, so we can overwrite default getPointAt
+  getPointAt(u, optionalTarget) {
+    return this.getPoint(u, optionalTarget);
+  }
+  getTangent(t, optionalTarget = new Vector3()) {
+    return optionalTarget.subVectors(this.v2, this.v1).normalize();
+  }
+  getTangentAt(u, optionalTarget) {
+    return this.getTangent(u, optionalTarget);
+  }
+  copy(source) {
+    super.copy(source);
+    this.v1.copy(source.v1);
+    this.v2.copy(source.v2);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.v1 = this.v1.toArray();
+    data.v2 = this.v2.toArray();
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.v1.fromArray(json.v1);
+    this.v2.fromArray(json.v2);
+    return this;
+  }
+};
+var QuadraticBezierCurve = class extends Curve {
+  /**
+   * Constructs a new Quadratic Bezier curve.
+   *
+   * @param {Vector2} [v0] - The start point.
+   * @param {Vector2} [v1] - The control point.
+   * @param {Vector2} [v2] - The end point.
+   */
+  constructor(v0 = new Vector2(), v12 = new Vector2(), v23 = new Vector2()) {
+    super();
+    this.isQuadraticBezierCurve = true;
+    this.type = "QuadraticBezierCurve";
+    this.v0 = v0;
+    this.v1 = v12;
+    this.v2 = v23;
+  }
+  /**
+   * Returns a point on the curve.
+   *
+   * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+   * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
+   * @return {Vector2} The position on the curve.
+   */
+  getPoint(t, optionalTarget = new Vector2()) {
+    const point = optionalTarget;
+    const v0 = this.v0, v12 = this.v1, v23 = this.v2;
+    point.set(
+      QuadraticBezier(t, v0.x, v12.x, v23.x),
+      QuadraticBezier(t, v0.y, v12.y, v23.y)
+    );
+    return point;
+  }
+  copy(source) {
+    super.copy(source);
+    this.v0.copy(source.v0);
+    this.v1.copy(source.v1);
+    this.v2.copy(source.v2);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.v0 = this.v0.toArray();
+    data.v1 = this.v1.toArray();
+    data.v2 = this.v2.toArray();
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.v0.fromArray(json.v0);
+    this.v1.fromArray(json.v1);
+    this.v2.fromArray(json.v2);
+    return this;
+  }
+};
+var QuadraticBezierCurve3 = class extends Curve {
+  /**
+   * Constructs a new Quadratic Bezier curve.
+   *
+   * @param {Vector3} [v0] - The start point.
+   * @param {Vector3} [v1] - The control point.
+   * @param {Vector3} [v2] - The end point.
+   */
+  constructor(v0 = new Vector3(), v12 = new Vector3(), v23 = new Vector3()) {
+    super();
+    this.isQuadraticBezierCurve3 = true;
+    this.type = "QuadraticBezierCurve3";
+    this.v0 = v0;
+    this.v1 = v12;
+    this.v2 = v23;
+  }
+  /**
+   * Returns a point on the curve.
+   *
+   * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+   * @param {Vector3} [optionalTarget] - The optional target vector the result is written to.
+   * @return {Vector3} The position on the curve.
+   */
+  getPoint(t, optionalTarget = new Vector3()) {
+    const point = optionalTarget;
+    const v0 = this.v0, v12 = this.v1, v23 = this.v2;
+    point.set(
+      QuadraticBezier(t, v0.x, v12.x, v23.x),
+      QuadraticBezier(t, v0.y, v12.y, v23.y),
+      QuadraticBezier(t, v0.z, v12.z, v23.z)
+    );
+    return point;
+  }
+  copy(source) {
+    super.copy(source);
+    this.v0.copy(source.v0);
+    this.v1.copy(source.v1);
+    this.v2.copy(source.v2);
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.v0 = this.v0.toArray();
+    data.v1 = this.v1.toArray();
+    data.v2 = this.v2.toArray();
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.v0.fromArray(json.v0);
+    this.v1.fromArray(json.v1);
+    this.v2.fromArray(json.v2);
+    return this;
+  }
+};
+var SplineCurve = class extends Curve {
+  /**
+   * Constructs a new 2D spline curve.
+   *
+   * @param {Array<Vector2>} [points] -  An array of 2D points defining the curve.
+   */
+  constructor(points = []) {
+    super();
+    this.isSplineCurve = true;
+    this.type = "SplineCurve";
+    this.points = points;
+  }
+  /**
+   * Returns a point on the curve.
+   *
+   * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+   * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
+   * @return {Vector2} The position on the curve.
+   */
+  getPoint(t, optionalTarget = new Vector2()) {
+    const point = optionalTarget;
+    const points = this.points;
+    const p = (points.length - 1) * t;
+    const intPoint = Math.floor(p);
+    const weight = p - intPoint;
+    const p0 = points[intPoint === 0 ? intPoint : intPoint - 1];
+    const p1 = points[intPoint];
+    const p2 = points[intPoint > points.length - 2 ? points.length - 1 : intPoint + 1];
+    const p3 = points[intPoint > points.length - 3 ? points.length - 1 : intPoint + 2];
+    point.set(
+      CatmullRom(weight, p0.x, p1.x, p2.x, p3.x),
+      CatmullRom(weight, p0.y, p1.y, p2.y, p3.y)
+    );
+    return point;
+  }
+  copy(source) {
+    super.copy(source);
+    this.points = [];
+    for (let i = 0, l = source.points.length; i < l; i++) {
+      const point = source.points[i];
+      this.points.push(point.clone());
+    }
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.points = [];
+    for (let i = 0, l = this.points.length; i < l; i++) {
+      const point = this.points[i];
+      data.points.push(point.toArray());
+    }
+    return data;
+  }
+  fromJSON(json) {
+    super.fromJSON(json);
+    this.points = [];
+    for (let i = 0, l = json.points.length; i < l; i++) {
+      const point = json.points[i];
+      this.points.push(new Vector2().fromArray(point));
+    }
+    return this;
+  }
+};
+var Curves = /* @__PURE__ */ Object.freeze({
+  __proto__: null,
+  ArcCurve,
+  CatmullRomCurve3,
+  CubicBezierCurve,
+  CubicBezierCurve3,
+  EllipseCurve,
+  LineCurve,
+  LineCurve3,
+  QuadraticBezierCurve,
+  QuadraticBezierCurve3,
+  SplineCurve
+});
 var PlaneGeometry = class _PlaneGeometry extends BufferGeometry {
   /**
    * Constructs a new plane geometry.
@@ -15024,6 +16051,122 @@ var SphereGeometry = class _SphereGeometry extends BufferGeometry {
     return new _SphereGeometry(data.radius, data.widthSegments, data.heightSegments, data.phiStart, data.phiLength, data.thetaStart, data.thetaLength);
   }
 };
+var TubeGeometry = class _TubeGeometry extends BufferGeometry {
+  /**
+   * Constructs a new tube geometry.
+   *
+   * @param {Curve} [path=QuadraticBezierCurve3] - A 3D curve defining the path of the tube.
+   * @param {number} [tubularSegments=64] - The number of segments that make up the tube.
+   * @param {number} [radius=1] -The radius of the tube.
+   * @param {number} [radialSegments=8] - The number of segments that make up the cross-section.
+   * @param {boolean} [closed=false] - Whether the tube is closed or not.
+   */
+  constructor(path = new QuadraticBezierCurve3(new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, 1, 0)), tubularSegments = 64, radius = 1, radialSegments = 8, closed = false) {
+    super();
+    this.type = "TubeGeometry";
+    this.parameters = {
+      path,
+      tubularSegments,
+      radius,
+      radialSegments,
+      closed
+    };
+    const frames = path.computeFrenetFrames(tubularSegments, closed);
+    this.tangents = frames.tangents;
+    this.normals = frames.normals;
+    this.binormals = frames.binormals;
+    const vertex3 = new Vector3();
+    const normal = new Vector3();
+    const uv = new Vector2();
+    let P = new Vector3();
+    const vertices = [];
+    const normals = [];
+    const uvs = [];
+    const indices = [];
+    generateBufferData();
+    this.setIndex(indices);
+    this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+    this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    function generateBufferData() {
+      for (let i = 0; i < tubularSegments; i++) {
+        generateSegment(i);
+      }
+      generateSegment(closed === false ? tubularSegments : 0);
+      generateUVs();
+      generateIndices();
+    }
+    function generateSegment(i) {
+      P = path.getPointAt(i / tubularSegments, P);
+      const N = frames.normals[i];
+      const B = frames.binormals[i];
+      for (let j = 0; j <= radialSegments; j++) {
+        const v = j / radialSegments * Math.PI * 2;
+        const sin = Math.sin(v);
+        const cos = -Math.cos(v);
+        normal.x = cos * N.x + sin * B.x;
+        normal.y = cos * N.y + sin * B.y;
+        normal.z = cos * N.z + sin * B.z;
+        normal.normalize();
+        normals.push(normal.x, normal.y, normal.z);
+        vertex3.x = P.x + radius * normal.x;
+        vertex3.y = P.y + radius * normal.y;
+        vertex3.z = P.z + radius * normal.z;
+        vertices.push(vertex3.x, vertex3.y, vertex3.z);
+      }
+    }
+    function generateIndices() {
+      for (let j = 1; j <= tubularSegments; j++) {
+        for (let i = 1; i <= radialSegments; i++) {
+          const a = (radialSegments + 1) * (j - 1) + (i - 1);
+          const b = (radialSegments + 1) * j + (i - 1);
+          const c = (radialSegments + 1) * j + i;
+          const d = (radialSegments + 1) * (j - 1) + i;
+          indices.push(a, b, d);
+          indices.push(b, c, d);
+        }
+      }
+    }
+    function generateUVs() {
+      for (let i = 0; i <= tubularSegments; i++) {
+        for (let j = 0; j <= radialSegments; j++) {
+          uv.x = i / tubularSegments;
+          uv.y = j / radialSegments;
+          uvs.push(uv.x, uv.y);
+        }
+      }
+    }
+  }
+  copy(source) {
+    super.copy(source);
+    this.parameters = Object.assign({}, source.parameters);
+    this.tangents = source.tangents;
+    this.normals = source.normals;
+    this.binormals = source.binormals;
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.path = this.parameters.path.toJSON();
+    return data;
+  }
+  /**
+   * Factory method for creating an instance of this class from the given
+   * JSON object.
+   *
+   * @param {Object} data - A JSON object representing the serialized geometry.
+   * @return {TubeGeometry} A new instance.
+   */
+  static fromJSON(data) {
+    return new _TubeGeometry(
+      new Curves[data.path.type]().fromJSON(data.path),
+      data.tubularSegments,
+      data.radius,
+      data.radialSegments,
+      data.closed
+    );
+  }
+};
 function cloneUniforms(src) {
   const dst = {};
   for (const u in src) {
@@ -15057,9 +16200,9 @@ function cloneUniforms(src) {
 function mergeUniforms(uniforms) {
   const merged = {};
   for (let u = 0; u < uniforms.length; u++) {
-    const tmp = cloneUniforms(uniforms[u]);
-    for (const p in tmp) {
-      merged[p] = tmp[p];
+    const tmp3 = cloneUniforms(uniforms[u]);
+    for (const p in tmp3) {
+      merged[p] = tmp3[p];
     }
   }
   return merged;
@@ -29898,8 +31041,8 @@ var Engine = class {
   resize(width, height, ratio) {
     const t = this.tier;
     let s = Math.min(ratio, t.scale);
-    const px = width * height * s * s;
-    if (px > t.maxPixels) s *= Math.sqrt(t.maxPixels / px);
+    const px2 = width * height * s * s;
+    if (px2 > t.maxPixels) s *= Math.sqrt(t.maxPixels / px2);
     s *= this.dynamic ?? 1;
     const w = Math.max(2, Math.round(width * s)), h = Math.max(2, Math.round(height * s));
     this.camera.aspect = width / height;
@@ -30478,9 +31621,43 @@ var Street = class {
   deep(z) {
     return this.edges[z + this.pad + 1] - this.edges[z + this.pad];
   }
+  // Tramway Cross has a rail yard in the middle: any block with no street beside it.
+  yard(x, z) {
+    if (this.city.district !== 3 || this.city.mode === 3 || this.tile(x, z) !== constants.WALL || z < 1 || z >= this.tall - 1 || x < 1 || x >= this.wide - 1) return false;
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (isStreet(this.tile(x + i, z + j)) || this.tile(x + i, z + j) === constants.SHOP) return false;
+    return true;
+  }
+  tracks(x, z) {
+    const X = x * T, Z = this.at(z), D = this.deep(z), b = this.walls.frame(), r = hash(x, z, 61), steel = { ...IRON, tint: [0.8, 0.8, 0.86], rough: 0.35 };
+    this.floor.frame().quad([X, 0, Z + D], [X + T, 0, Z + D], [X + T, 0, Z], [X, 0, Z], [0, 1, 0], { layer: layer.tar, tint: [0.9, 0.84, 0.86], scale: 0.2 });
+    for (const c of D > 7 ? [1.6, 4.4, 7.2] : [1.3, 3.8]) {
+      for (let k = 0; k < 7; k++) b.box(X + k * T / 7 + 0.1, 0, Z + c - 0.85, X + k * T / 7 + 0.5, 0.08, Z + c + 0.85, { layer: layer.wood, tint: [0.42, 0.36, 0.36], scale: 0.5 }, "fblrt");
+      for (const s of [-0.52, 0.52]) b.box(X, 0.08, Z + c + s - 0.05, X + T, 0.2, Z + c + s + 0.05, steel, "fbt");
+    }
+    if (r < 0.34) {
+      const c = Z + 1.3, w = { layer: r < 0.17 ? layer.wood : layer.tin, tint: r < 0.1 ? [0.75, 0.34, 0.28] : r < 0.22 ? [0.42, 0.5, 0.5] : [0.62, 0.5, 0.34], scale: 0.3 };
+      b.box(X + 0.3, 0.55, c - 0.85, X + 5.2, 2.5, c + 0.85, w);
+      b.box(X + 0.2, 2.5, c - 0.95, X + 5.3, 2.62, c + 0.95, { layer: layer.tin, tint: [0.5, 0.46, 0.5], metal: 0.4, scale: 0.4 }, "fblrt");
+      for (const u of [1.2, 4.3]) b.tube([X + u, 0.4, c - 0.7], [X + u, 0.4, c + 0.7], 0.3, 0.3, IRON, 9);
+    }
+    if (r > 0.62) {
+      const u = X + 5.3, c = Z + D * 0.52, go = r > 0.84 ? [0.12, 1, 0.5] : [1, 0.12, 0.08];
+      b.tube([u, 0, c], [u, 3, c], 0.06, 0.05, IRON, 5);
+      b.box(u - 0.2, 2.5, c - 0.12, u + 0.2, 3.3, c + 0.1, IRON);
+      b.box(u - 0.1, 2.95, c + 0.1, u + 0.1, 3.15, c + 0.16, { layer: layer.plaster, tint: go, glow: 5 }, "f");
+      this.lamps.push([u, 2.6, c + 0.8, 7, ...go.map((v) => v * 1.8)]);
+    }
+    if (r > 0.44 && r < 0.62) {
+      const u = X + 3, c = Z + D * 0.5;
+      b.tube([u, 0, c], [u, 4.4, c], 0.08, 0.05, IRON, 6);
+      b.box(u - 0.7, 4.3, c - 0.1, u + 0.7, 4.4, c + 0.1, IRON);
+      for (const s of [-0.6, 0.6]) b.box(u + s - 0.14, 4.08, c - 0.14, u + s + 0.14, 4.3, c + 0.14, { layer: layer.plaster, tint: [0.8, 0.9, 1], glow: 3 }, "fblrd");
+      this.lamps.push([u, 4, c, 11, 1.5, 1.7, 2.1]);
+    }
+  }
   height(x, z) {
     const t = this.tile(x, z);
-    if (isStreet(t) || t === constants.WATER) return 0;
+    if (isStreet(t) || t === constants.WATER || this.yard(x, z)) return 0;
     return this.heights.get(x + "," + z) ?? 0;
   }
   build(city) {
@@ -30504,6 +31681,7 @@ var Street = class {
       const t = this.tile(x, z);
       if (isStreet(t)) this.pavement(x, z, t);
       else if (t === constants.WATER) this.canal(x, z);
+      else if (this.yard(x, z)) this.tracks(x, z);
       else this.building(x, z, t);
     }
     this.fronts();
@@ -30567,6 +31745,7 @@ var Street = class {
     return { texture: t, x: -m, z: -m, wide: w * cell, tall: h * cell };
   }
   pavement(x, z, t) {
+    if (t === constants.BRIDGE) return this.canal(x, z, true);
     const f = this.floor.frame(), X = x * T, Z = this.at(z), D = this.deep(z);
     const wall = (dx, dz) => {
       const q = this.tile(x + dx, z + dz);
@@ -30592,7 +31771,6 @@ var Street = class {
     if (r < 0.3 && t === constants.STREET) {
       b.tube([X + 2.2 + r * 4, 0, Z + 3 + r], [X + 2.2 + r * 4, 0.035, Z + 3 + r], 0.48, 0.46, { layer: layer.tin, tint: [0.35, 0.34, 0.36], metal: 0.8, rough: 0.8 }, 14, true);
     }
-    if (t === constants.BRIDGE) return;
     if (r > 0.58 && (n || s) && x % 2 === 0) {
       const lz = n ? Z + P - 0.1 : Z + D - P + 0.1, lx = X + 0.5;
       b.tube([lx, 0, lz], [lx, 3.1, lz], 0.07, 0.045, IRON, 6);
@@ -30630,17 +31808,17 @@ var Street = class {
     for (const u of [0.3, 2.5, 4.7]) for (const v of [1.1, D - 1.1]) b.tube([ex + u, -1.6, Z + v], [ex + u, 0.7, Z + v], 0.14, 0.12, { layer: layer.wood, tint: [0.4, 0.34, 0.3], scale: 0.6 }, 7, true);
     this.lamps.push([ex + (side < 0 ? 0.5 : 4.5), 1.6, Z + 1.2, 8, 2.2, 1.1, 0.4]);
   }
-  canal(x, z) {
+  canal(x, z, open) {
     const f = this.floor.frame(), X = x * T, Z = this.at(z), D = this.deep(z);
     f.quad([X, -1.1, Z + D], [X + T, -1.1, Z + D], [X + T, -1.1, Z], [X, -1.1, Z], [0, 1, 0], { layer: layer.tar, glow: 1 });
     const b = this.walls.frame(), stone = { layer: layer.brick, tint: [0.55, 0.52, 0.56], scale: 0.36 };
     if (this.tile(x, z - 1) !== constants.WATER && this.tile(x, z - 1) !== constants.BRIDGE) {
       b.quad([X, -1.6, Z], [X + T, -1.6, Z], [X + T, 0, Z], [X, 0, Z], [0, 0, 1], stone);
-      this.railing(X, Z - 0.15, X + T, Z - 0.15);
+      if (!open) this.railing(X, Z - 0.15, X + T, Z - 0.15);
     }
     if (this.tile(x, z + 1) !== constants.WATER && this.tile(x, z + 1) !== constants.BRIDGE) {
       b.quad([X + T, -1.6, Z + D], [X, -1.6, Z + D], [X, 0, Z + D], [X + T, 0, Z + D], [0, 0, -1], stone);
-      this.railing(X, Z + D + 0.15, X + T, Z + D + 0.15);
+      if (!open) this.railing(X, Z + D + 0.15, X + T, Z + D + 0.15);
     }
   }
   railing(x0, z0, x1, z1) {
@@ -30674,8 +31852,8 @@ var Street = class {
   }
   windowAt(b, u, v, lit, w = 1.15, h = 1.5) {
     const frame = { layer: layer.wood, tint: [0.36, 0.33, 0.36], scale: 0.8 };
-    const glass = lit ? { layer: layer.plaster, tint: [1, 0.58, 0.24], glow: 0.85, scale: 0.3 } : { layer: layer.tin, tint: [0.1, 0.12, 0.17], rough: 0.22, scale: 0.05 };
-    b.quad([u, v, 0.015], [u + w, v, 0.015], [u + w, v + h, 0.015], [u, v + h, 0.015], [0, 0, 1], glass);
+    const glass2 = lit ? { layer: layer.plaster, tint: [1, 0.58, 0.24], glow: 0.85, scale: 0.3 } : { layer: layer.tin, tint: [0.1, 0.12, 0.17], rough: 0.22, scale: 0.05 };
+    b.quad([u, v, 0.015], [u + w, v, 0.015], [u + w, v + h, 0.015], [u, v + h, 0.015], [0, 0, 1], glass2);
     b.box(u - 0.08, v - 0.08, 0, u, v + h + 0.08, 0.09, frame);
     b.box(u + w, v - 0.08, 0, u + w + 0.08, v + h + 0.08, 0.09, frame);
     b.box(u, v + h, 0, u + w, v + h + 0.09, 0.09, frame);
@@ -30793,13 +31971,13 @@ var Street = class {
     this.instances();
   }
   post(h, x, z) {
-    const b = this.walls.frame(), hook = this.city.hooks[h], px = hook.x * T, pz = this.at(z) + 0.95;
-    b.tube([px - 1.2, 0, pz], [px - 1.2, 4.9, pz], 0.11, 0.08, IRON, 8);
-    b.tube([px - 1.2, 0, pz], [px - 1.2, 0.5, pz], 0.2, 0.15, IRON, 8);
-    b.box(px - 1.25, 4.75, pz - 0.05, px + 1.35, 4.85, pz + 0.05, IRON, "fblrtd");
-    b.tube([px - 1.2, 3.9, pz], [px - 0.2, 4.75, pz], 0.035, 0.035, IRON, 4);
-    for (const u of [-0.6, 1]) b.tube([px + u, 4.75, pz], [px + u, 4.4, pz + 0.02], 0.018, 0.018, IRON, 4);
-    this.shops.push({ h, x: px, z: pz, post: true, angle: 0, H: 0, sign: [px + 0.15, 3.35, pz + 0.08] });
+    const b = this.walls.frame(), hook = this.city.hooks[h], px2 = hook.x * T, pz2 = this.at(z) + 0.95;
+    b.tube([px2 - 1.2, 0, pz2], [px2 - 1.2, 4.9, pz2], 0.11, 0.08, IRON, 8);
+    b.tube([px2 - 1.2, 0, pz2], [px2 - 1.2, 0.5, pz2], 0.2, 0.15, IRON, 8);
+    b.box(px2 - 1.25, 4.75, pz2 - 0.05, px2 + 1.35, 4.85, pz2 + 0.05, IRON, "fblrtd");
+    b.tube([px2 - 1.2, 3.9, pz2], [px2 - 0.2, 4.75, pz2], 0.035, 0.035, IRON, 4);
+    for (const u of [-0.6, 1]) b.tube([px2 + u, 4.75, pz2], [px2 + u, 4.4, pz2 + 0.02], 0.018, 0.018, IRON, 4);
+    this.shops.push({ h, x: px2, z: pz2, post: true, angle: 0, H: 0, sign: [px2 + 0.15, 3.35, pz2 + 0.08] });
   }
   marquee(b, s) {
     const w = s.wide / 2 + 0.5, gold = { layer: layer.plaster, tint: [0.85, 0.55, 0.25], metal: 0.5, scale: 0.3 }, y = s.tall + 0.8;
@@ -30952,10 +32130,31 @@ var Street = class {
     if (moved) for (const m of [this.shutters, this.tables, this.upstairs, this.gardens]) m.instanceMatrix.needsUpdate = true;
     for (const l of this.lamps) lights.add(...l, 2);
   }
+  // Open water south of the last district, all the way to the far shore.
+  sea(b, f) {
+    const Z = this.length, stone = { layer: layer.brick, tint: [0.55, 0.52, 0.56], scale: 0.36 }, x0 = -40 * T, x1 = (this.wide + 40) * T;
+    for (let i = 0; i < 12; i++) for (let j = 0; j < 8; j++) {
+      const a = x0 + (x1 - x0) * i / 12, e = x0 + (x1 - x0) * (i + 1) / 12, c = Z + 4 + j * 40;
+      f.quad([a, -1.1, c + 40], [e, -1.1, c + 40], [e, -1.1, c], [a, -1.1, c], [0, 1, 0], { layer: layer.tar, glow: 1 });
+    }
+    b.box(x0, -2, Z, x1, 0.02, Z + 4, { layer: layer.sidewalk, tint: [0.6, 0.56, 0.62], scale: 0.24 }, "ft");
+    void stone;
+    for (let k = -8; k < this.wide + 8; k++) {
+      b.tube([k * T + 1, 0, Z + 3.5], [k * T + 1, 0.75, Z + 3.5], 0.2, 0.16, IRON, 8, true);
+      if (k % 3 === 0) {
+        const u = k * T + 4;
+        b.tube([u, 0, Z + 3], [u, 3.6, Z + 3], 0.08, 0.05, IRON, 6);
+        b.box(u - 0.16, 3.5, Z + 2.84, u + 0.16, 3.9, Z + 3.16, { layer: layer.plaster, tint: [1, 0.55, 0.2], glow: 2.6 }, "fblr");
+        if (k >= 0 && k < this.wide) this.lamps.push([u, 3.6, Z + 3, 9, 2.4, 1.2, 0.4]);
+      }
+    }
+  }
   // The rest of the city: too far to visit, close enough to feel dark.
   beyond() {
     const b = this.walls.frame(), M = MARGIN, f = this.floor.frame();
-    for (let z = -M - 4; z < this.tall + 3; z++) for (let x = -M - 3; x < this.wide + M + 3; x++) {
+    const sea = this.city.pylon_count > 0;
+    if (sea) this.sea(b, f);
+    for (let z = -M - 4; z < (sea ? this.tall : this.tall + 3); z++) for (let x = -M - 3; x < this.wide + M + 3; x++) {
       if (x >= 0 && x < this.wide && z >= 0 && z < this.tall) continue;
       const X = x * T, Z = this.at(z), D = this.deep(z);
       const edge = z >= 0 && z < this.tall ? this.tile(x < 0 ? 0 : this.wide - 1, z) : -1;
@@ -31305,7 +32504,7 @@ var Folk = class {
     this.count = 0;
   }
   update(city, street, dt) {
-    const { px, pz, vx, vz, stride, state, want, look, goal } = city, S = this.spot.array, D = this.kind.array, M = this.mood.array;
+    const { px: px2, pz: pz2, vx, vz, stride, state, want, look, goal } = city, S = this.spot.array, D = this.kind.array, M = this.mood.array;
     const ease = 1 - Math.exp(-dt * 9);
     let n = 0;
     const put = (x, z, y, a, phase, coat, need, seed, pace, umbrella, dance) => {
@@ -31331,7 +32530,7 @@ var Folk = class {
       if (speed > 0.08) to = Math.atan2(vx[i], vz[i]);
       else if (goal[i] < city.hook_count && (st === 2 || st === 6)) {
         const h = city.hooks[goal[i]];
-        to = Math.atan2(h.house % 26 + 0.5 - px[i], Math.floor(h.house / 26) + 0.5 - pz[i]);
+        to = Math.atan2(h.house % 26 + 0.5 - px2[i], Math.floor(h.house / 26) + 0.5 - pz2[i]);
       }
       let d = to - this.angle[i];
       d -= Math.round(d / 6.2832) * 6.2832;
@@ -31339,9 +32538,9 @@ var Folk = class {
       this.pace[i] += (Math.min(1, speed * 1.4) - this.pace[i]) * ease;
       const sign = st === 2 && goal[i] < city.hook_count ? city.signs[goal[i]] : null;
       this.dancing[i] += ((sign && (sign.gas === constants.GOLD || sign.gas === constants.VIOLET) && speed < 0.3 ? 1 : 0) - this.dancing[i]) * ease;
-      const x = px[i] * TILE, z = street.at(pz[i]), l = look[i], seed = (l & 255) / 256, coat = (l & 255) % 10;
+      const x = px2[i] * TILE, z = street.at(pz2[i]), l = look[i], seed = (l & 255) / 256, coat = (l & 255) % 10;
       const umbrella = (l >> 3) % 10 < 7 ? 1 - this.dancing[i] * 0.96 : 0;
-      const y = street.lift ? street.lift(px[i], pz[i]) : 0.02;
+      const y = street.lift ? street.lift(px2[i], pz2[i]) : 0.02;
       put(x, z, y, this.angle[i], stride[i], coat, want[i], seed, this.pace[i], umbrella, this.dancing[i]);
       if (l & 256) {
         const a = this.angle[i];
@@ -31920,11 +33119,11 @@ var Camera2 = class {
   }
   // How far out the street view sits, and how far it may be pushed.
   frame() {
-    const s = this.street, half2 = this.camera.fov * rad / 2, W3 = s.wide * TILE, aspect2 = this.camera.aspect, tall = s.length;
-    const across = W3 * 0.98 / (2 * Math.tan(half2) * aspect2), down = tall * 0.98 / (2 * Math.tan(half2));
+    const s = this.street, half2 = this.camera.fov * rad / 2, W4 = s.wide * TILE, aspect2 = this.camera.aspect, tall = s.length;
+    const across = W4 * 0.98 / (2 * Math.tan(half2) * aspect2), down = tall * 0.98 / (2 * Math.tan(half2));
     const whole = Math.max(across, down), close = Math.min(across, down) * (aspect2 < 1 ? 1.06 : 1);
     const far = aspect2 < 1 ? Math.min(whole, close * 1.18) : whole * 0.93;
-    return { far, whole, W: W3, tall, half: half2, aspect: aspect2 };
+    return { far, whole, W: W4, tall, half: half2, aspect: aspect2 };
   }
   limits() {
     const f = this.frame(), d = f.far / this.zoomTo, w = d * Math.tan(f.half) * f.aspect, h = d * Math.tan(f.half) / 0.74;
@@ -31985,8 +33184,327 @@ var Camera2 = class {
   }
 };
 
-// web/render/fx.js
+// web/render/traffic.js
+var RAIL = 6.7;
 var W2 = constants.W;
+var cream = { layer: layer.plaster, tint: [1.15, 0.95, 0.7], scale: 0.4, glow: 0.34 };
+var green = { layer: layer.tin, tint: [0.16, 0.62, 0.5], metal: 0.2, rough: 0.6, scale: 0.25, glow: 0.3 };
+var plank = { layer: layer.wood, tint: [0.62, 0.52, 0.46], scale: 0.5 };
+var glass = (glow, tint = [1, 0.68, 0.32]) => ({ layer: layer.plaster, tint, glow, scale: 0.3 });
+var smooth2 = (t) => {
+  t = Math.max(0, Math.min(1, t));
+  return t * t * (3 - 2 * t);
+};
+var Traffic = class {
+  constructor(shared) {
+    this.shared = shared;
+    this.group = new Group();
+    this.solid = solid(shared);
+    this.boatParts = this.boat();
+    this.tramParts = this.tram();
+    this.busParts = this.bus();
+    this.cars = [0, 1].map(() => this.part(this.tramParts));
+    this.ferry = this.part(this.boatParts);
+    this.coach = this.part(this.busParts);
+    this.lift = 0;
+    this.busAt = -1;
+    this.sign = null;
+  }
+  part(geometry) {
+    const m = new Mesh(geometry, this.solid);
+    m.visible = false;
+    m.userData.caster = false;
+    return m;
+  }
+  build(city, street) {
+    this.street = street;
+    for (const o of this.group.children) if (o.userData.built) o.geometry.dispose();
+    this.group.clear();
+    this.group.add(...this.cars, this.ferry, this.coach);
+    for (const m of [...this.cars, this.ferry, this.coach]) m.visible = false;
+    this.leaves = [];
+    this.busAt = -1;
+    this.sign = null;
+    this.rowers = null;
+    this.stops = Array.from({ length: city.stop_count }, (_, i) => this.spot(Number(city.stops[i])));
+    if (this.stops.length > 1) this.line();
+    const water = [];
+    for (let i = 0; i < W2 * constants.H; i++) {
+      if (city.tiles[i] === constants.BRIDGE) this.bridge(i % W2, Math.floor(i / W2));
+      if (city.tiles[i] === constants.WATER) water.push(Math.floor(i / W2));
+    }
+    this.canal = water.length ? street.at(water[0] + 0.5) : null;
+    street.ferryAt = this.canal === null ? null : [1, 3.5, this.canal];
+    if (city.pylon_count) this.skyline(city);
+  }
+  fixed(batch, caster = true) {
+    const m = new Mesh(batch.geometry(), this.solid);
+    m.userData.built = true;
+    m.userData.caster = caster;
+    this.group.add(m);
+    return m;
+  }
+  spot(tile) {
+    return [(tile % W2 + 0.5) * TILE, this.street.at(Math.floor(tile / W2) + 0.5), tile];
+  }
+  // ---- the overhead line
+  line() {
+    const b = new Batch(), n = this.stops.length, steel = { ...IRON, tint: [0.5, 0.62, 0.62], glow: 0.1 };
+    this.bulbs = [];
+    this.stops.forEach(([x0, z0], i) => {
+      const [x1, z1] = this.stops[(i + 1) % n], len = Math.hypot(x1 - x0, z1 - z0);
+      if (n === 2 && i === 1) return;
+      b.frame(x0, 0, z0, Math.atan2(-(z1 - z0), x1 - x0));
+      for (const d of [-0.95, 0.95]) {
+        b.box(-0.5, RAIL - 0.62, d - 0.09, len + 0.5, RAIL - 0.12, d + 0.09, steel, "fblrtd");
+        b.box(-0.5, RAIL - 0.12, d * 0.72 - 0.05, len + 0.5, RAIL, d * 0.72 + 0.05, { ...IRON, tint: [0.8, 0.8, 0.85], rough: 0.4 }, "fbt");
+      }
+      for (let u = 0; u < len; u += 0.95) b.box(u, RAIL - 0.2, -1.15, u + 0.3, RAIL - 0.1, 1.15, { ...plank, tint: [0.34, 0.3, 0.32] }, "fblrtd");
+      for (let u = 3.2, k = 0; u < len - 2; u += 7.2, k++) {
+        for (const s of [-1, 1]) {
+          b.tube([u, 0, s * 1.5], [u, RAIL - 0.6, s * 0.95], 0.15, 0.12, steel, 7);
+          b.tube([u, 0, s * 1.5], [u, 0.5, s * 1.5], 0.3, 0.22, steel, 7);
+        }
+        b.tube([u, 2.4, -1.3], [u, RAIL - 1.1, 1.05], 0.05, 0.05, steel, 4);
+        b.tube([u, 2.4, 1.3], [u, RAIL - 1.1, -1.05], 0.05, 0.05, steel, 4);
+        b.box(u - 0.12, RAIL - 0.9, -1.2, u + 0.12, RAIL - 0.62, 1.2, steel, "fblrtd");
+        for (const s of [-1, 1]) {
+          b.tube([u, RAIL - 0.15, s * 1.12], [u, RAIL + 0.5, s * 1.12], 0.03, 0.03, steel, 4);
+          b.box(u - 0.09, RAIL + 0.42, s * 1.12 - 0.09, u + 0.09, RAIL + 0.62, s * 1.12 + 0.09, glass(3.2, [1, 0.62, 0.26]), "fblrt");
+        }
+        if (k % 2 === 0) {
+          const f = u / len;
+          this.bulbs.push([x0 + (x1 - x0) * f, RAIL + 0.2, z0 + (z1 - z0) * f]);
+        }
+      }
+    });
+    for (const [x, z] of this.stops) {
+      b.frame();
+      const y = RAIL - 0.15;
+      b.box(x - 2.9, y - 0.2, z - 3.3, x + 2.9, y, z - 1.25, plank, "fblrtd");
+      for (const u of [-2.6, 2.6]) {
+        b.tube([x + u, 0, z - 3], [x + u, y, z - 3], 0.12, 0.12, steel, 7);
+        b.tube([x + u, y, z - 3], [x + u, y + 2.7, z - 3], 0.07, 0.06, steel, 6);
+      }
+      b.quad([x - 3.1, y + 2.5, z - 1.1], [x + 3.1, y + 2.5, z - 1.1], [x + 3.1, y + 2.95, z - 3.5], [x - 3.1, y + 2.95, z - 3.5], [0, 0.98, 0.18], green);
+      b.quad([x + 3.1, y + 2.46, z - 1.1], [x - 3.1, y + 2.46, z - 1.1], [x - 3.1, y + 2.9, z - 3.5], [x + 3.1, y + 2.9, z - 3.5], [0, -0.98, -0.18], cream);
+      b.box(x - 3.1, y + 2.3, z - 1.16, x + 3.1, y + 2.55, z - 1.04, cream);
+      for (const u of [-1.8, 0, 1.8]) b.box(x + u - 0.3, y + 2.2, z - 2.2, x + u + 0.3, y + 2.3, z - 2, glass(2.4), "fblrd");
+      for (let k = 0; k < 11; k++) b.box(x + 2.9 + k * 0.34, y - 0.2 - (k + 1) * (y / 11.6), z - 3.2, x + 3.3 + k * 0.34, y - (k + 1) * (y / 11.6), z - 2.1, { ...IRON, tint: [0.36, 0.4, 0.42] }, "fblrt");
+    }
+    this.fixed(b);
+  }
+  tram() {
+    const b = new Batch(), L2 = 3.3, w = 1;
+    b.box(-L2, 0.25, -w, L2, 1.05, w, green, "fblr");
+    b.box(-L2 - 0.02, 1, -w - 0.03, L2 + 0.02, 1.1, w + 0.03, cream);
+    b.box(-L2, 0.62, -w - 0.02, L2, 0.68, w + 0.02, { ...cream, tint: [1.1, 0.7, 0.3] });
+    b.box(-L2, 1.1, -w + 0.04, L2, 1.92, w - 0.04, glass(1.5), "fblr");
+    for (let k = 0; k <= 8; k++) for (const s of [-1, 1]) b.box(-L2 + k * L2 / 4 - 0.06, 1.1, s > 0 ? w - 0.06 : -w, -L2 + k * L2 / 4 + 0.06, 1.94, s > 0 ? w : -w + 0.06, green);
+    b.box(-L2 - 0.08, 1.92, -w - 0.06, L2 + 0.08, 2.08, w + 0.06, cream, "fblrtd");
+    b.box(-L2 + 0.5, 2.08, -w * 0.62, L2 - 0.5, 2.34, w * 0.62, { ...green, tint: [0.24, 0.5, 0.44] });
+    for (const s of [-1, 1]) {
+      b.box(s * L2 - (s < 0 ? 0.3 : 0), 0.3, -w * 0.7, s * L2 + (s > 0 ? 0.3 : 0), 1, w * 0.7, green, "fblrt");
+      b.box(s * (L2 + 0.3) - 0.03, 0.6, -0.16, s * (L2 + 0.3) + 0.03, 0.86, 0.16, glass(5, [1, 0.86, 0.56]), "lr");
+      b.tube([s * 2.1, 0.2, -w * 0.8], [s * 2.1, 0.2, w * 0.8], 0.22, 0.22, IRON, 9);
+    }
+    b.tube([0, 2.3, 0], [-0.9, 3, 0], 0.03, 0.03, IRON, 4);
+    b.tube([-0.9, 3, 0], [0, 3.6, 0], 0.03, 0.03, IRON, 4);
+    return b.geometry();
+  }
+  bus() {
+    const b = new Batch(), L2 = 3.2, w = 1.05, red = { layer: layer.tin, tint: [1, 0.2, 0.16], metal: 0.2, rough: 0.55, scale: 0.25, glow: 0.3 };
+    b.box(-L2, 0.4, -w, L2, 1.3, w, red, "fblrt");
+    b.box(-L2, 1.3, -w + 0.03, L2 - 0.1, 2.15, w - 0.03, glass(1.3), "fblr");
+    b.box(-L2 - 0.03, 1.22, -w - 0.03, L2 + 0.03, 1.33, w + 0.03, cream);
+    for (let k = 0; k <= 6; k++) for (const s of [-1, 1]) b.box(-L2 + k * L2 / 3 - 0.07, 1.3, s > 0 ? w - 0.05 : -w, -L2 + k * L2 / 3 + 0.07, 2.18, s > 0 ? w : -w + 0.05, red);
+    b.box(-L2 - 0.04, 2.15, -w - 0.04, L2 + 0.04, 2.5, w + 0.04, red, "fblrtd");
+    for (const [u, d] of [[-2, -w], [-2, w], [2, -w], [2, w]]) b.tube([u, 0.42, d - 0.12], [u, 0.42, d + 0.12], 0.42, 0.42, { layer: layer.tar, tint: [0.3, 0.3, 0.34] }, 14, true);
+    for (const d of [-0.7, 0.7]) {
+      b.box(L2 - 0.01, 0.62, d - 0.15, L2 + 0.05, 0.86, d + 0.15, glass(6, [1, 0.86, 0.6]), "r");
+      b.box(-L2 - 0.05, 0.62, d - 0.12, -L2 + 0.01, 0.8, d + 0.12, glass(3, [1, 0.08, 0.04]), "l");
+    }
+    return b.geometry();
+  }
+  // ---- the canal
+  boat() {
+    const b = new Batch(), hull = { layer: layer.tin, tint: [0.14, 0.34, 0.62], metal: 0.1, rough: 0.6, scale: 0.3, glow: 0.3 }, S = 10, top = [], low = [];
+    for (let i = 0; i <= S; i++) {
+      const t = i / S, x = -3.8 + t * 8, w = 1.45 * Math.pow(Math.sin(Math.min(1, 0.28 + t * 0.72) * Math.PI / 1.02 * (t > 0.5 ? 1 : 1)), 0.55) * (t > 0.86 ? (1 - t) / 0.14 * 0.86 + 0.06 : 1);
+      top.push([x, 0.75 + t * t * 0.5, w]);
+      low.push([x * 0.92, -0.3, w * 0.7]);
+    }
+    for (let i = 0; i < S; i++) for (const s of [1, -1]) {
+      const a = [low[i][0], low[i][1], low[i][2] * s], c = [low[i + 1][0], low[i + 1][1], low[i + 1][2] * s], e = [top[i + 1][0], top[i + 1][1], top[i + 1][2] * s], g = [top[i][0], top[i][1], top[i][2] * s];
+      s > 0 ? b.quad(a, c, e, g, [0, 0.3, 0.95], hull) : b.quad(c, a, g, e, [0, 0.3, -0.95], hull);
+      const lift = (v) => [v[0], v[1] + 0.16, v[2]];
+      s > 0 ? b.quad(g, e, lift(e), lift(g), [0, 0, 1], cream) : b.quad(e, g, lift(g), lift(e), [0, 0, -1], cream);
+    }
+    for (let i = 0; i < S; i++) b.quad([top[i][0], top[i][1], top[i][2]], [top[i + 1][0], top[i + 1][1], top[i + 1][2]], [top[i + 1][0], top[i + 1][1], -top[i + 1][2]], [top[i][0], top[i][1], -top[i][2]], [0, 1, 0], plank);
+    b.quad([top[0][0], top[0][1], -top[0][2]], [low[0][0], low[0][1], -low[0][2]], [low[0][0], low[0][1], low[0][2]], [top[0][0], top[0][1], top[0][2]], [-1, 0, 0], hull);
+    b.box(-2.6, 0.8, -0.95, 1.2, 1.2, 0.95, cream);
+    b.box(-2.55, 1.2, -0.9, 1.15, 1.9, 0.9, glass(1.7), "fblr");
+    for (let k = 0; k <= 6; k++) for (const s of [-1, 1]) b.box(-2.6 + k * 0.63 - 0.05, 1.2, s * 0.92 - 0.05, -2.6 + k * 0.63 + 0.05, 1.92, s * 0.92 + 0.05, cream);
+    b.box(-2.75, 1.9, -1.08, 1.35, 2.02, 1.08, { ...hull, tint: [0.5, 0.16, 0.14] }, "fblrtd");
+    b.box(-0.2, 2.02, -0.6, 1, 2.75, 0.6, cream);
+    b.box(0.98, 2.3, -0.5, 1.02, 2.66, 0.5, glass(1.5), "lr");
+    b.box(-0.3, 2.75, -0.7, 1.1, 2.85, 0.7, { ...hull, tint: [0.5, 0.16, 0.14] }, "fblrtd");
+    b.tube([-1.3, 2.02, 0], [-1.4, 3.2, 0], 0.27, 0.24, { ...hull, tint: [0.7, 0.3, 0.14] }, 10);
+    b.tube([-1.4, 3.2, 0], [-1.42, 3.4, 0], 0.25, 0.25, IRON, 10, true);
+    b.tube([2.4, 1.2, 0], [2.4, 3.6, 0], 0.04, 0.03, IRON, 5);
+    for (let k = 1; k < 9; k++) {
+      const t = k / 9;
+      b.box(2.4 - t * 5.6 - 0.05, 3.5 - Math.sin(t * 3.14) * 0.5 - 0.05, -0.05, 2.4 - t * 5.6 + 0.05, 3.5 - Math.sin(t * 3.14) * 0.5 + 0.05, 0.05, glass(3.5), "fblrtd");
+    }
+    b.box(3.7, 1.45, -0.1, 3.9, 1.65, 0.1, glass(6, [1, 0.9, 0.7]), "fblrt");
+    return b.geometry();
+  }
+  bridge(x, z) {
+    const X = (x + 0.5) * TILE, Z = this.street.at(z), D = this.street.deep(z), half2 = D / 2 + 0.06, b = new Batch(), iron = { ...IRON, tint: [0.42, 0.5, 0.52] };
+    for (let k = 0; k < 9; k++) b.box(-2.2, -0.08, k * half2 / 9, 2.2, 0.06, (k + 0.92) * half2 / 9, { ...plank, tint: [0.6 + k % 3 * 0.06, 0.5, 0.44] }, "fblrtd");
+    for (const u of [-2.25, 2.25]) {
+      b.box(u - 0.1, -0.5, 0, u + 0.1, 0.12, half2, iron, "fblrtd");
+      for (const y of [0.62, 1.1]) b.tube([u, y, 0.1], [u, y, half2], 0.05, 0.05, iron, 5);
+      for (let k = 0; k < 4; k++) b.tube([u, 0.1, 0.2 + k * (half2 - 0.3) / 3], [u, 1.12, 0.2 + k * (half2 - 0.3) / 3], 0.05, 0.05, iron, 5);
+    }
+    const geometry = b.geometry();
+    for (const s of [0, 1]) {
+      const m = new Mesh(geometry, this.solid);
+      m.userData.built = true;
+      m.userData.caster = false;
+      m.position.set(X, 0, s ? Z + D + 0.03 : Z - 0.03);
+      m.rotation.order = "YXZ";
+      m.rotation.y = s ? Math.PI : 0;
+      this.group.add(m);
+      this.leaves.push(m);
+    }
+    const p = new Batch();
+    for (const u of [-2.75, 2.75]) for (const v of [Z - 0.35, Z + D + 0.35]) {
+      p.box(X + u - 0.28, 0, v - 0.28, X + u + 0.28, 2, v + 0.28, { layer: layer.brick, tint: [0.7, 0.6, 0.66], scale: 0.4 });
+      p.box(X + u - 0.36, 2, v - 0.36, X + u + 0.36, 2.16, v + 0.36, { layer: layer.sidewalk, tint: [0.6, 0.56, 0.6], scale: 0.4 }, "fblrtd");
+      p.box(X + u - 0.13, 2.16, v - 0.13, X + u + 0.13, 2.5, v + 0.13, glass(3, [1, 0.3, 0.12]), "fblrt");
+    }
+    this.fixed(p);
+  }
+  // ---- the great sign: the first shape ever bent, over every roof
+  plane(z) {
+    return 11 + (1 - z / this.street.length) * 25;
+  }
+  skyline(city) {
+    const s = this.street, form = city.stroke(constants.HOOKS + constants.RACK), at = (i) => {
+      const x = ((form[i * 2] + 0.5) * (city.wide - 3) + 1.5) * TILE, z = s.at((0.5 - form[i * 2 + 1]) * (city.tall - 3) + 1.5);
+      return new Vector3(x, this.plane(z), z);
+    };
+    const curve = new CatmullRomCurve3(Array.from({ length: 64 }, (_, i) => at(i))), g = new TubeGeometry(curve, 420, 0.5, 10), n = g.attributes.position.count, along = new Float32Array(n);
+    for (let i = 0; i < n; i++) along[i] = g.attributes.uv.getX(i);
+    g.setAttribute("aAlong", new BufferAttribute(along, 1));
+    this.sign = new Mesh(g, new ShaderMaterial({
+      glslVersion: GLSL3,
+      uniforms: { ...this.shared, uGas: { value: new Vector3(...gasColor(city.stamps[0].gas)) }, uCharge: { value: new Float32Array(12) }, uAll: { value: 0 } },
+      vertexShader: "in float aAlong; out vec3 vP, vN; out float vA; void main() { vP = (modelMatrix * vec4(position, 1.)).xyz; vN = normal; vA = aAlong; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }",
+      fragmentShader: "precision highp float;" + noise + field + sky + tubeLook + "in vec3 vP, vN; in float vA; out vec4 o; uniform vec3 uGas; uniform float uCharge[12], uAll, uClip; void main() { if (uClip > .5 && vP.y < .02) discard; vec3 n = normalize(vN), v = normalize(cameraPosition - vP), rgb = vec3(.02); float k = vA * 11., f = smoothstep(.96, 1., uCharge[int(k + .5)]); f = max(f, uAll); vec3 c = tube(n, v, uGas, f * mix(.16, 1., uAll), rgb); c *= 1. + uAll * .8; o = vec4(c, 1.); }"
+    }));
+    this.sign.userData.built = true;
+    this.sign.userData.caster = false;
+    this.group.add(this.sign);
+    const b = new Batch(), steel = { ...IRON, tint: [0.36, 0.4, 0.46] };
+    this.supports = Array.from({ length: city.pylon_count }, (_, k) => {
+      const [x, z] = this.spot(Number(city.pylons[k])), p = at(Math.round(k * 63 / 11)), r = 1;
+      b.frame();
+      const top = [p.x, p.y - 0.7, p.z];
+      for (const [u, v] of [[-r, -r], [r, -r], [r, r], [-r, r]]) b.tube([x + u, 0, z + v], [top[0] + u * 0.2, top[1], top[2] + v * 0.2], 0.13, 0.07, steel, 6);
+      for (let i = 1; i < 6; i++) {
+        const t0 = (i - 1) / 5.5, t1 = i / 5.5, c = (u, v, t) => [x + u * r * (1 - t * 0.8) + (top[0] - x) * t, top[1] * t, z + v * r * (1 - t * 0.8) + (top[2] - z) * t];
+        for (const [a, e] of [[[-1, 1], [1, 1]], [[1, 1], [1, -1]], [[-1, -1], [-1, 1]]]) {
+          b.tube(c(...a, t0), c(...e, t1), 0.035, 0.035, steel, 4);
+          b.tube(c(...a, t1), c(...e, t1), 0.04, 0.04, steel, 4);
+        }
+      }
+      return { ...p, x: p.x, y: p.y, z: p.z };
+    });
+    this.fixed(b, false);
+  }
+  update(city, dt, lights, time2) {
+    const s = this.street, end = city.wide * TILE;
+    const running = this.stops.length > 1 ? city.has(constants.TRAM_TWO) ? 2 : 1 : 0, n = this.stops.length;
+    this.cars.forEach((m, i) => {
+      m.visible = i < running;
+      if (!m.visible) return;
+      const at = city.tram[i], a = Math.min(n - 1, Math.floor(at)), p = this.stops[a], q = this.stops[(a + 1) % n], t = smooth2(at - a), x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t;
+      let want = Math.atan2(-(q[1] - p[1]), q[0] - p[0]), d = want - m.rotation.y;
+      d -= Math.round(d / Math.PI) * Math.PI;
+      m.rotation.y += d * (1 - Math.exp(-dt * 3.5));
+      m.position.set(x, RAIL - 0.02 + Math.sin(time2 * 9 + i) * 8e-3, z);
+      lights.add(x, RAIL + 1.2, z, 13, 5, 3.1, 1.3, 2);
+    });
+    for (const [x, z] of this.stops) lights.add(x, RAIL + 1.6, z - 1.5, 8, 3.4, 2, 0.8, 1.5);
+    if (this.stops.length > 1) for (const [x, y, z] of this.bulbs) lights.add(x, y, z, 9, 1.5, 0.85, 0.34, 2);
+    if (this.leaves.length) {
+      const up = city.bridge_lift;
+      this.lift += (up - this.lift) * Math.min(1, dt * 6);
+      for (const m of this.leaves) m.rotation.x = -this.lift * this.lift * (3 - 2 * this.lift) * 1.12;
+    }
+    if (this.canal !== null && city.mode !== 1) {
+      const gone = (city.has(constants.FAR_SHORE) ? 20 : 40) - city.ferry, m = this.ferry;
+      let x = null;
+      if (city.ferry_load && gone < constants.FERRY_PASS + 1.5) x = -5 + smooth2(gone / (constants.FERRY_PASS + 1.5)) * (end + 40);
+      else if (city.ferry < 9) x = -40 + smooth2(1 - city.ferry / 9) * 35;
+      m.visible = x !== null;
+      if (x !== null) {
+        m.position.set(x, -0.85 + Math.sin(time2 * 1.4) * 0.06, this.canal);
+        m.rotation.set(Math.sin(time2 * 1.1) * 0.03, 0, Math.sin(time2 * 0.9) * 0.012);
+        lights.add(x - 0.5, 1.6, this.canal, 10, 3.2, 1.9, 0.8, 1.5);
+        lights.add(x + 4, 1, this.canal, 9, 2, 1.7, 1.2, 1);
+      }
+    } else if (city.mode === 1) this.ferry.visible = false;
+    if (this.busAt >= 0) {
+      this.busAt += dt;
+      const t = this.busAt, [gx, gz, side] = this.busGate, m = this.coach, R = 1.9;
+      m.visible = t < 11;
+      let x, z, a;
+      if (t < 3) {
+        const k = 1 - Math.pow(1 - t / 3, 2);
+        x = -26 + k * 23;
+        z = R;
+        a = 0;
+      } else if (t < 5.4) {
+        x = -3;
+        z = R;
+        a = 0;
+      } else if (t < 7.6) {
+        const k = smooth2((t - 5.4) / 2.2) * Math.PI;
+        x = -3 + Math.sin(k) * R * 1.4;
+        z = Math.cos(k) * R;
+        a = k;
+      } else {
+        const k = (t - 7.6) / 3.4;
+        x = -3 - k * k * 26;
+        z = -R;
+        a = Math.PI;
+      }
+      m.position.set(gx + x * side, 0, gz + z);
+      m.rotation.y = side > 0 ? a : Math.PI - a;
+      if (m.visible) lights.add(m.position.x + Math.cos(m.rotation.y) * 4.5, 1, m.position.z - Math.sin(m.rotation.y) * 4.5, 8, 4, 3.2, 2, 1);
+      else this.busAt = -1;
+    }
+    if (this.sign) {
+      const u = this.sign.material.uniforms, c = u.uGas.value;
+      for (let k = 0; k < city.pylon_count; k++) {
+        const q = u.uCharge.value[k] = city.pylon_charge[k] / constants.PYLON_FILL, p = this.supports[k], on = Math.max(q >= 1 ? 0.1 : 0, u.uAll.value * 1.5);
+        if (on) lights.add(p.x, Math.min(16, p.y * 0.5), p.z, 26, c.x * 6 * on, c.y * 6 * on, c.z * 6 * on, 6);
+      }
+    }
+  }
+  callBus(gate, city) {
+    const t = Number(city.gates[gate]), x = t % W2, side = x < city.wide / 2 ? 1 : -1;
+    if (x !== 0 && x !== city.wide - 1) return;
+    this.busGate = [side > 0 ? 0 : city.wide * TILE, this.street.at(Math.floor(t / W2) + 0.5), side];
+    this.busAt = 0;
+  }
+};
+
+// web/render/fx.js
+var W3 = constants.W;
 var card = () => {
   const g = new InstancedBufferGeometry();
   g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
@@ -32162,8 +33680,8 @@ var Wires = class {
 var Reach = class {
   constructor(ground2) {
     this.ground = ground2.uniforms;
-    this.data = new Uint8Array(W2 * constants.H * 4);
-    this.texture = new DataTexture(this.data, W2, constants.H, RGBAFormat, UnsignedByteType);
+    this.data = new Uint8Array(W3 * constants.H * 4);
+    this.texture = new DataTexture(this.data, W3, constants.H, RGBAFormat, UnsignedByteType);
     this.texture.magFilter = this.texture.minFilter = LinearFilter;
     this.ground.uPaths.value = this.texture;
     this.goal = 0;
@@ -32180,20 +33698,20 @@ var Reach = class {
     const key = `${hook} ${reach.toFixed(1)} ${city.district} ${city.mode}`;
     if (key === this.key) return;
     this.key = key;
-    const d = this.data, at = hook * W2 * constants.H, steps = city.steps;
-    for (let i = 0; i < W2 * constants.H; i++) {
+    const d = this.data, at = hook * W3 * constants.H, steps = city.steps;
+    for (let i = 0; i < W3 * constants.H; i++) {
       const s = steps[at + i], far = s < 250;
       d[i * 4] = far ? Math.min(255, s * 8) : 0;
       d[i * 4 + 1] = far && s <= reach ? 255 * (0.35 + 0.65 * (1 - s / (reach + 1))) : 0;
     }
-    for (let i = 0; i < W2 * constants.H; i++) if (steps[at + i] >= 250) {
+    for (let i = 0; i < W3 * constants.H; i++) if (steps[at + i] >= 250) {
       let n = 0, sum2 = 0;
-      for (const j of [i - 1, i + 1, i - W2, i + W2]) if (j >= 0 && j < W2 * constants.H && steps[at + j] < 250) {
+      for (const j of [i - 1, i + 1, i - W3, i + W3]) if (j >= 0 && j < W3 * constants.H && steps[at + j] < 250) {
         sum2 += steps[at + j];
         n++;
       }
       d[i * 4] = n ? Math.min(255, sum2 / n * 8) : 0;
-      if (n) d[i * 4 + 1] = Math.max(...[i - 1, i + 1, i - W2, i + W2].map((j) => steps[at + j] < 250 ? d[j * 4 + 1] : 0)) * 0.8;
+      if (n) d[i * 4 + 1] = Math.max(...[i - 1, i + 1, i - W3, i + W3].map((j) => steps[at + j] < 250 ? d[j * 4 + 1] : 0)) * 0.8;
     }
     this.texture.needsUpdate = true;
   }
@@ -32253,11 +33771,12 @@ var World = class _World {
     this.reach = new Reach(this.street.ground);
     this.wishes = new Wishes(s, this.folk);
     this.camera = new Camera2(engine.camera);
+    this.traffic = new Traffic(s);
     this.time = 0;
     this.kick = new Float32Array(constants.HOOKS);
     this.look = { layers: 1, big: 1, hide: -1, wake: (h, sign) => this.wake(h, sign), chase: null };
     this.steady = false;
-    engine.scene.add(this.street.group, this.signs.group, this.folk.group, bench.group, this.rain.mesh, this.sparks.mesh, this.wires.mesh, this.markers.mesh, this.wishes.mesh);
+    engine.scene.add(this.traffic.group, this.street.group, this.signs.group, this.folk.group, bench.group, this.rain.mesh, this.sparks.mesh, this.wires.mesh, this.markers.mesh, this.wishes.mesh);
     engine.mirrorHidden.push(this.folk.shade, this.rain.mesh, this.markers.mesh, this.wires.mesh, this.sparks.mesh, this.wishes.mesh, bench.group);
     this.view = { near: 1, ghost: true, done: 0, aim: null, look: null, pose: "" };
     this.fly = null;
@@ -32265,6 +33784,7 @@ var World = class _World {
   // Lays out a new district.
   build(city) {
     this.engine.field.fit(this.street.build(city));
+    this.traffic.build(city, this.street);
     this.engine.mirrorHidden = this.engine.mirrorHidden.filter((o) => o !== this.floor);
     this.floor = this.street.floorMesh;
     this.engine.mirrorHidden.push(this.floor);
@@ -32316,20 +33836,20 @@ var World = class _World {
     const v = new Vector3(x, y, z).project(this.engine.camera);
     return [(v.x + 1) / 2 * this.width, (1 - v.y) / 2 * this.height, v.z];
   }
-  ray(px, py) {
+  ray(px2, py2) {
     const r = new Raycaster();
     this.engine.camera.updateMatrixWorld();
-    r.setFromCamera(new Vector2(px / this.width * 2 - 1, 1 - py / this.height * 2), this.engine.camera);
+    r.setFromCamera(new Vector2(px2 / this.width * 2 - 1, 1 - py2 / this.height * 2), this.engine.camera);
     return r.ray;
   }
   // The nearest hook to a point on the screen, within reach of a fingertip.
-  hookAt(px, py, city, slack = 34) {
+  hookAt(px2, py2, city, slack = 34) {
     let best = -1, near = 1e9;
     for (const s of this.street.shops) {
       const [x, y, z] = this.screen(...s.sign);
       if (z > 1) continue;
       const [, y2] = this.screen(s.sign[0], s.sign[1] + 1.4, s.sign[2]), [fx, fy] = this.screen(s.x, 1.2, s.z + 0.4), r = Math.max(slack, Math.abs(y - y2) * 1.05);
-      const d = Math.min(Math.hypot(px - x, py - y), s.post ? 1e9 : Math.hypot(px - fx, py - fy) * 1.15);
+      const d = Math.min(Math.hypot(px2 - x, py2 - y), s.post ? 1e9 : Math.hypot(px2 - fx, py2 - fy) * 1.15);
       if (d < r && d < near) {
         near = d;
         best = s.h;
@@ -32365,6 +33885,7 @@ var World = class _World {
     this.waiting(city, L);
     if (this.extra) L.add(...this.extra);
     this.street.update(city, dt, L, city.has(tool.TABLES));
+    this.traffic.update(city, dt, L, this.time);
     this.folk.update(city, this.street, dt);
     this.wishes.update();
     if (city.bending || city.dots !== this.dots || v.tube) this.bench.readTube(city);
@@ -33661,8 +35182,8 @@ var Hud = class {
     let best = null, cost = 1e9;
     for (const e of all) {
       if (e === a) continue;
-      const q = e.getBoundingClientRect(), px = dx ? Math.max(q.left, Math.min(x, q.right)) : Math.max(q.left, Math.min(x, q.right)), cx = q.left + q.width / 2, cy = q.top + q.height / 2;
-      const along = dx ? (cx - x) * dx : (cy - y) * dy, off = dx ? Math.max(0, Math.abs(cy - y) - q.height / 2) : Math.abs(px - x);
+      const q = e.getBoundingClientRect(), px2 = dx ? Math.max(q.left, Math.min(x, q.right)) : Math.max(q.left, Math.min(x, q.right)), cx = q.left + q.width / 2, cy = q.top + q.height / 2;
+      const along = dx ? (cx - x) * dx : (cy - y) * dy, off = dx ? Math.max(0, Math.abs(cy - y) - q.height / 2) : Math.abs(px2 - x);
       if (along < 3) continue;
       const k = along + off * 3;
       if (k < cost) {
@@ -34748,6 +36269,7 @@ var Game = class {
           break;
         case constants.EV_BUS:
           s.play("bus");
+          w.traffic.callBus(which, c);
           break;
         case constants.EV_BOARD: {
           const p = w.spot(which);

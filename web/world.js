@@ -9,6 +9,7 @@ import { Signs } from './render/signs.js'
 import { Folk } from './render/folk.js'
 import { Bench } from './render/bench.js'
 import { Camera } from './render/camera.js'
+import { Traffic } from './render/traffic.js'
 import { Rain, Sparks, Markers, Wires, Reach, Wishes } from './render/fx.js'
 
 export class World {
@@ -26,12 +27,12 @@ export class World {
     this.engine = engine; this.bench = bench
     this.street = new Street(s); this.signs = new Signs(s); this.folk = new Folk(s, engine.tier.folkDetail)
     this.rain = new Rain(s, engine.tier.rain); this.sparks = new Sparks(s); this.markers = new Markers(s); this.wires = new Wires(s); this.reach = new Reach(this.street.ground); this.wishes = new Wishes(s, this.folk)
-    this.camera = new Camera(engine.camera)
+    this.camera = new Camera(engine.camera); this.traffic = new Traffic(s)
     this.time = 0
     this.kick = new Float32Array(K.HOOKS)      // seconds since each sign was switched on
     this.look = { layers: 1, big: 1, hide: -1, wake: (h, sign) => this.wake(h, sign), chase: null }
     this.steady = false
-    engine.scene.add(this.street.group, this.signs.group, this.folk.group, bench.group, this.rain.mesh, this.sparks.mesh, this.wires.mesh, this.markers.mesh, this.wishes.mesh)
+    engine.scene.add(this.traffic.group, this.street.group, this.signs.group, this.folk.group, bench.group, this.rain.mesh, this.sparks.mesh, this.wires.mesh, this.markers.mesh, this.wishes.mesh)
     engine.mirrorHidden.push(this.folk.shade, this.rain.mesh, this.markers.mesh, this.wires.mesh, this.sparks.mesh, this.wishes.mesh, bench.group)
     this.view = { near: 1, ghost: true, done: 0, aim: null, look: null, pose: '' }
     this.fly = null
@@ -39,6 +40,7 @@ export class World {
   // Lays out a new district.
   build(city) {
     this.engine.field.fit(this.street.build(city))
+    this.traffic.build(city, this.street)
     this.engine.mirrorHidden = this.engine.mirrorHidden.filter(o => o !== this.floor); this.floor = this.street.floorMesh; this.engine.mirrorHidden.push(this.floor)
     this.bench.place(this.street.shopX, this.street.roofY, this.street.shopZ)
     this.camera.fit(this.street, this.bench)
@@ -95,6 +97,7 @@ export class World {
     this.waiting(city, L)
     if (this.extra) L.add(...this.extra)
     this.street.update(city, dt, L, city.has(tool.TABLES))
+    this.traffic.update(city, dt, L, this.time)
     this.folk.update(city, this.street, dt)
     this.wishes.update()
     if (city.bending || city.dots !== this.dots || v.tube) this.bench.readTube(city)

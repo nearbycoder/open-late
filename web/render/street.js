@@ -47,9 +47,27 @@ export class Street {
   at(z) { const k = z + this.pad, i = Math.max(0, Math.min(this.edges.length - 2, Math.floor(k))); return this.edges[i] + (this.edges[i + 1] - this.edges[i]) * (k - i) }
   tileAt(wz) { const e = this.edges; let i = 0; while (i < e.length - 2 && e[i + 1] <= wz + 1e-4) i++; return i - this.pad + (wz - e[i]) / (e[i + 1] - e[i]) }
   deep(z) { return this.edges[z + this.pad + 1] - this.edges[z + this.pad] }
+  // Tramway Cross has a rail yard in the middle: any block with no street beside it.
+  yard(x, z) {
+    if (this.city.district !== 3 || this.city.mode === 3 || this.tile(x, z) !== K.WALL || z < 1 || z >= this.tall - 1 || x < 1 || x >= this.wide - 1) return false
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (isStreet(this.tile(x + i, z + j)) || this.tile(x + i, z + j) === K.SHOP) return false
+    return true
+  }
+  tracks(x, z) {
+    const X = x * T, Z = this.at(z), D = this.deep(z), b = this.walls.frame(), r = hash(x, z, 61), steel = { ...IRON, tint: [.8, .8, .86], rough: .35 }
+    this.floor.frame().quad([X, 0, Z + D], [X + T, 0, Z + D], [X + T, 0, Z], [X, 0, Z], [0, 1, 0], { layer: L.tar, tint: [.9, .84, .86], scale: .2 })
+    for (const c of D > 7 ? [1.6, 4.4, 7.2] : [1.3, 3.8]) {
+      for (let k = 0; k < 7; k++) b.box(X + k * T / 7 + .1, 0, Z + c - .85, X + k * T / 7 + .5, .08, Z + c + .85, { layer: L.wood, tint: [.42, .36, .36], scale: .5 }, 'fblrt')
+      for (const s of [-.52, .52]) b.box(X, .08, Z + c + s - .05, X + T, .2, Z + c + s + .05, steel, 'fbt')
+    }
+    // Wagons nobody has moved, and signals nobody has turned off.
+    if (r < .34) { const c = Z + 1.3, w = { layer: r < .17 ? L.wood : L.tin, tint: r < .1 ? [.75, .34, .28] : r < .22 ? [.42, .5, .5] : [.62, .5, .34], scale: .3 }; b.box(X + .3, .55, c - .85, X + 5.2, 2.5, c + .85, w); b.box(X + .2, 2.5, c - .95, X + 5.3, 2.62, c + .95, { layer: L.tin, tint: [.5, .46, .5], metal: .4, scale: .4 }, 'fblrt'); for (const u of [1.2, 4.3]) b.tube([X + u, .4, c - .7], [X + u, .4, c + .7], .3, .3, IRON, 9) }
+    if (r > .62) { const u = X + 5.3, c = Z + D * .52, go = r > .84 ? [.12, 1, .5] : [1, .12, .08]; b.tube([u, 0, c], [u, 3, c], .06, .05, IRON, 5); b.box(u - .2, 2.5, c - .12, u + .2, 3.3, c + .1, IRON); b.box(u - .1, 2.95, c + .1, u + .1, 3.15, c + .16, { layer: L.plaster, tint: go, glow: 5 }, 'f'); this.lamps.push([u, 2.6, c + .8, 7, ...go.map(v => v * 1.8)]) }
+    if (r > .44 && r < .62) { const u = X + 3, c = Z + D * .5; b.tube([u, 0, c], [u, 4.4, c], .08, .05, IRON, 6); b.box(u - .7, 4.3, c - .1, u + .7, 4.4, c + .1, IRON); for (const s of [-.6, .6]) b.box(u + s - .14, 4.08, c - .14, u + s + .14, 4.3, c + .14, { layer: L.plaster, tint: [.8, .9, 1], glow: 3 }, 'fblrd'); this.lamps.push([u, 4, c, 11, 1.5, 1.7, 2.1]) }
+  }
   height(x, z) {
     const t = this.tile(x, z)
-    if (isStreet(t) || t === K.WATER) return 0
+    if (isStreet(t) || t === K.WATER || this.yard(x, z)) return 0
     return this.heights.get(x + ',' + z) ?? 0
   }
   build(city) {
@@ -70,6 +88,7 @@ export class Street {
       const t = this.tile(x, z)
       if (isStreet(t)) this.pavement(x, z, t)
       else if (t === K.WATER) this.canal(x, z)
+      else if (this.yard(x, z)) this.tracks(x, z)
       else this.building(x, z, t)
     }
     this.fronts()
@@ -131,6 +150,7 @@ export class Street {
     return { texture: t, x: -m, z: -m, wide: w * cell, tall: h * cell }
   }
   pavement(x, z, t) {
+    if (t === K.BRIDGE) return this.canal(x, z, true)
     const f = this.floor.frame(), X = x * T, Z = this.at(z), D = this.deep(z)
     const wall = (dx, dz) => { const q = this.tile(x + dx, z + dz); return q !== -1 && !isStreet(q) && q !== K.WATER }
     const n = wall(0, -1), s = wall(0, 1), w = wall(-1, 0), e = wall(1, 0)
@@ -155,7 +175,6 @@ export class Street {
       // A manhole, flush but for its rim.
       b.tube([X + 2.2 + r * 4, 0, Z + 3 + r], [X + 2.2 + r * 4, .035, Z + 3 + r], .48, .46, { layer: L.tin, tint: [.35, .34, .36], metal: .8, rough: .8 }, 14, true)
     }
-    if (t === K.BRIDGE) return
     // Street lamps: always lit, always dim. Somebody forgot to turn them off.
     if (r > .58 && (n || s) && x % 2 === 0) {
       const lz = n ? Z + P - .1 : Z + D - P + .1, lx = X + .5
@@ -190,12 +209,12 @@ export class Street {
     for (const u of [.3, 2.5, 4.7]) for (const v of [1.1, D - 1.1]) b.tube([ex + u, -1.6, Z + v], [ex + u, .7, Z + v], .14, .12, { layer: L.wood, tint: [.4, .34, .3], scale: .6 }, 7, true)
     this.lamps.push([ex + (side < 0 ? .5 : 4.5), 1.6, Z + 1.2, 8, 2.2, 1.1, .4])
   }
-  canal(x, z) {
+  canal(x, z, open) {
     const f = this.floor.frame(), X = x * T, Z = this.at(z), D = this.deep(z)
     f.quad([X, -1.1, Z + D], [X + T, -1.1, Z + D], [X + T, -1.1, Z], [X, -1.1, Z], [0, 1, 0], { layer: L.tar, glow: 1 })
     const b = this.walls.frame(), stone = { layer: L.brick, tint: [.55, .52, .56], scale: .36 }
-    if (this.tile(x, z - 1) !== K.WATER && this.tile(x, z - 1) !== K.BRIDGE) { b.quad([X, -1.6, Z], [X + T, -1.6, Z], [X + T, 0, Z], [X, 0, Z], [0, 0, 1], stone); this.railing(X, Z - .15, X + T, Z - .15) }
-    if (this.tile(x, z + 1) !== K.WATER && this.tile(x, z + 1) !== K.BRIDGE) { b.quad([X + T, -1.6, Z + D], [X, -1.6, Z + D], [X, 0, Z + D], [X + T, 0, Z + D], [0, 0, -1], stone); this.railing(X, Z + D + .15, X + T, Z + D + .15) }
+    if (this.tile(x, z - 1) !== K.WATER && this.tile(x, z - 1) !== K.BRIDGE) { b.quad([X, -1.6, Z], [X + T, -1.6, Z], [X + T, 0, Z], [X, 0, Z], [0, 0, 1], stone); if (!open) this.railing(X, Z - .15, X + T, Z - .15) }
+    if (this.tile(x, z + 1) !== K.WATER && this.tile(x, z + 1) !== K.BRIDGE) { b.quad([X + T, -1.6, Z + D], [X, -1.6, Z + D], [X, 0, Z + D], [X + T, 0, Z + D], [0, 0, -1], stone); if (!open) this.railing(X, Z + D + .15, X + T, Z + D + .15) }
   }
   railing(x0, z0, x1, z1) {
     const b = this.walls.frame()
@@ -442,10 +461,19 @@ export class Street {
     if (moved) for (const m of [this.shutters, this.tables, this.upstairs, this.gardens]) m.instanceMatrix.needsUpdate = true
     for (const l of this.lamps) lights.add(...l, 2)
   }
+  // Open water south of the last district, all the way to the far shore.
+  sea(b, f) {
+    const Z = this.length, stone = { layer: L.brick, tint: [.55, .52, .56], scale: .36 }, x0 = -40 * T, x1 = (this.wide + 40) * T
+    for (let i = 0; i < 12; i++) for (let j = 0; j < 8; j++) { const a = x0 + (x1 - x0) * i / 12, e = x0 + (x1 - x0) * (i + 1) / 12, c = Z + 4 + j * 40; f.quad([a, -1.1, c + 40], [e, -1.1, c + 40], [e, -1.1, c], [a, -1.1, c], [0, 1, 0], { layer: L.tar, glow: 1 }) }
+    b.box(x0, -2, Z, x1, .02, Z + 4, { layer: L.sidewalk, tint: [.6, .56, .62], scale: .24 }, 'ft'); void stone
+    for (let k = -8; k < this.wide + 8; k++) { b.tube([k * T + 1, 0, Z + 3.5], [k * T + 1, .75, Z + 3.5], .2, .16, IRON, 8, true); if (k % 3 === 0) { const u = k * T + 4; b.tube([u, 0, Z + 3], [u, 3.6, Z + 3], .08, .05, IRON, 6); b.box(u - .16, 3.5, Z + 2.84, u + .16, 3.9, Z + 3.16, { layer: L.plaster, tint: [1, .55, .2], glow: 2.6 }, 'fblr'); if (k >= 0 && k < this.wide) this.lamps.push([u, 3.6, Z + 3, 9, 2.4, 1.2, .4]) } }
+  }
   // The rest of the city: too far to visit, close enough to feel dark.
   beyond() {
     const b = this.walls.frame(), M = MARGIN, f = this.floor.frame()
-    for (let z = -M - 4; z < this.tall + 3; z++) for (let x = -M - 3; x < this.wide + M + 3; x++) {
+    const sea = this.city.pylon_count > 0
+    if (sea) this.sea(b, f)
+    for (let z = -M - 4; z < (sea ? this.tall : this.tall + 3); z++) for (let x = -M - 3; x < this.wide + M + 3; x++) {
       if (x >= 0 && x < this.wide && z >= 0 && z < this.tall) continue
       const X = x * T, Z = this.at(z), D = this.deep(z)
       const edge = z >= 0 && z < this.tall ? this.tile(x < 0 ? 0 : this.wide - 1, z) : -1

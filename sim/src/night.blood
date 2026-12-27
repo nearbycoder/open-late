@@ -185,9 +185,23 @@ priv fn wanted_there(c: City, hook: u64, want: u64) -> u64 {
     want
 }
 
-/// Raises or lowers every drawbridge at once.
+/// Seconds a ferry takes to go through, with every bridge held up for it.
+pub const FERRY_PASS: u64 = 7
+priv fn ferry_every(c: City) -> f64 { if has(c, FAR_SHORE) { 20.0 } else { 40.0 } }
+pub fn ferry_passing(c: City) -> bool { c.ferry_load > 0 && c.ferry > ferry_every(c) - FERRY_PASS.to_f64() }
+priv fn land(mut c: City, tile: u64) {
+    let n: u64 = if has(c, FERRY_LAMPS) { 16 } else { 8 }
+    for _i in 0..n {
+        let want = hungry_for(mut c)
+        let _who = spawn(mut c, tile, want, FERRIED)
+    }
+    emit(mut c, EV_ARRIVE, tile_x(tile), tile_z(tile), n.to_f64(), 1)
+}
+
+/// Raises or lowers every drawbridge at once. Nobody drops a bridge on a ferry.
 pub fn set_bridge(mut c: City, up: u64) -> u32 {
     if !rule(c, DRAWBRIDGE) || up > 1 || up == c.bridge_up { return 0 }
+    if up == 0 && ferry_passing(c) { return 0 }
     c.bridge_up = up
     survey(mut c)
     emit(mut c, EV_BRIDGE, 0.0, 0.0, up.to_f64(), 0)
@@ -198,24 +212,20 @@ pub fn water_tick(mut c: City, dt: f64) {
     if !rule(c, DRAWBRIDGE) { return }
     c.bridge_lift = bound(c.bridge_lift + (if c.bridge_up == 1 { dt } else { -dt }) * 0.5, 0.0, 1.0)
     let was = c.ferry
+    let passing = ferry_passing(c)
     c.ferry = upper(0.0, c.ferry - dt)
+    if passing && !ferry_passing(c) {
+        // Out the far side: the second pier gets its share, and the bridges can come down.
+        for g in 0..c.gate_count { if c.tiles[c.gates[g]].to_u64() == FERRY && c.gates[g] % W != 0 { land(mut c, c.gates[g]) } }
+        if has(c, BRIDGEKEEPER) { let _r = set_bridge(mut c, 0) }
+    }
     if c.ferry > 0.0 { return }
     if was > 0.0 { emit(mut c, EV_FERRY, 0.0, 0.0, 0.0, 0) }
     if has(c, BRIDGEKEEPER) && c.bridge_up == 0 { let _r = set_bridge(mut c, 1) }
     if c.bridge_lift < 1.0 { return }
-    let n: u64 = if has(c, FERRY_LAMPS) { 32 } else { 16 }
-    for g in 0..c.gate_count {
-        let tile = c.gates[g]
-        if c.tiles[tile].to_u64() != FERRY { continue }
-        for _i in 0..n / 2 {
-            let want = hungry_for(mut c)
-            let _who = spawn(mut c, tile, want, FERRIED)
-        }
-        emit(mut c, EV_ARRIVE, tile_x(tile), tile_z(tile), (n / 2).to_f64(), 1)
-    }
+    for g in 0..c.gate_count { if c.tiles[c.gates[g]].to_u64() == FERRY && c.gates[g] % W == 0 { land(mut c, c.gates[g]) } }
     c.ferry_load += 1
-    c.ferry = if has(c, FAR_SHORE) { 20.0 } else { 40.0 }
-    if has(c, BRIDGEKEEPER) { let _r = set_bridge(mut c, 0) }
+    c.ferry = ferry_every(c)
 }
 
 pub fn bus_tick(mut c: City, dt: f64) {

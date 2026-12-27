@@ -182,7 +182,7 @@ class Game {
         case K.EV_TRAM: s.play('tram', { gain: .6 }); break
         case K.EV_BRIDGE: s.play('bridge'); break
         case K.EV_FERRY: s.play('ferry'); break
-        case K.EV_BUS: s.play('bus'); break
+        case K.EV_BUS: s.play('bus'); w.traffic.callBus(which, c); break
         case K.EV_BOARD: { const p = w.spot(which); s.play('crack'); s.play('level'); if (p) w.glitter(p.x, 5, p.z + 1, [.8, .9, 1], 120); this.hud.toast('The white board’s gone out. The bracket is yours.'); break }
         case K.EV_SHAPE: break
         case K.EV_FIZZ: s.play('fizz', { hook: which }); break
