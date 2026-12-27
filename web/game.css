@@ -113,3 +113,4 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px } dt { font: 
 [data-mode="1"] .radio { bottom: 104px; left: 0; right: 0; margin: auto }
 @media (max-width: 700px) and (orientation: portrait) { .panel.menu.credits { margin: auto auto 10px; height: min(58dvh, 560px) } .credits .first svg { width: 84px; height: 84px } }
 @media (max-height: 500px) { .panel.menu.credits { width: min(430px, 54vw); padding: 12px 16px; gap: 6px } .credits .first svg { width: 64px; height: 64px } .credits .acts { display: flex; flex-wrap: nowrap; gap: 4px } .credits .acts > * { font-size: .88em; padding: 4px 6px } }
+@media (max-width: 700px) and (orientation: portrait) { [data-where=bench] header { visibility: hidden } [data-where=bench] .radio { top: max(62px, calc(50px + env(safe-area-inset-top))) } }

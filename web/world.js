@@ -134,8 +134,10 @@ export class World {
     }
     const f = this.fly
     if (f) {
-      f.t += this.dt / 1.25
-      const t = Math.min(1, f.t), k = t * t * (3 - 2 * t), y = Math.sin(t * Math.PI) * 3.2, c = gasColor(f.gas), side = (f.b.x - f.a.x < -1 ? -1 : 1) * 40 * t * (1 - t) ** 3, x = f.a.x + (f.b.x - f.a.x) * k + side, wy = f.a.y + (f.b.y - f.a.y) * k + y, z = f.a.z + (f.b.z - f.a.z) * k
+      // It travels with the camera, so it is always in the picture. Dot stands a little left of
+      // the slate, so it leaves by the gap on her right.
+      f.t += this.dt / 1.75
+      const t = Math.min(1, f.t), k = t * t * t * (t * (t * 6 - 15) + 10), tall = this.width < this.height, early = Math.sin(Math.min(1, t * 1.25) ** .6 * Math.PI), late = Math.sin(t * Math.PI), c = gasColor(f.gas), side = early * (tall ? .72 : 1.25), x = f.a.x + (f.b.x - f.a.x) * k + side, wy = f.a.y + (f.b.y - f.a.y) * k + early * (tall ? 1.35 : 1.0) + late * k * 2, z = f.a.z + (f.b.z - f.a.z) * k + late * .5
       this.signs.put(f.row ?? K.HOOKS + f.slot, x, wy, z, .85 + (f.scale * this.look.big - .85) * k, f.gas, .35 * (1 - k), 1, Math.sin(t * Math.PI) * -.5, .3 + .7 * k)
       L.add(x, wy, z, 10, c[0] * 5, c[1] * 5, c[2] * 5, 2)
       if (t >= 1) { this.fly = null; this.look.hide = -1; f.done?.() }
