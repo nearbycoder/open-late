@@ -99,6 +99,7 @@ class Game {
   skyline() { if (this.city.call('skyline')) { this.radio.hush(); this.go('street'); this.hud.stale = true } }
   lightsOut() { if (this.city.call('lights_out')) { this.hud.stale = true } }
   bridge() { const c = this.city; if (c.rules & K.DRAWBRIDGE && c.call('bridge', c.bridge_up ? 0 : 1)) this.hud.stale = true }
+  nextFuse() { const c = this.city; if (c.mode !== 1 && c.call('habit', K.FUSEBOARD) && c.call('fuse', (c.fuse + 1) % 3)) { this.sound.play('switch', { gain: .7 }); this.hud.stale = true } }
   bought(i) { if (i === K.GOLD_GAS || i === K.ARGON_GAS) this.bending.gas = i === K.GOLD_GAS ? 1 : 2; this.world.signs.syncStrokes(this.city) }
   welcome(sum) { this.radio.say('away', { again: true, wait: .8 }); if (sum > 0) this.hud.toast(`${money(sum)} taken while you were out.`) }
   reset() { this.saves.wipe(); location.reload() }
@@ -163,6 +164,7 @@ class Game {
           const x = p ? p.x : e.x * 6, z = p ? p.z + .6 : w.street.at(e.z), y = p ? 3.0 : 2.2, col = tuned ? '#fff0b8' : '#ffc98a'
           w.coin(x, y, z, tuned); s.coin(h, tuned)
           if (v > 0) this.hud.float(x, y + 1, z, `+${money(v)}`, col)
+          if (which === 251) w.glitter(x, 3, z, [1, .6, .8], 6)
           if (!this.seen.visit) { this.seen.visit = 1; this.radio.say('under') }
           break
         }
@@ -183,8 +185,13 @@ class Game {
         case K.EV_BRIDGE: s.play('bridge'); break
         case K.EV_FERRY: s.play('ferry'); break
         case K.EV_BUS: s.play('bus'); w.traffic.callBus(which, c); break
-        case K.EV_BOARD: { const p = w.spot(which); s.play('crack'); s.play('level'); if (p) w.glitter(p.x, 5, p.z + 1, [.8, .9, 1], 120); this.hud.toast('The white board’s gone out. The bracket is yours.'); break }
+        case K.EV_BOARD: { w.lease(c, which); const p = w.spot(which); s.play('crack'); s.play('level'); if (p) w.glitter(p.x, 5, p.z + 1, [.8, .9, 1], 120); this.hud.toast('The white board’s gone out. The bracket is yours.'); break }
         case K.EV_SHAPE: break
+        case K.EV_BUSKER: this.hud.stale = true; break
+        case K.EV_FIT: break
+        case K.EV_PARADE: { s.play('parade', { hook: which }); const p = w.spot(which); if (p) w.glitter(p.sign[0], p.sign[1], p.sign[2] + .5, [1, .75, .35], 60); this.hud.toast(`${v} people fall in behind the drum.`); this.hud.stale = true; break }
+        case K.EV_FOG: if (v) s.play('foghorn', { gain: .8 }); break
+        case K.EV_LEASE: { w.lease(c, which); s.play('sag', { hook: which, gain: .7 }); this.hud.toast('Halcyon has rented a corner nobody was using. Two bright signs close by will win it back.'); this.hud.stale = true; break }
         case K.EV_FIZZ: s.play('fizz', { hook: which }); break
         case K.EV_STEP: { s.play('goal'); for (const key of [story[c.district].steps[which - 1] ?? []].flat()) this.radio.say(key, { wait: .8 }); this.hud.stale = true; break }
         case K.EV_READY: s.play('ready'); this.hud.stale = true; break

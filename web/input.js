@@ -59,10 +59,10 @@ export class Input {
     if (arrow) { if (slider && arrow[0]) return; if (g.bending.how === 'steer' && g.bending.state === 'bending') { e.preventDefault(); return } e.preventDefault(); if (!e.repeat || g.hud.panel) this.go(...arrow); return }
     if (e.repeat) return
     if (e.code === 'Enter' || e.code === 'Space') { if (document.activeElement && document.activeElement !== document.body && document.activeElement !== this.canvas) return; e.preventDefault(); return this.confirm() }
-    const act = { Escape: () => this.cancel(), KeyB: () => g.toggleBench(), KeyT: () => g.hud.toggle('tools'), KeyP: () => g.hud.photo(!g.photo), KeyM: () => g.hud.mute(), KeyR: () => g.bridge(), KeyO: () => g.hud.toggle('menu'), KeyQ: () => g.hud.turn(-1), KeyE: () => g.hud.turn(1), Equal: () => g.world.camera.scale(1.25), Minus: () => g.world.camera.scale(.8) }[e.code]
+    const act = { Escape: () => this.cancel(), KeyB: () => g.toggleBench(), KeyT: () => g.hud.toggle('tools'), KeyP: () => g.hud.photo(!g.photo), KeyM: () => g.hud.mute(), KeyR: () => g.bridge(), KeyF: () => g.nextFuse(), KeyO: () => g.hud.toggle('menu'), KeyQ: () => g.hud.turn(-1), KeyE: () => g.hud.turn(1), Equal: () => g.world.camera.scale(1.25), Minus: () => g.world.camera.scale(.8) }[e.code]
     if (act) { e.preventDefault(); act() }
     const n = /^Digit([1-7])$/.exec(e.code); if (n && g.where === 'bench') g.bending.fill(Number(n[1]) - 1)
-    else if (n && g.where === 'street') g.hud.rack(Number(n[1]) - 1)
+    else if (n && g.where === 'street') { const p = g.hud.piles()[Number(n[1]) - 1]; if (p) g.hud.rack(p.i) }
   }
   // A direction: through a panel's buttons, the patterns on the bench, or hooks in the street.
   go(dx, dy) {
@@ -94,7 +94,7 @@ export class Input {
       const b = pad.buttons.map(x => x.pressed), was = this.pad.was, hit = i => b[i] && !was[i], dead = v => Math.abs(v) < .22 ? 0 : v, [lx, ly, rx, ry] = pad.axes.map(dead)
       if (b.some(Boolean) || lx || ly || rx || ry) { g.setDevice('pad'); if (b.some(Boolean)) g.sound.unlock() }
       const steering = g.bending.state === 'bending' && g.bending.how === 'steer'
-      if (hit(0)) this.confirm(); if (hit(1)) this.cancel(); if (hit(2)) g.toggleBench(); if (hit(3)) g.hud.toggle('tools'); if (hit(9)) g.hud.toggle('menu'); if (hit(8)) g.hud.photo(!g.photo); if (hit(4)) g.hud.turn(-1); if (hit(5)) g.hud.turn(1); if (hit(11)) g.bridge()
+      if (hit(0)) this.confirm(); if (hit(1)) this.cancel(); if (hit(2)) g.toggleBench(); if (hit(3)) g.hud.toggle('tools'); if (hit(9)) g.hud.toggle('menu'); if (hit(8)) g.hud.photo(!g.photo); if (hit(4)) g.hud.turn(-1); if (hit(5)) g.hud.turn(1); if (hit(11)) g.bridge(); if (hit(10)) g.nextFuse()
       let dx = (b[15] ? 1 : 0) - (b[14] ? 1 : 0), dy = (b[13] ? 1 : 0) - (b[12] ? 1 : 0)
       if (!steering && !dx && !dy && Math.hypot(lx, ly) > .55) { if (Math.abs(lx) > Math.abs(ly)) dx = Math.sign(lx); else dy = Math.sign(ly) }
       if (dx || dy) { this.pad.idle -= dt; const same = this.pad.dir === `${dx}${dy}`; if (!same || this.pad.idle <= 0) { this.go(dx, dy); this.pad.idle = same ? .13 : .36; this.pad.dir = `${dx}${dy}` } } else this.pad.dir = ''

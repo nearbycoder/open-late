@@ -121,7 +121,7 @@ export class Engine {
         o = vec4(vec3(1. - occ / 10. * 1.5), 1.);
       }`, { uDepth: { value: null }, uPx: { value: new THREE.Vector2() }, uClipRange: { value: new THREE.Vector2() }, uSpread: { value: 1.6 } })
     this.final = this.pass(G.noise + /* glsl */`
-      uniform sampler2D uTex, uBloom, uFog, uAo; uniform vec2 uPx; uniform float uExposure, uBloomGain, uTime, uHasFog, uHasAo, uGrain, uVignette, uFade, uWarm;
+      uniform sampler2D uTex, uBloom, uFog, uAo; uniform vec2 uPx; uniform float uExposure, uBloomGain, uTime, uHasFog, uHasAo, uGrain, uVignette, uFade, uWarm; uniform vec3 uLean;
       vec3 aces(vec3 x) {
         x = mat3(.59719, .076, .0284, .35458, .90834, .13383, .04823, .01566, .83777) * x;
         x = (x * (x + .0245786) - .000090537) / (x * (.983729 * x + .432951) + .238081);
@@ -137,13 +137,14 @@ export class Engine {
         col = max(mix(vec3(dot(col, vec3(.3, .5, .2))), col, 1.28), 0.);
         col = aces(col);
         col = pow(col, vec3(1. / 2.2));
-        // Shadows lean plum, highlights stay clean.
-        col = mix(col, col * vec3(1.02, .985, 1.045), (1. - smoothstep(0., .5, dot(col, vec3(.33)))) * (1. - uWarm));
+        // Shadows lean the way the district's air does; highlights stay clean.
+        col = mix(col, col * uLean, (1. - smoothstep(0., .5, dot(col, vec3(.33)))) * (1. - uWarm));
         col += (hash21(gl_FragCoord.xy + fract(uTime) * 91.7) - .5) * uGrain;
         o = vec4(col * (1. - uFade), 1.);
-      }`, { uTex: { value: null }, uBloom: { value: null }, uFog: { value: null }, uAo: { value: null }, uPx: { value: new THREE.Vector2() }, uExposure: { value: 1 }, uBloomGain: { value: .16 }, uTime: this.shared.uTime, uHasFog: { value: 0 }, uHasAo: { value: 0 }, uGrain: { value: .028 }, uVignette: { value: .5 }, uFade: { value: 0 }, uWarm: { value: 0 } })
+      }`, { uTex: { value: null }, uBloom: { value: null }, uFog: { value: null }, uAo: { value: null }, uPx: { value: new THREE.Vector2() }, uExposure: { value: 1 }, uBloomGain: { value: .16 }, uTime: this.shared.uTime, uHasFog: { value: 0 }, uHasAo: { value: 0 }, uGrain: { value: .028 }, uVignette: { value: .5 }, uFade: { value: 0 }, uWarm: { value: 0 }, uLean: { value: new THREE.Vector3(1.02, .985, 1.045) } })
     this.depthMaterial = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main() { vec4 p = vec4(position, 1.); gl_Position = projectionMatrix * modelViewMatrix * p; }', fragmentShader: 'out vec4 o; void main() { o = vec4(1.); }', side: THREE.DoubleSide })
   }
+  haze(k) { this.fog.uniforms.uThick.value = .026 + k * .030; this.shared.uFogDensity.value = .0055 + k * .0045 }
   // Fewer pixels, for a machine that is struggling. Half the usual width is the floor.
   ease() { this.dynamic = Math.max(.5, (this.dynamic ?? 1) * .84) }
   resize(width, height, ratio) {

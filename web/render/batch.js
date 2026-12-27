@@ -11,7 +11,10 @@ export class Batch {
     this.c = Math.cos(angle); this.s = Math.sin(angle)
     return this
   }
-  place(u, v, d) { u *= this.w; d *= this.d; return [this.o[0] + u * this.c + d * this.s, this.o[1] + v, this.o[2] - u * this.s + d * this.c] }
+  // Everything until `unroot` is built at the origin, then moved and scaled as one.
+  root(x, y, z, scale) { this.r = [x, y, z, scale]; return this.frame() }
+  unroot() { this.r = null; return this.frame() }
+  place(u, v, d) { u *= this.w; d *= this.d; const x = this.o[0] + u * this.c + d * this.s, y = this.o[1] + v, z = this.o[2] - u * this.s + d * this.c, r = this.r; return r ? [r[0] + x * r[3], r[1] + y * r[3], r[2] + z * r[3]] : [x, y, z] }
   turn(u, v, d) { return [u * this.c + d * this.s, v, -u * this.s + d * this.c] }
   // mat: { layer, tint: [r, g, b], rough, metal, glow, scale }
   quad(a, b, c, d, n, mat, uv, ao = [1, 1, 1, 1]) {

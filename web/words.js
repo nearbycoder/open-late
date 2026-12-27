@@ -39,14 +39,21 @@ export const asks = {
   10: n => `Light ${n} lengths of the great sign`,
   11: n => `Get ${n} shops busy enough to grow upstairs`,
   12: n => n === 1 ? 'Bend what a shopkeeper asks for' : `Answer ${n} shopkeepers`,
-  13: n => `Carry ${n} people by tram`
+  13: n => `Carry ${n} people by tram`,
+  14: n => `Have ${n} people stop to hear the busker`,
+  15: n => `Fit out ${n} shops as counters or lounges`,
+  16: n => `March ${n} people through a parade`,
+  17: n => `Give ${n} people a full night in the fog`,
+  18: n => `Go ${n} seconds without losing a corner to Halcyon`,
+  19: n => `Give ${n} people a full night during a brownout`,
+  20: n => `Get ${n} shops to build a second storey`
 }
 // One line under the goal, for how to go about it.
 export const hints = {
   1: 'Drag along the chalk in one go. Wobbly is fine.',
   2: 'Three people at the door will roll a shutter up.',
   3: 'Neon, then gold, then blue, along the way people walk.',
-  4: 'Space the signs so there is always another in sight.',
+  4: 'Nobody gets tired running along a chase. Make it long, or make two.',
   5: 'It’s on the tool board.',
   6: 'Pick a sign, choose Join, then pick the next one.',
   7: 'Hang two signs within five tiles of the board.',
@@ -55,9 +62,23 @@ export const hints = {
   10: 'Bring a crowd to each support and hold it there.',
   11: 'Shops grow with every customer. Steady trade beats a rush.',
   12: 'The shop with the chalk picture over it is asking.',
-  13: 'Hang a sign by the stop you want them to get off at.'
+  13: 'Hang a sign by the stop you want them to get off at.',
+  14: 'Tap a sign on a busy corner, then Busker here. Move them as often as you like.',
+  15: 'Tap a busy shop. A counter is quick and cheap. A lounge is slow, and pays.',
+  16: 'Tap a sign in a chase of three or more, then Parade.',
+  17: 'Fog hides every colour but gold. Hang gold at the far end of each street.',
+  18: 'Halcyon rents any corner nobody has stopped at. Move the quiet signs, or feed them.',
+  19: 'Choose which colour keeps its fuse, under the power bar. Give it enough signs to last.',
+  20: 'Steady custom does it. Crowded shops with bright signs grow fastest.'
 }
 
+// What a street has learnt to do since the last one, for the line under the power bar.
+export const wants = ['Food', 'Dancing', 'Rest']
+export const fits = [
+  { name: 'Counter', says: 'Quick. People pay a little less each.' },
+  { name: 'Lounge', says: 'Slow. People pay half as much again, and leave rested.' }
+]
+export const refusals = { 2: 'A parade needs a chase of three signs or more.', 3: 'The drummer is getting their breath back.', 4: 'There’s nobody near enough to fall in.' }
 export const people = { owl: 'The Night Owl', dot: 'Dot', mum: 'Mum’s tape', abel: 'Abel, noodles', ines: 'Inés, dance hall', maud: 'Maud, tea room', rep: 'Halcyon Outdoor', skip: 'The ferry' }
 
 // The radio. Keys are the names of the voice files.
@@ -79,36 +100,48 @@ export const lines = {
   a3: ['abel', 'My nephew’s taking the corner unit. He can’t cook. You’d better hang him something good.'],
   a4: ['owl', 'You can hear them from up here. Eleven years I’ve been playing records to cover the quiet.'],
   a5: ['dot', 'There’s a dark bit two streets over. Just that bit. Then I’ll pack.'],
+  b1: ['owl', 'Somebody’s turned up with a fiddle. Eleven years in the case. Find them a corner, would you?'],
+  b2: ['maud', 'I came out for milk, dear. I’ve been standing here an hour. I’d forgotten the second verse.'],
   tape2: ['mum', 'Never bend for the building, love. Bend for whoever is walking past it with their head down.'],
   t1: ['owl', 'Theatre Mile. The last show here was called off for lack of a second person.'],
   t2: ['ines', 'Give them one light to follow, and they’ll follow it. Give them five in a row, and they’ll run.'],
   t3: ['owl', 'I watched one lad make seven stops tonight. Seven. I had to have a lie down.'],
   t4: ['dot', 'The meter’s wrong. I’ve hung twice as many signs, and it says there’s more left than when I started.'],
   t5: ['owl', 'Curtain’s up. House is full. Somebody’s selling oranges.'],
+  f1: ['maud', 'Do you want them in and out, dear, or do you want them to stay? You can’t have both in one room.'],
+  f2: ['abel', 'No chairs. In, soup, out. My mother would have had something to say about it. Mostly how much money it makes.'],
   tape3: ['mum', 'Thirty years I’ve been up a ladder on these streets. Folk think I put the lights up. I only ever pointed them out.'],
   c1: ['owl', 'The trams are running. Nobody’s paid them in eleven years. They say they were just waiting for a fare.'],
   c2: ['maud', 'That’s my sister, getting off at the cross. She lives four streets away. I haven’t seen her since the lights went.'],
   c3: ['dot', 'I told the buyer I needed another week.'],
   c4: ['owl', 'It’s quarter to two in the morning and there’s a queue. I’ve missed queues.'],
   c5: ['dot', 'I told the buyer no.'],
+  g1: ['ines', 'They’re walking in a line already. All it wants is somebody at the front. Let me.'],
+  g2: ['owl', 'A parade. Right past my window. I waved. Somebody waved back.'],
   tape4: ['mum', 'The first one you ever bent is over my bed. It’s terrible. I say goodnight to it.'],
   d1: ['skip', 'Harrow side, this is the ferry. We saw a light. We’d stopped looking, to be honest with you.'],
   d2: ['owl', 'That’s the far shore, on the radio. They’ve a radio. All this time, they’ve had a radio.'],
   d3: ['skip', 'Forty aboard, and they’ve all got their good coats on. Where do you want them?'],
   d4: ['dot', 'Every boat that lands, there’s more in the grid. That isn’t how a grid works.'],
   d5: ['owl', 'The Docks are open. It smells of fish and somebody’s perfume. Best night of my life, and I’m stuck in a box.'],
+  k1: ['skip', 'Fog’s down. We can see the yellow ones from out here. The rest might as well be off.'],
+  k2: ['dot', 'Mum had one gold sign on every corner. I thought she just liked gold.'],
   tape5: ['mum', 'Your gran used to say a street’s like a stove. You don’t ask who lit it. You just keep putting something on.'],
   p1: ['rep', 'Halcyon Outdoor is delighted to be lighting your community. Please remain where you are.'],
   p2: ['owl', 'It is very bright, that billboard. But nobody under it is talking.'],
   p3: ['rep', 'We have noticed a decline in dwell time. Kindly stop giving people somewhere else to go.'],
   p4: ['abel', 'I stood in front of that white thing for an hour. Couldn’t tell you what it was selling. Then I smelled my own soup.'],
   p5: ['rep', 'Halcyon Outdoor is withdrawing from this area. Our boards have no power left. We do not know where it went.'],
+  l1: ['rep', 'Halcyon Outdoor will be pleased to rent any corner that nobody is using. Our staff will be watching the quiet ones.'],
+  l2: ['maud', 'The billboard people wanted my window. I told them it was taken, dear. All six tables.'],
   tape6: ['mum', 'They’ll tell you the lights went out and the people went home. I was there, Dot. I was up the ladder. It was the other way about.'],
   r1: ['owl', 'This is Cinder Row, where the old grid comes up out of the ground. Mind the lamps.'],
   r2: ['owl', 'I’ve got the old meter book here. The needle didn’t drop the night the power failed. It dropped the winter everyone stayed in.'],
   r3: ['dot', 'So we’re not using it up.'],
   r4: ['owl', 'They’re making it, Dot. With their feet. They always were. Nothing broke. We just stopped going out.'],
   r5: ['dot', 'Then I know how big to build the next one.'],
+  s1: ['owl', 'There’s a fuse board behind the machine hall. Three circuits, and only ever enough for one. Choose, and they’ll follow it.'],
+  s2: ['ines', 'The whole street went dark except the gold. So we danced. What else would you do?'],
   tape7: ['mum', 'You’ll want to stop when it’s good enough. Don’t. Stop when it’s light out.'],
   w1: ['dot', 'It’s the first thing I bent. The one from the first night. I’m going to put it over the whole city.'],
   w2: ['skip', 'We can see the frame from here. The whole shore’s out on the wall with blankets.'],
@@ -129,13 +162,13 @@ export const lines = {
 // Which line follows each step of each district, and which play on arrival.
 export const story = [
   { arrive: [], steps: ['h1', 'h2', null, 'h3', 'h5'] },
-  { arrive: ['tape1', 'a1'], steps: [['a2', 'a3'], null, 'a4', null, 'a5'] },
-  { arrive: ['tape2', 't1'], steps: ['t2', null, 't3', 't4', 't5'] },
-  { arrive: ['tape3', 'c1'], steps: ['c2', 'c3', 'c4', null, 'c5'] },
-  { arrive: ['tape4', 'd1'], steps: [['d2', 'd3'], 'd4', null, null, 'd5'] },
-  { arrive: ['tape5', 'p1'], steps: ['p2', 'p3', 'p4', null, 'p5'] },
-  { arrive: ['tape6', 'r1'], steps: ['r2', ['r3', 'r4'], null, null, 'r5'] },
-  { arrive: ['tape7', 'w1'], steps: [['w2', 'w3'], 'w4', null, null, 'w5'] }
+  { arrive: ['tape1', 'a1'], steps: [['a2', 'a3'], null, 'a4', 'b1', 'b2', null, 'a5'] },
+  { arrive: ['tape2', 't1'], steps: ['t2', null, 't3', ['t4', 'f1'], 'f2', null, 't5'] },
+  { arrive: ['tape3', 'c1'], steps: ['c2', 'c3', 'c4', 'g1', 'g2', null, 'c5'] },
+  { arrive: ['tape4', 'd1'], steps: [['d2', 'd3'], 'd4', null, 'k1', 'k2', null, 'd5'] },
+  { arrive: ['tape5', 'p1'], steps: ['p2', 'p3', 'p4', 'l1', 'l2', null, 'p5'] },
+  { arrive: ['tape6', 'r1'], steps: ['r2', ['r3', 'r4'], null, 's1', 's2', null, 'r5'] },
+  { arrive: ['tape7', 'w1'], steps: ['w2', null, 'w3', null, 'w4', null, 'w5'] }
 ]
 export const nights = [
   { name: 'No Grid', rule: 'Twelve watts. The rest comes from people’s feet.' },

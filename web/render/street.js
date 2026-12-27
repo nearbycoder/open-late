@@ -6,13 +6,13 @@ import { TILE } from './engine.js'
 import { layer as L } from './textures.js'
 import { solid, ground, interior } from './materials.js'
 import { constants as K } from '../layout.js'
+import { lookAt, roof, lamp, overhead, landmarks, Beams } from './districts.js'
 
 const W = K.W, T = TILE
 export const MARGIN = 6
 const MARGIN_LIGHT = 16
 const hash = (x, z, k = 0) => { let h = Math.imul(x * 374761393 + z * 668265263 + k * 1274126177 | 0, 1103515245); h ^= h >>> 13; h = Math.imul(h, 1540483477); return ((h ^ h >>> 15) >>> 0) / 4294967296 }
 export const isStreet = t => t === K.STREET || t === K.ARCADE || t === K.STOP || t === K.GATE || t === K.FERRY || t === K.BRIDGE
-const BRICKS = [[1, .82, .82], [.86, .66, .72], [1.05, .78, .62], [.74, .66, .78], [.92, .9, .95]]
 const GASES = [[1, .075, .20], [1, .50, .045], [.09, .42, 1], [1, .16, .62], [1, .26, .04], [.10, .95, .62], [.52, .13, 1]]
 export const gasColor = g => GASES[g]
 
@@ -25,6 +25,7 @@ export class Street {
     this.ground = ground(shared)
     this.inside = interior(shared)
     this.lamps = []
+    this.beams = new Beams(shared)
   }
   tile(x, z) { return x < 0 || z < 0 || x >= this.wide || z >= this.tall ? -1 : this.city.tiles[z * W + x] }
   // Rows with a street running along them are drawn deeper than rows of buildings, so the
@@ -65,6 +66,8 @@ export class Street {
     if (r > .62) { const u = X + 5.3, c = Z + D * .52, go = r > .84 ? [.12, 1, .5] : [1, .12, .08]; b.tube([u, 0, c], [u, 3, c], .06, .05, IRON, 5); b.box(u - .2, 2.5, c - .12, u + .2, 3.3, c + .1, IRON); b.box(u - .1, 2.95, c + .1, u + .1, 3.15, c + .16, { layer: L.plaster, tint: go, glow: 5 }, 'f'); this.lamps.push([u, 2.6, c + .8, 7, ...go.map(v => v * 1.8)]) }
     if (r > .44 && r < .62) { const u = X + 3, c = Z + D * .5; b.tube([u, 0, c], [u, 4.4, c], .08, .05, IRON, 6); b.box(u - .7, 4.3, c - .1, u + .7, 4.4, c + .1, IRON); for (const s of [-.6, .6]) b.box(u + s - .14, 4.08, c - .14, u + s + .14, 4.3, c + .14, { layer: L.plaster, tint: [.8, .9, 1], glow: 3 }, 'fblrd'); this.lamps.push([u, 4, c, 11, 1.5, 1.7, 2.1]) }
   }
+  // Dot's roof is flat in the middle, where the bench stands. The rest of the block is roofed.
+  bare(x) { return Math.abs((x + .5) * T - this.shopX) < 9.1 }
   height(x, z) {
     const t = this.tile(x, z)
     if (isStreet(t) || t === K.WATER || this.yard(x, z)) return 0
@@ -77,12 +80,16 @@ export class Street {
     this.group.clear()
     this.lamps = []
     this.shops = []
+    this.beams.clear(); this.group.add(this.beams.group)
     this.lay()
-    this.plan()
     // Dot's roof: the one low building at the front, in the middle.
+    let last = 1
+    for (let z = 0; z < this.tall; z++) for (let x = 0; x < this.wide; x++) if (isStreet(this.tile(x, z))) last = Math.max(last, z)
+    this.near = this.at(last + 1) + 1.2; this.far = this.at(1) - 5.5
     const own = []
     for (let x = 0; x < this.wide; x++) if (this.tile(x, this.tall - 1) === K.SHOP) own.push(x)
     this.shopX = (own[0] + own.at(-1) + 1) / 2 * T; this.shopZ = this.at(this.tall - 1) + 2.6; this.roofY = 4.2; this.shopHalf = own.length * T / 2
+    this.plan()
     const walls = this.walls = new Batch(), floor = this.floor = new Batch()
     for (let z = 0; z < this.tall; z++) for (let x = 0; x < this.wide; x++) {
       const t = this.tile(x, z)
@@ -91,7 +98,9 @@ export class Street {
       else if (this.yard(x, z)) this.tracks(x, z)
       else this.building(x, z, t)
     }
+    this.roofs()
     this.fronts()
+    this.landmark()
     this.beyond()
     const add = (batch, material, caster) => {
       if (batch.empty) return null
@@ -120,13 +129,14 @@ export class Street {
       const t = this.tile(x, z)
       if (isStreet(t) || t === K.WATER) continue
       const behind = isStreet(this.tile(x, z - 1)), lot = Math.floor(x / 2), r = hash(lot, z, 1)
-      let h = behind ? 2.9 + r * .5 : 5.2 + r * 3.1
-      if (z === 0) h = 6.2 + r * 4.4
-      if (z >= this.tall - 1) h = 2.6 + r * .8
-      if (t === K.SHOP) h = 4.2
+      let h = behind ? 2.7 + r * .5 : 5.0 + r * 2.4
+      if (z === 0) h = 5.6 + r * 2.6
+      if (z >= this.tall - 1) h = 2.4 + r * .5
+      if (t === K.SHOP) h = this.bare(x) ? 4.2 : 2.9
       const hook = shopAt.get(z * W + x)
       if (hook !== undefined && c.hooks[hook].face === 0) h = behind ? 3.9 : 7.6
       if (hook !== undefined && c.hooks[hook].kind === K.THEATRE) h = behind ? 5 : 9.2
+      if (c.district === 6 && c.mode !== 3 && x > 7 && x < 13 && z > 2 && z < 6) h = 7.6
       this.heights.set(x + ',' + z, h)
     }
   }
@@ -176,13 +186,10 @@ export class Street {
       b.tube([X + 2.2 + r * 4, 0, Z + 3 + r], [X + 2.2 + r * 4, .035, Z + 3 + r], .48, .46, { layer: L.tin, tint: [.35, .34, .36], metal: .8, rough: .8 }, 14, true)
     }
     // Street lamps: always lit, always dim. Somebody forgot to turn them off.
-    if (r > .58 && (n || s) && x % 2 === 0) {
-      const lz = n ? Z + P - .1 : Z + D - P + .1, lx = X + .5
-      b.tube([lx, 0, lz], [lx, 3.1, lz], .07, .045, IRON, 6)
-      b.box(lx - .13, 3.05, lz - .13, lx + .13, 3.4, lz + .13, { layer: L.plaster, tint: [1, .55, .2], glow: 2.2 }, 'fblr')
-      b.box(lx - .19, 3.4, lz - .19, lx + .19, 3.5, lz + .19, IRON)
-      this.lamps.push([lx, 3.2, lz, 9, 2.2, 1.05, .34])
-    }
+    if (r > .56 && (n || s) && x % 2 === 0) lamp(b, lookAt(this.city, x, z), X + .5, n ? Z + P - .1 : Z + D - P + .1, !n, this.lamps)
+    // Strings of lanterns from roof to roof, clear of the brackets.
+    const look = lookAt(this.city, x, z), every = look.lamp === 'paper' ? 2 : look.lamp === 'globes' ? 3 : 0
+    if (every && t === K.STREET && x % every === 1 && z > 0 && this.tile(x, z - 1) !== -1 && !isStreet(this.tile(x, z - 1)) && !isStreet(this.tile(x, z + 1))) overhead(b, look, X, Z + .1, X + 1.5, Z + D - .1, 5.6, this.lamps, r)
     if (t === K.STOP) this.stop(X, Z, D)
     if (t === K.FERRY) this.pier(X, Z, x, D)
   }
@@ -224,8 +231,8 @@ export class Street {
   building(x, z, t) {
     const X = x * T, Z = this.at(z), D = this.deep(z), h = this.height(x, z), b = this.walls.frame()
     const lot = Math.floor(x / 2), r = hash(lot, z, 2), r2 = hash(x, z, 3)
-    const plaster = r > .72, tin = !plaster && r < .14
-    const skin = { layer: plaster ? L.plaster : tin ? L.tin : L.brick, tint: BRICKS[Math.floor(hash(lot, z, 7) * BRICKS.length)], scale: plaster ? .2 : tin ? .3 : .36, metal: tin ? .4 : 0, shift: hash(lot, z, 9) * 3 }
+    const look = lookAt(this.city, x, z), skin = this.skin(x, z), flat = t === K.SHOP && this.bare(x)
+    void r
     const sides = [[0, 1, 0, X, Z + D], [0, -1, Math.PI, X + T, Z], [1, 0, Math.PI / 2, X + T, Z + D], [-1, 0, -Math.PI / 2, X, Z]]
     for (const [dx, dz, angle, ox, oz] of sides) {
       const other = this.height(x + dx, z + dz), edge = this.tile(x + dx, z + dz)
@@ -234,21 +241,54 @@ export class Street {
       b.frame(ox, 0, oz, angle, dx ? D / T : 1)
       b.quad([0, base, 0], [T, base, 0], [T, h, 0], [0, h, 0], [0, 0, 1], skin, null, [.5, .5, 1, 1])
       // Parapet, with a stone cap that catches the light.
-      const P = .55
-      b.quad([0, h, 0], [T, h, 0], [T, h + P, 0], [0, h + P, 0], [0, 0, 1], skin)
-      b.quad([T, h, -.32], [0, h, -.32], [0, h + P, -.32], [T, h + P, -.32], [0, 0, -1], skin, null, [.5, .5, .9, .9])
-      b.box(-.05, h + P, -.4, T + .05, h + P + .14, .1, { layer: L.sidewalk, tint: [.5, .46, .52], scale: .3 }, 'fblrtd')
+      if (flat) {
+        const P = .55
+        b.quad([0, h, 0], [T, h, 0], [T, h + P, 0], [0, h + P, 0], [0, 0, 1], skin)
+        b.quad([T, h, -.32], [0, h, -.32], [0, h + P, -.32], [T, h + P, -.32], [0, 0, -1], skin, null, [.5, .5, .9, .9])
+        b.box(-.05, h + P, -.4, T + .05, h + P + .14, .1, { layer: L.sidewalk, tint: [.5, .46, .52], scale: .3 }, 'fblrtd')
+      }
+      this.pane = look.window
       if (isStreet(edge) && t !== K.HOUSE) this.sideWall(b, h, r2, dz === 1)
       else if (isStreet(edge) && dz !== 1) this.sideWall(b, h, r2, false)
       else if (h - base > 2.6 && hash(x, z, dx * 3 + dz + 9) > .5) this.windowAt(b, 1.4, base + 1.1, hash(x, z, 31 + dx) * .98 + .01)
     }
     b.frame()
-    b.quad([X, h, Z + D], [X + T, h, Z + D], [X + T, h, Z], [X, h, Z], [0, 1, 0], { layer: L.tar, scale: .16, tint: [.95, .92, 1.05], shift: r })
-    if (t !== K.SHOP) this.roofClutter(b.frame(0, 0, Z, 0, 1, D / T), X, 0, h, x, z)
+    if (flat) b.quad([X, h, Z + D], [X + T, h, Z + D], [X + T, h, Z], [X, h, Z], [0, 1, 0], { layer: L.tar, scale: .16, tint: [.95, .92, 1.05], shift: r2 })
+  }
+  skin(x, z) { const w = lookAt(this.city, x, z).walls, lot = Math.floor(x / 2); return { ...w[Math.floor(hash(lot, z, 7) * w.length)], shift: hash(lot, z, 9) * 3 } }
+  // One roof for each stretch of a row that stands at the same height.
+  roofs() {
+    const b = this.walls
+    for (let z = 0; z < this.tall; z++) for (let x = 0; x < this.wide;) {
+      const h = this.height(x, z), t = this.tile(x, z), look = lookAt(this.city, x, z)
+      let e = x + 1
+      const flat = e => this.tile(e, z) === K.SHOP && this.bare(e)
+      if (h > 0 && !flat(x)) { while (e < this.wide && e - x < 4 && !flat(e) && Math.abs(this.height(e, z) - h) < .001 && lookAt(this.city, e, z) === look) e++; roof(b, look, x * T, h, this.at(z), (e - x) * T, this.deep(z), hash(x, z, 23), this.skin(x, z)) }
+      x = e
+    }
+  }
+  // The thing you could describe to somebody who was lost.
+  landmark() {
+    const c = this.city, b = this.walls, at = z => this.at(z)
+    if (c.mode === 3) return
+    const put = (name, x, y, z, s, ...more) => { const lamps = []; b.root(x, y, z, s); landmarks[name](b, 0, 0, lamps, ...more); b.unroot(); for (const l of lamps) this.lamps.push([x + l[0] * s, y + l[1] * s, z + l[2] * s, l[3] * Math.max(.8, s), ...l.slice(4).map(v => v * s)]) }
+    const beam = (x, y, z, long, wide, tint, move) => this.beams.add(x, y, z, long, wide, tint, move)
+    const theatre = this.shops.find(s => s.theatre && Math.abs(s.x / T - 9.5) < 1)
+    if (c.district === 0) put('mast', 6.5 * T, 1.0, at(1) + 1, .64)
+    if (c.district === 1) put('hall', 7.5 * T, .3, at(1) - .5, .74)
+    if (c.district === 2 && theatre) {
+      put('palace', theatre.x, 0, theatre.z, 1, theatre.H)
+      for (const s of [-1, 1]) beam(theatre.x + s * 7, theatre.H + 7, theatre.z - 4, 46, 5, [.34, .27, .17], (m, t) => m.rotation.set(-.35 + Math.sin(t * .21 + s) * .22, 0, -s * .28 + Math.sin(t * .16 + s * 2) * .42))
+    }
+    if (c.district === 3) put('station', 7.2 * T, 0, at(1) - .5, .66)
+    if (c.district === 4) { const x = 17.9 * T, z = at(1) - 1; put('harbour', x, 0, z, .74); for (const s of [0, Math.PI]) beam(x, 16.3, z, 74, 6, [.20, .27, .34], (m, t) => { m.rotation.order = 'YXZ'; m.rotation.set(Math.PI / 2 - .02, t * .32 + s, 0) }) }
+    if (c.district === 5) put('tower', 11 * T, 0, at(1) - 2.5, .66)
+    if (c.district === 6) { const z0 = at(3), z1 = at(6); put('power', 10.5 * T, 0, (z0 + z1) / 2, 1, 7.6, 14.6, z1 - z0) }
+    if (c.district === 7) { put('mast', 9.5 * T, 1.0, at(1), .6); put('hall', 17.5 * T, .3, at(1) - .5, .6); put('station', 2 * T, 0, at(1) - 1.5, .5) }
   }
   windowAt(b, u, v, lit, w = 1.15, h = 1.5) {
     const frame = { layer: L.wood, tint: [.36, .33, .36], scale: .8 }
-    const glass = lit ? { layer: L.plaster, tint: lit > .93 ? [.42, .62, 1] : [1, .5 + lit * .14, .2 + lit * .1], glow: -lit, scale: .3 } : { layer: L.tin, tint: [.10, .12, .17], rough: .22, scale: .05 }
+    const glass = lit ? { layer: L.plaster, tint: lit > .95 ? [.42, .62, 1] : (this.pane ?? [1, .56, .24]).map((v, i) => v * (i ? .92 + lit * .16 : 1)), glow: -lit, scale: .3 } : { layer: L.tin, tint: [.10, .12, .17], rough: .22, scale: .05 }
     b.quad([u, v, .015], [u + w, v, .015], [u + w, v + h, .015], [u, v + h, .015], [0, 0, 1], glass)
     b.box(u - .08, v - .08, 0, u, v + h + .08, .09, frame); b.box(u + w, v - .08, 0, u + w + .08, v + h + .08, .09, frame)
     b.box(u, v + h, 0, u + w, v + h + .09, .09, frame); b.box(u + w / 2 - .025, v, 0, u + w / 2 + .025, v + h, .05, frame, 'flr'); b.box(u, v + h * .55, 0, u + w, v + h * .55 + .05, .05, frame, 'ftd')
@@ -269,42 +309,17 @@ export class Street {
     for (const y of [1.4, 3.4]) if (y < h) b.box(5.42, y, 0, 5.68, y + .1, .22, IRON)
     if (south && r > .5) { b.box(.3, h - 1.2, 0, 1.2, h - .5, .5, { layer: L.tin, tint: [.6, .6, .62], metal: .5, scale: .8 }); b.tube([.75, h - .85, .5], [.75, h - .85, .53], .28, .28, { ...IRON, tint: [.1, .1, .1] }, 10, true) }
   }
-  roofClutter(b, X, Z, h, x, z) {
-    const r = k => hash(x, z, 20 + k), metal = { layer: L.tin, tint: [.55, .55, .6], metal: .6, scale: .5 }
-    if (r(0) < .17 && h > 5) {
-      // A water tank on legs.
-      const cx = X + 2 + r(1) * 2, cz = Z + 2 + r(2) * 1.6, y = h + 1.5
-      for (const [u, v] of [[-.8, -.8], [.8, -.8], [.8, .8], [-.8, .8]]) b.tube([cx + u, h, cz + v], [cx + u * .8, y, cz + v * .8], .08, .08, IRON, 5)
-      b.tube([cx - .8, h + .5, cz + .8], [cx + .7, y - .1, cz + .7], .04, .04, IRON, 4)
-      b.box(cx - 1.05, y - .08, cz - 1.05, cx + 1.05, y + .06, cz + 1.05, { layer: L.wood, tint: [.5, .42, .4] }, 'fblrtd')
-      const staves = { layer: L.wood, tint: [.62, .5, .46], scale: .5 }
-      b.tube([cx, y, cz], [cx, y + 1.9, cz], .98, 1.02, staves, 14)
-      for (const k of [.3, .95, 1.6]) b.tube([cx, y + k, cz], [cx, y + k + .07, cz], 1.04, 1.04, IRON, 14)
-      b.tube([cx, y + 1.9, cz], [cx, y + 2.6, cz], 1.14, .06, { ...metal, tint: [.42, .38, .42] }, 14)
-    } else if (r(0) < .55) {
-      const u = X + .9 + r(3) * 2.4, v = Z + 1 + r(4) * 2.4
-      b.box(u, h, v, u + 1.5, h + .95, v + 1.1, metal); b.box(u + .1, h + .95, v + .1, u + 1.4, h + 1.0, v + 1, { ...metal, tint: [.3, .3, .33] }, 't')
-      b.tube([u + .75, h + 1, v + .55], [u + .75, h + 1.1, v + .55], .38, .38, { ...metal, tint: [.2, .2, .22] }, 12, true)
-      if (r(5) > .5) b.tube([u + 1.5, h + .4, v + .5], [u + 2.9, h + .4, v + .5], .2, .2, metal, 8)
-    }
-    if (r(6) > .55) {
-      const u = X + 4.4 + r(7), v = Z + .9 + r(8) * 3.4
-      b.box(u, h, v, u + .7, h + 1.5 + r(9), v + .7, { layer: L.brick, tint: [.8, .7, .75], scale: .4 }); b.box(u - .07, h + 1.45 + r(9), v - .07, u + .77, h + 1.6 + r(9), v + .77, { layer: L.sidewalk, tint: [.5, .47, .5] }, 'fblrtd')
-      b.tube([u + .35, h + 1.6 + r(9), v + .35], [u + .35, h + 2.0 + r(9), v + .35], .17, .14, { layer: L.tin, tint: [.6, .36, .3] }, 8)
-    }
-    if (r(10) > .8) { const u = X + 3, v = Z + 3.4; b.box(u - .9, h, v - .6, u + .9, h + .3, v + .6, metal, 'fblr'); b.quad([u - .9, h + .3, v + .6], [u + .9, h + .3, v + .6], [u + .9, h + .75, v - .6], [u - .9, h + .75, v - .6], [0, .93, .36], { layer: L.tin, tint: [.12, .14, .2], rough: .25, glow: r(11) > .6 ? .25 : 0 }) }
-    if (r(12) > .6) { const u = X + .8, v = Z + 4.6; b.tube([u, h, v], [u, h + 2.6, v], .03, .02, IRON, 4); for (const k of [1.8, 2.1, 2.4]) b.tube([u - .5 + (k - 1.8) * .3, h + k, v], [u + .5 - (k - 1.8) * .3, h + k, v], .015, .015, IRON, 3) }
-  }
   // Shop fronts. Parts that move or change colour are instanced; see `update`.
   fronts() {
     const c = this.city, b = this.walls
-    for (let h = 0; h < c.hook_count; h++) {
+    const order = [...Array(c.hook_count).keys()].sort((p, q) => (c.hooks[p].kind === K.POST) - (c.hooks[q].kind === K.POST))
+    for (const h of order) {
       const hook = c.hooks[h], x = hook.house % W, z = Math.floor(hook.house / W)
       if (hook.kind === K.POST) { this.post(h, x, z); continue }
       const angle = [0, Math.PI / 2, -Math.PI / 2][hook.face]
       const cx = (x + .5) * T + (hook.face === 1 ? T / 2 : hook.face === 2 ? -T / 2 : 0), cz = hook.face === 0 ? this.at(z + 1) : this.at(z + .5)
       const H = this.height(x, z), wide = hook.kind === K.THEATRE ? 4.9 : 4.2, theatre = hook.kind === K.THEATRE
-      const shop = { h, x: cx, z: cz, angle, H, wide, tall: theatre ? 3.5 : 3.05, theatre, board: hook.kind === K.BOARD, y: 0 }
+      const shop = { h, x: cx, z: cz, angle, H, wide, tall: theatre ? 3.5 : 3.05, theatre, board: false, face: hook.face, house: [(x + .5) * T, this.at(z + (hook.face ? .5 : 1))], y: 0 }
       b.frame(cx, 0, cz, angle)
       const w = wide / 2, wood = { layer: L.wood, tint: [.42, .3, .32], scale: .6 }, stone = { layer: L.sidewalk, tint: [.52, .47, .53], scale: .3 }
       // The opening: jambs, a sill and a lintel thick enough to cast a shadow.
@@ -315,29 +330,37 @@ export class Street {
       for (const s of [-1, 1]) { b.box(s * (w + .15) - .05, 2.05, .3, s * (w + .15) + .05, 2.12, .62, IRON); b.box(s * (w + .15) - .02, 1.95, .54, s * (w + .15) + .02, 2.1, .58, IRON) }
       // Where the sign hangs.
       const signY = theatre ? 7 : hook.face === 0 ? H > 6 ? 5.75 : H + 1.75 : 4.6
-      shop.sign = hook.face === 0 ? [cx, signY, cz + .5] : [cx + (hook.face === 1 ? 1.85 : -1.85), signY, cz + .2]
-      if (hook.face === 0 && H <= 6 && !shop.board) {
+      // Two brackets facing each other over a lane: smaller, and one hung higher than the other.
+      const facing = hook.face > 0 && [...Array(c.hook_count).keys()].some(k => c.hooks[k].face && c.hooks[k].face !== hook.face && c.hooks[k].kind !== K.POST && c.hooks[k].house === hook.house + (hook.face === 1 ? 2 : -2))
+      shop.size = facing ? 2.15 : undefined
+      shop.sign = hook.face === 0 ? [cx, signY, cz + .5] : [cx + (hook.face === 1 ? 1 : -1) * (facing ? 1.35 : 1.85), signY + (facing && hook.face === 2 ? .9 : 0), cz + .2]
+      if (hook.face === 0 && H <= 6) {
         // A steel frame on the roof edge.
         for (const s of [-1.5, 1.5]) { b.box(s - .06, H, .14, s + .06, H + 3.5, .26, IRON); b.tube([s, H + 2.6, .2], [s, H + .5, -1.6], .045, .045, IRON, 5) }
         for (const y of [.35, 3.4]) b.box(-1.56, H + y, .15, 1.56, H + y + .1, .25, IRON)
-      } else if (hook.face === 0 && !shop.board) {
+      } else if (hook.face === 0) {
         for (const s of [-1, 1]) for (const y of [-.7, .7]) b.tube([s * 1.2, signY + y, 0], [s * 1.2, signY + y, .42], .035, .035, IRON, 5)
         b.box(-w - .3, H - .75, 0, w + .3, H - .55, .16, stone, 'fblrtd')
-      } else if (!shop.board) {
+      } else {
         const s = hook.face === 1 ? 1 : -1
         b.frame()
-        b.box(Math.min(cx, cx + s * 3.6), signY + 1.62, cz + .05, Math.max(cx, cx + s * 3.6), signY + 1.74, cz + .17, IRON, 'fblrtd')
+        b.box(Math.min(cx, cx + s * (facing ? 2.6 : 3.6)), signY + 1.62, cz + .05, Math.max(cx, cx + s * (facing ? 2.6 : 3.6)), signY + 1.74, cz + .17, IRON, 'fblrtd')
         b.tube([cx, signY + 2.5, cz + .11], [cx + s * 2.8, signY + 1.7, cz + .11], .03, .03, IRON, 4)
         for (const u of [.8, 2.9]) b.tube([cx + s * u, signY + 1.62, cz + .11], [cx + s * u, signY + 1.2, cz + .13], .02, .02, IRON, 4)
       }
       if (theatre) this.marquee(b.frame(cx, 0, cz, angle), shop)
-      if (shop.board) this.billboard(b.frame(cx, 0, cz, angle), shop)
+      shop.hung = shop.sign
       this.shops.push(shop)
+      if (hook.kind === K.BOARD) this.lease(h, true)
     }
     this.instances()
   }
   post(h, x, z) {
-    const b = this.walls.frame(), hook = this.city.hooks[h], px = hook.x * T, pz = this.at(z) + .95
+    const b = this.walls.frame(), hook = this.city.hooks[h], pz = this.at(z) + .95
+    // Stand the post wherever its sign covers nobody else's, as the camera sees it.
+    const seen = (X, Y, Z) => [X, Y * .74 - Z * .67], room = X => { const [u, v] = seen(X + .15, 3.35, pz); return Math.min(...this.shops.map(s => { const [p, q] = seen(...s.sign); return Math.hypot(u - p, (v - q) * 1.1) }), 9) }
+    const free = X => { const t = Math.floor(X / T); return isStreet(this.tile(t, z)) && t === Math.floor(hook.x) || X % T < .01 && isStreet(this.tile(t, z)) && isStreet(this.tile(t - 1, z)) }
+    const px = [0, 2.2, -1.6, 3, -3].map(d => hook.x * T + d).filter(free).reduce((a, e) => room(e) > room(a) + .3 && room(a) < 3.1 ? e : a, hook.x * T)
     b.tube([px - 1.2, 0, pz], [px - 1.2, 4.9, pz], .11, .08, IRON, 8); b.tube([px - 1.2, 0, pz], [px - 1.2, .5, pz], .2, .15, IRON, 8)
     b.box(px - 1.25, 4.75, pz - .05, px + 1.35, 4.85, pz + .05, IRON, 'fblrtd'); b.tube([px - 1.2, 3.9, pz], [px - .2, 4.75, pz], .035, .035, IRON, 4)
     for (const u of [-.6, 1]) b.tube([px + u, 4.75, pz], [px + u, 4.4, pz + .02], .018, .018, IRON, 4)
@@ -352,12 +375,19 @@ export class Street {
     for (let k = 0; k < 4; k++) b.box(-1.9 + k * .45, s.H + k * .42, -.5, 1.9 - k * .45, s.H + .42 + k * .42, .25, k % 2 ? gold : { layer: L.plaster, tint: [.46, .3, .36] })
     this.lamps.push([s.x + Math.sin(s.angle) * 2.4, y + .2, s.z + Math.cos(s.angle) * 2.4, 11, 5, 2.6, .9])
   }
-  billboard(b, s) {
-    const y = s.H + 1.4, steel = { layer: L.tin, tint: [.7, .72, .78], metal: .7, scale: .4 }
-    for (const u of [-2.6, -.9, .9, 2.6]) { b.box(u - .07, s.H, -.6, u + .07, y + 4.1, -.46, steel); b.tube([u, y + 2.4, -.5], [u, s.H, -2.2], .05, .05, steel, 4) }
+  // Halcyon's scaffold, which can go up on any roof, and come down again.
+  scaffold() {
+    const b = new Batch(), y = 1.4, steel = { layer: L.tin, tint: [.7, .72, .78], metal: .7, scale: .4 }
+    for (const u of [-2.6, -.9, .9, 2.6]) { b.box(u - .07, 0, -.6, u + .07, y + 4.1, -.46, steel); b.tube([u, y + 2.4, -.5], [u, 0, -2.2], .05, .05, steel, 4) }
     b.box(-3.0, y - .16, -.45, 3.0, y, .12, steel, 'fblrtd'); b.box(-3.0, y + 3.9, -.45, 3.0, y + 4.06, .12, steel, 'fblrtd')
     for (const u of [-2, 0, 2]) b.box(u - .25, y + 4.1, .5, u + .25, y + 4.25, .9, steel, 'fblrtd')
-    s.sign = [s.x, y + 1.95, s.z + .05]
+    return b.geometry()
+  }
+  lease(h, on) {
+    const s = this.shops.find(q => q.h === h); if (!s) return
+    s.board = on
+    s.sign = on ? [s.house[0], s.H + 3.35, s.house[1] + .05] : s.hung
+    this.boarded = true
   }
   instances() {
     const shops = this.shops.filter(s => !s.post), n = shops.length
@@ -409,13 +439,26 @@ export class Street {
     for (let k = 0; k < 9; k++) { const u = -2.6 + k * .65; garden.box(u - .07, 2.35 - Math.sin(k / 8 * 3.14) * .35, -.55, u + .07, 2.5 - Math.sin(k / 8 * 3.14) * .35, -.42, { layer: L.plaster, tint: [1, .7, .35], glow: 2.6 }, 'fblrt') }
     garden.box(-2.7, 0, -.55, -2.62, 2.6, -.47, IRON); garden.box(2.62, 0, -.55, 2.7, 2.6, -.47, IRON)
     this.gardens = new THREE.InstancedMesh(garden.geometry(), this.solid, n)
+    this.scaffolds = new THREE.InstancedMesh(this.scaffold(), this.solid, 8); this.boarded = true
+    // A counter: a shelf across the front, a bell on it, and somewhere to queue.
+    const bar = new Batch(), brass = { layer: L.tin, tint: [1, .72, .3], metal: .8, rough: .4 }
+    bar.box(-1.75, .1, 1.0, 1.75, 1.02, 1.3, { layer: L.wood, tint: [.75, .32, .26], scale: .5 }); bar.box(-1.9, 1.02, .9, 1.9, 1.12, 1.5, { layer: L.wood, tint: [.95, .7, .5], scale: .6 }, 'fblrtd'); bar.tube([-1.2, 1.12, 1.2], [-1.2, 1.26, 1.2], .13, .03, brass, 10, true)
+    for (const u of [-.5, .2, .9]) { bar.tube([u, 1.12, 1.2], [u, 1.24, 1.2], .13, .18, { layer: L.plaster, tint: [.9, .9, .85] }, 10); bar.tube([u, 1.22, 1.2], [u, 1.25, 1.2], .15, .15, { layer: L.plaster, tint: [1, .6, .25], glow: 1.2 }, 10, true) }
+    for (const u of [-1.6, 1.6]) { bar.tube([u, 1.1, 1.0], [u, 2.2, 1.0], .035, .035, brass, 6); bar.tube([u, 2.0, 1.0], [u, 2.2, 1.0], .2, .06, { layer: L.plaster, tint: [1, .7, .34], glow: 3.4 }, 10) }
+    this.counters = new THREE.InstancedMesh(bar.geometry(), this.solid, n)
+    // A lounge: a rug, two deep chairs and a standard lamp.
+    const den = new Batch(), plush = { layer: L.leather, tint: [.35, .5, .95], rough: .9, scale: .6 }
+    den.box(-1.9, .1, .75, 1.9, .15, 2.15, { layer: L.leather, tint: [.75, .2, .28], scale: .5 }, 'fblrt'); den.box(-1.75, .15, .9, 1.75, .165, 2.0, { layer: L.leather, tint: [.95, .7, .4], scale: .5 }, 't')
+    for (const u of [-1.15, 1.15]) { den.box(u - .5, .2, 1.05, u + .5, .58, 1.85, plush, 'fblrt'); den.box(u - .5, .58, 1.0, u + .5, 1.2, 1.22, plush, 'fblrt'); for (const e of [-.5, .38]) den.box(u + e, .55, 1.05, u + e + .12, .8, 1.8, { ...plush, tint: [.28, .4, .8] }, 'fblrt') }
+    den.tube([0, .15, 1.15], [0, 1.9, 1.15], .035, .03, brass, 6); den.tube([0, .15, 1.15], [0, .2, 1.15], .2, .18, brass, 10, true); den.tube([0, 1.75, 1.15], [0, 2.15, 1.15], .36, .2, { layer: L.plaster, tint: [1, .62, .34], glow: 2.8 }, 12)
+    this.lounges = new THREE.InstancedMesh(den.geometry(), this.solid, n)
     shops.forEach((s, i) => {
       this.rooms.setMatrixAt(i, matrix(s, 0, .42, .06))
       this.awnings.setMatrixAt(i, matrix(s, 0, s.tall + (s.theatre ? -9 : .02), .42).scale(new THREE.Vector3(s.wide + .5, 1, 1)))
       for (const [k, e] of [-1, 1].entries()) this.lanterns.setMatrixAt(i * 2 + k, matrix(s, e * (s.wide / 2 + .15), 1.72, .58))
       s.matrix = matrix
     })
-    for (const m of [this.rooms, this.shutters, this.awnings, this.lanterns, this.tables, this.upstairs, this.gardens]) {
+    for (const m of [this.rooms, this.shutters, this.awnings, this.lanterns, this.tables, this.upstairs, this.gardens, this.counters, this.lounges, this.scaffolds]) {
       m.frustumCulled = false
       m.userData.caster = m === this.awnings || m === this.shutters
       this.group.add(m)
@@ -432,7 +475,7 @@ export class Street {
       const room = Math.max(1, city.call('seats', s.h))
       const people = Math.min(1, hook.inside / Math.min(room, 14))
       d[i * 4] = open; d[i * 4 + 1] = trade; d[i * 4 + 2] += (people - d[i * 4 + 2]) * Math.min(1, dt * 2); d[i * 4 + 3] = (s.h * .618) % 1
-      const key = `${open.toFixed(2)} ${trade} ${hook.level} ${tables}`
+      const key = `${open.toFixed(2)} ${trade} ${hook.level} ${tables} ${hook.fit}`
       const want = trade > 0 && open > 0 ? GASES[trade - 1].map(v => .16 + v * .75) : [.12, .11, .14], at = this.colors[i]
       for (let k = 0; k < 3; k++) at[k] += (want[k] - at[k]) * Math.min(1, dt * 2)
       this.awnings.instanceColor.setXYZ(i, ...at)
@@ -444,7 +487,8 @@ export class Street {
         // The shutter rolls up into its box: shorter, and higher.
         const down = 1 - open * .93
         this.shutters.setMatrixAt(i, s.matrix(s, 0, .42 + s.tall * (1 - down), .12).scale(new THREE.Vector3(s.wide, s.tall * down, 1)))
-        for (const k of [0, 1]) this.tables.setMatrixAt(i * 2 + k, open >= 1 && !s.theatre && (hook.level >= 2 || (tables && k === 0)) ? s.matrix(s, k ? 1.35 : -1.35, .04, 1.65) : gone)
+        for (const k of [0, 1]) this.tables.setMatrixAt(i * 2 + k, open >= 1 && !s.theatre && !hook.fit && (hook.level >= 2 || (tables && k === 0)) ? s.matrix(s, k ? 1.35 : -1.35, .04, 1.65) : gone)
+        this.counters.setMatrixAt(i, hook.fit === 1 && open > .5 ? s.matrix(s, 0, 0, 0) : gone); this.lounges.setMatrixAt(i, hook.fit === 2 && open > .5 ? s.matrix(s, 0, 0, .5) : gone)
         const upper = s.H > 6 ? null : s.H + .2
         this.upstairs.setMatrixAt(i, hook.level >= 3 ? (upper === null ? s.matrix(s, 0, 5.9 > s.H - 1.4 ? s.H - 1.75 : 5.9, .02).scale(new THREE.Vector3(1, .8, 1)) : s.matrix(s, 0, 3.0, .02).scale(new THREE.Vector3(1, .45, 1))) : gone)
         this.gardens.setMatrixAt(i, hook.level >= 4 ? s.matrix(s, 0, s.H, 0) : gone)
@@ -456,9 +500,15 @@ export class Street {
       }
       void sign
     })
+    if (this.boarded) {
+      this.boarded = false
+      const up = this.shops.filter(s => s.board).slice(0, 8)
+      up.forEach((s, i) => this.scaffolds.setMatrixAt(i, new THREE.Matrix4().setPosition(s.house[0], s.H, s.house[1])))
+      this.scaffolds.count = up.length; this.scaffolds.instanceMatrix.needsUpdate = true
+    }
     this.shopData.needsUpdate = true
     this.awnings.instanceColor.needsUpdate = this.lanterns.instanceColor.needsUpdate = true
-    if (moved) for (const m of [this.shutters, this.tables, this.upstairs, this.gardens]) m.instanceMatrix.needsUpdate = true
+    if (moved) for (const m of [this.shutters, this.tables, this.upstairs, this.gardens, this.counters, this.lounges]) m.instanceMatrix.needsUpdate = true
     for (const l of this.lamps) lights.add(...l, 2)
   }
   // Open water south of the last district, all the way to the far shore.
@@ -482,17 +532,15 @@ export class Street {
       const far = z < 0 ? -z : 0, r = hash(x >> 1, z, 41), r2 = hash(x, z, 42)
       if (r2 < .12 && far > 1) continue
       let h = far ? 5 + r * 5 + Math.min(far, 7) * r * 2.4 : z >= this.tall ? 1.6 + r * 1.4 : 4 + r * 4
-      if (far > 4 && r > .82) h += 10
-      const skin = { layer: r > .7 ? L.plaster : L.brick, tint: BRICKS[Math.floor(r * 4.9)].map(v => v * .72), scale: .3, shift: r * 5 }
+      if (far > 3 && r > .8) h += 9
+      const bx = Math.max(0, Math.min(this.wide - 1, x)), bz = Math.max(0, Math.min(this.tall - 1, z)), look = lookAt(this.city, bx, bz), base = look.walls[Math.floor(r * 2.99)], skin = { ...base, tint: base.tint.map(v => v * .72), shift: r * 5 }
       b.quad([X, 0, Z + D], [X + T, 0, Z + D], [X + T, h, Z + D], [X, h, Z + D], [0, 0, 1], skin, null, [.35, .35, 1, 1])
       b.quad([X, 0, Z], [X, 0, Z + D], [X, h, Z + D], [X, h, Z], [-1, 0, 0], skin, null, [.35, .35, 1, 1]); b.quad([X + T, 0, Z + D], [X + T, 0, Z], [X + T, h, Z], [X + T, h, Z + D], [1, 0, 0], skin, null, [.35, .35, 1, 1])
-      b.quad([X, h, Z + D], [X + T, h, Z + D], [X + T, h, Z], [X, h, Z], [0, 1, 0], { layer: L.tar, scale: .16 })
-      b.box(X - .04, h, Z + D - .3, X + T + .04, h + .5, Z + D + .05, { layer: L.sidewalk, tint: [.42, .38, .45], scale: .3 }, 'fbt')
+      roof(b, look, X, h, Z, T, D, r2, skin)
       if (far) for (let v = 1.6; v < h - 1.4; v += 2.5) for (const u of [.9, 3.6]) {
         const lit = hash(x * 7 + u, z, Math.round(v * 3)) > .93
-        b.quad([X + u, v, Z + D + .03], [X + u + 1.3, v, Z + D + .03], [X + u + 1.3, v + 1.4, Z + D + .03], [X + u, v + 1.4, Z + D + .03], [0, 0, 1], lit ? { layer: L.plaster, tint: [1, .55, .22], glow: .8 } : { layer: L.tin, tint: [.09, .10, .15], rough: .3, scale: .05 })
+        b.quad([X + u, v, Z + D + .03], [X + u + 1.3, v, Z + D + .03], [X + u + 1.3, v + 1.4, Z + D + .03], [X + u, v + 1.4, Z + D + .03], [0, 0, 1], lit ? { layer: L.plaster, tint: look.window, glow: .8 } : { layer: L.tin, tint: [.09, .10, .15], rough: .3, scale: .05 })
       }
-      if (h > 6 || r2 > .6) { this.roofClutter(b, X, Z, h, x + 50, z + 50); b.frame() }
     }
   }
 }

@@ -90,10 +90,12 @@ export class Wires {
       fragmentShader: 'in vec2 vU; in vec4 vC; out vec4 o; uniform float uTime, uShow; void main() { float d = abs(vU.y), p = fract(vU.x * 1. - vC.a); float swell = smoothstep(.30, .0, min(p, 1. - p)); float arrow = smoothstep(.2, .0, abs(fract(vU.x * 5. - uTime * .5) - .5 + d * .25)) * uShow; o = vec4(vC.rgb * (.35 + swell * 1.8 + arrow * 1.2), (1. - d * d) * mix(.45, .95, max(uShow, swell))); }' }))
     this.mesh.frustumCulled = false
   }
-  update(city, street, show, extra) {
+  // `chain`: the chase being looked at, nothing in particular ([]), or all of them (null).
+  update(city, street, chain, extra) {
     let n = 0
+    const show = !chain || chain.length > 1
     const spot = h => street.shops.find(s => s.h === h)?.sign, add = (a, b, gas, phase) => { this.from.setXYZW(n, ...a, 0); this.to.setXYZW(n, ...b, 0); const c = gasColor(gas); this.tint.setXYZW(n, ...c.map(v => .15 + v), phase); n++ }
-    for (let h = 0; h < city.hook_count; h++) { const l = city.signs[h].link; if (city.signs[h].on && l) add(spot(h), spot(l - 1), city.signs[l - 1].gas, city.pulse % 1) }
+    for (let h = 0; h < city.hook_count; h++) { const l = city.signs[h].link; if (city.signs[h].on && l && (!chain || chain.length < 2 || chain.includes(h))) add(spot(h), spot(l - 1), city.signs[l - 1].gas, city.pulse % 1) }
     if (extra) add(spot(extra[0]), spot(extra[1]), city.signs[extra[1]].gas, city.pulse % 1)
     this.g.instanceCount = n
     this.mesh.material.uniforms.uShow.value += ((show ? 1 : 0) - this.mesh.material.uniforms.uShow.value) * .12

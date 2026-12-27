@@ -99,13 +99,13 @@ export class Signs {
         lights.add(x, y - .5, z + 2, 19, 22 * g, 26 * g, 32 * g, 6)
         continue
       }
-      const scale = (s.post ? 2.25 : s.theatre ? 3.4 : 2.9) * big
+      const scale = (s.size ?? (s.post ? 2.1 : s.theatre ? 3.4 : 2.9)) * big
       let lit = sign.lit * look.wake(s.h, sign)
       // Chasing signs swell in turn: a slow swell, never a strobe.
       if (look.chase) lit *= look.chase(s.h, city)
       const lift = big > 1 ? (big - 1) * scale * .28 : 0
       this.put(s.h, x, y + lift, z, scale, sign.gas, lit, s.post ? Math.min(layers, 2) : layers)
-      const c = gasColor(sign.gas), k = lit * (s.post ? 15 : 21) * (big > 1 ? 1.9 : 1)
+      const c = gasColor(sign.gas), gold = sign.gas === K.GOLD || sign.gas === K.EMBER || sign.gas === K.TIDE || sign.gas === K.VIOLET, k = (gold ? 1 : 1 - city.fog * .45) * lit * (s.post ? 15 : 21) * (big > 1 ? 1.9 : 1)
       lights.add(x, y + lift, z + .9, (s.post ? 13 : 16) * (big > 1 ? 1.35 : 1), c[0] * k, c[1] * k, c[2] * k, 3)
     }
     this.finish()

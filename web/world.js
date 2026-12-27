@@ -10,6 +10,8 @@ import { Folk } from './render/folk.js'
 import { Bench } from './render/bench.js'
 import { Camera } from './render/camera.js'
 import { Traffic } from './render/traffic.js'
+import { air } from './render/districts.js'
+import { Busker } from './render/busker.js'
 import { Rain, Sparks, Markers, Wires, Reach, Wishes } from './render/fx.js'
 
 export class World {
@@ -27,12 +29,12 @@ export class World {
     this.engine = engine; this.bench = bench
     this.street = new Street(s); this.signs = new Signs(s); this.folk = new Folk(s, engine.tier.folkDetail)
     this.rain = new Rain(s, engine.tier.rain); this.sparks = new Sparks(s); this.markers = new Markers(s); this.wires = new Wires(s); this.reach = new Reach(this.street.ground); this.wishes = new Wishes(s, this.folk)
-    this.camera = new Camera(engine.camera); this.traffic = new Traffic(s)
+    this.camera = new Camera(engine.camera); this.traffic = new Traffic(s); this.busker = new Busker(s)
     this.time = 0
     this.kick = new Float32Array(K.HOOKS)      // seconds since each sign was switched on
     this.look = { layers: 1, big: 1, hide: -1, wake: (h, sign) => this.wake(h, sign), chase: null }
     this.steady = false
-    engine.scene.add(this.traffic.group, this.street.group, this.signs.group, this.folk.group, bench.group, this.rain.mesh, this.sparks.mesh, this.wires.mesh, this.markers.mesh, this.wishes.mesh)
+    engine.scene.add(this.traffic.group, this.street.group, this.signs.group, this.folk.group, this.busker.group, bench.group, this.rain.mesh, this.sparks.mesh, this.wires.mesh, this.markers.mesh, this.wishes.mesh)
     engine.mirrorHidden.push(this.folk.shade, this.rain.mesh, this.markers.mesh, this.wires.mesh, this.sparks.mesh, this.wishes.mesh, bench.group)
     this.view = { near: 1, ghost: true, done: 0, aim: null, look: null, pose: '' }
     this.fly = null
@@ -44,6 +46,7 @@ export class World {
     this.engine.mirrorHidden = this.engine.mirrorHidden.filter(o => o !== this.floor); this.floor = this.street.floorMesh; this.engine.mirrorHidden.push(this.floor)
     this.bench.place(this.street.shopX, this.street.roofY, this.street.shopZ)
     this.camera.fit(this.street, this.bench)
+    this.engine.final.uniforms.uLean.value.set(...air(this.engine.shared, city))
     this.engine.castShadow(new THREE.Vector3(city.wide * TILE / 2, 0, this.street.length / 2), Math.hypot(city.wide * TILE, this.street.length) * .55)
     this.signs.syncStrokes(city)
     this.kick.fill(9)
@@ -63,9 +66,10 @@ export class World {
   star(x, y, z) { this.sparks.burst(x, y, z, 9, [2, 1.6, .7], 2.6, { size: .05, streak: .02, g: -2, life: .7 }) }
   burst(h, gas) { const s = this.spot(h); if (s) this.glitter(...s.sign, gasColor(gas), 40) }
   puff(h, rgb) { const s = this.spot(h); if (s) this.sparks.burst(...s.sign, 24, rgb, 2.6, { size: .04, streak: .03 }) }
+  lease(city, h) { this.street.lease(h, city.hooks[h].kind === K.BOARD) }
   spot(h) { return this.street.shops.find(s => s.h === h) }
-  // Sends the finished tube from the slate to its hook.
-  carry(slot, hook, gas, done) { const s = this.spot(hook), a = this.bench.world(0, 0), b = new THREE.Vector3(...s.sign); this.fly = { slot, hook, gas, t: 0, a, b, scale: s.post ? 2.25 : s.theatre ? 3.4 : 2.9, done }; this.look.hide = hook }
+  // Sends the finished tube from the slate to its hook, round whichever side of Dot is nearer.
+  carry(slot, hook, gas, done) { const s = this.spot(hook), a = this.bench.world(0, 0), b = new THREE.Vector3(...s.sign); this.fly = { slot, hook, gas, t: 0, a, b, scale: s.size ?? (s.post ? 2.1 : s.theatre ? 3.4 : 2.9), done }; this.look.hide = hook }
   screen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(this.engine.camera); return [(v.x + 1) / 2 * this.width, (1 - v.y) / 2 * this.height, v.z] }
   ray(px, py) { const r = new THREE.Raycaster(); this.engine.camera.updateMatrixWorld(); r.setFromCamera(new THREE.Vector2(px / this.width * 2 - 1, 1 - py / this.height * 2), this.engine.camera); return r.ray }
   // The nearest hook to a point on the screen, within reach of a fingertip.
@@ -101,7 +105,11 @@ export class World {
     if (this.extra) L.add(...this.extra)
     this.street.update(city, dt, L, city.has(tool.TABLES))
     this.traffic.update(city, dt, L, this.time)
-    this.folk.update(city, this.street, dt)
+    this.street.beams.update(this.time)
+    this.folk.update(city, this.street, dt, L)
+    this.busker.update(city, this, dt)
+    // Fog comes in off the water.
+    e.haze(city.mode === 1 ? 0 : city.fog)
     this.wishes.update()
     if (city.bending || city.dots !== this.dots || v.tube) this.bench.readTube(city)
     this.dots = city.dots
@@ -123,7 +131,7 @@ export class World {
     const f = this.fly
     if (f) {
       f.t += this.dt / 1.25
-      const t = Math.min(1, f.t), k = t * t * (3 - 2 * t), y = Math.sin(t * Math.PI) * 3.2, c = gasColor(f.gas), x = f.a.x + (f.b.x - f.a.x) * k, wy = f.a.y + (f.b.y - f.a.y) * k + y, z = f.a.z + (f.b.z - f.a.z) * k
+      const t = Math.min(1, f.t), k = t * t * (3 - 2 * t), y = Math.sin(t * Math.PI) * 3.2, c = gasColor(f.gas), side = (f.b.x - f.a.x < -1 ? -1 : 1) * 40 * t * (1 - t) ** 3, x = f.a.x + (f.b.x - f.a.x) * k + side, wy = f.a.y + (f.b.y - f.a.y) * k + y, z = f.a.z + (f.b.z - f.a.z) * k
       this.signs.put(f.row ?? K.HOOKS + f.slot, x, wy, z, .85 + (f.scale * this.look.big - .85) * k, f.gas, .35 * (1 - k), 1, Math.sin(t * Math.PI) * -.5, .3 + .7 * k)
       L.add(x, wy, z, 10, c[0] * 5, c[1] * 5, c[2] * 5, 2)
       if (t >= 1) { this.fly = null; this.look.hide = -1; f.done?.() }
@@ -131,7 +139,22 @@ export class World {
     this.signs.finish()
   }
   // Position of a sign along its chase, for the timing of the swell.
-  order(city, h) { let n = 0, at = h; for (let i = 0; i < 12; i++) { let from = -1; for (let k = 0; k < city.hook_count; k++) if (city.signs[k].on && city.signs[k].link === at + 1) { from = k; break } if (from < 0 || from === h) break; at = from; n++ } return n }
+  order(city, h) { return this.chain(city, h).indexOf(h) }
+  // Every sign in the same chase, first to last. One that runs in a ring starts where you ask.
+  chain(city, h) {
+    const before = at => { for (let k = 0; k < city.hook_count; k++) if (city.signs[k].on && city.signs[k].link === at + 1) return k; return -1 }
+    let head = h
+    for (let i = 0; i < K.HOOKS; i++) { const k = before(head); if (k < 0 || k === h) break; head = k }
+    const out = [head]
+    for (let at = city.signs[head].link - 1; at >= 0 && !out.includes(at) && city.signs[at].on; at = city.signs[at].link - 1) out.push(at)
+    return out
+  }
+  heads(city) {
+    const out = [], seen = new Set()
+    for (let h = 0; h < city.hook_count; h++) if (city.signs[h].on && city.signs[h].link && !seen.has(h)) { const all = this.chain(city, h); all.forEach(k => seen.add(k)); if (!out.some(o => o.h === all[0])) out.push({ h: all[0], n: all.length }) }
+    return out
+  }
+  glitterAt(h) { const s = this.spot(h); if (s) this.glitter(s.x, 2.6, s.z + 1, [1, .75, .4], 40) }
 }
 const linked = (c, h) => { for (let k = 0; k < c.hook_count; k++) if (c.signs[k].on && c.signs[k].link === h + 1) return true; return false }
 import { tools } from './layout.js'

@@ -147,10 +147,11 @@ export class Folk {
     this.dancing = new Float32Array(K.FOLK)
     this.count = 0
   }
-  update(city, street, dt) {
+  update(city, street, dt, lights) {
     const { px, pz, vx, vz, stride, state, want, look, goal } = city, S = this.spot.array, D = this.kind.array, M = this.mood.array
     const ease = 1 - Math.exp(-dt * 9)
-    let n = 0
+    let n = 0, lamps = 0
+    const play = city.busker ? [(city.busker - 1) % 26 + .5, Math.floor((city.busker - 1) / 26) + .4] : null
     const put = (x, z, y, a, phase, coat, need, seed, pace, umbrella, dance) => {
       const i = n++ * 4
       S[i] = x; S[i + 1] = z; S[i + 2] = a; S[i + 3] = phase
@@ -164,13 +165,17 @@ export class Folk {
       let to = this.angle[i]
       if (speed > .08) to = Math.atan2(vx[i], vz[i])
       else if (goal[i] < city.hook_count && (st === 2 || st === 6)) { const h = city.hooks[goal[i]]; to = Math.atan2((h.house % 26) + .5 - px[i], Math.floor(h.house / 26) + .5 - pz[i]) }
+      if (st === 8 && play) to = Math.atan2(play[0] - px[i], play[1] - pz[i])
+      const march = (look[i] & 4096) !== 0
       let d = to - this.angle[i]; d -= Math.round(d / 6.2832) * 6.2832
       this.angle[i] += d * ease
       this.pace[i] += (Math.min(1, speed * 1.4) - this.pace[i]) * ease
       const sign = st === 2 && goal[i] < city.hook_count ? city.signs[goal[i]] : null
-      this.dancing[i] += ((sign && (sign.gas === K.GOLD || sign.gas === K.VIOLET) && speed < .3 ? 1 : 0) - this.dancing[i]) * ease
+      this.dancing[i] += ((sign && (sign.gas === K.GOLD || sign.gas === K.VIOLET) && speed < .3 ? 1 : march ? .55 : st === 8 ? .3 : 0) - this.dancing[i]) * ease
       const x = px[i] * TILE, z = street.at(pz[i]), l = look[i], seed = (l & 255) / 256, coat = (l & 255) % 10
-      const umbrella = (l >> 3) % 10 < 7 ? 1 - this.dancing[i] * .96 : 0
+      const umbrella = (l >> 3) % 10 < 7 && st !== 8 ? 1 - this.dancing[i] * .96 : 0
+      // Every ninth marcher carries a lantern.
+      if (march && i % 9 === 0 && lamps++ < 10) lights.add(x, 2.4, z, 7, 4.2, 2.5, .9, 1.5)
       const y = street.lift ? street.lift(px[i], pz[i]) : .02
       put(x, z, y, this.angle[i], stride[i], coat, want[i], seed, this.pace[i], umbrella, this.dancing[i])
       if (l & 256) { const a = this.angle[i]; put(x + Math.cos(a) * .55, z - Math.sin(a) * .55, y, a, stride[i] + .5, (coat + 3) % 10, want[i], (seed + .37) % 1, this.pace[i], 0, this.dancing[i]) }

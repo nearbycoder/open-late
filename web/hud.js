@@ -3,7 +3,7 @@
 import { K } from './city.js'
 import { tools, ranks, drawers, branches, charter } from './layout.js'
 import { svg, ui, iconOf, outline } from './icons.js'
-import { shapes, gases, trades, levels, places, asks, hints, nights, figures, money, time, people, lines } from './words.js'
+import { shapes, gases, trades, levels, places, asks, hints, nights, figures, money, time, people, lines, fits, wants, refusals } from './words.js'
 import { colourOf } from './bending.js'
 
 const $ = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild }
@@ -19,16 +19,18 @@ export class Hud {
     root.innerHTML = `
       <div class="pins" aria-hidden="true"></div><div class="floats" aria-hidden="true"></div>
       <header>
-        <section class="purse" aria-label="Till and power">
-          <p class="coins">${svg(ui.coin)}<b data-k="coins">0</b><span data-k="income"></span></p>
-          <p class="power" data-k="powerbox">${svg(ui.bolt)}<span class="bar"><i data-k="grid"></i><i data-k="feet"></i><u data-k="draw"></u></span><span data-k="watts"></span></p>
-          <p class="feet" data-k="feetnote"></p>
-        </section>
-        <section class="goal" aria-label="Next" aria-live="polite">
-          <h2 data-k="place"></h2><p data-k="ask"></p><span class="bar"><i data-k="askbar"></i></span><p class="hint" data-k="hint"></p>
-          <button data-do="move" data-k="movebtn" hidden></button>
-        </section>
+        <button class="till" data-do="more" aria-expanded="false">
+          <span class="coins">${svg(ui.coin)}<b data-k="coins">0</b><em data-k="income"></em>${svg(ui.more, 'chevron')}</span>
+          <span class="power" data-k="powerbox">${svg(ui.bolt)}<span class="bar"><i data-k="draw"></i></span><span data-k="watts"></span></span>
+          <span class="aim"><span data-k="ask"></span><span class="bar"><i data-k="askbar"></i></span></span>
+        </button>
+        <p class="hint" data-k="hint"></p>
+        <section class="more" data-k="more" aria-label="More about the street" hidden></section>
+        <div class="fuse" role="group" aria-label="Which colour keeps its light in a brownout" data-k="fusebox" hidden>${svg(ui.fuse)}${gases.slice(0, 3).map((g, i) => `<button data-do="fuse" data-n="${i}" style="--c:${g.color}" aria-label="${wants[i]}">${svg(ui.wants[i])}</button>`).join('')}</div>
+        <p class="weather" data-k="weather" hidden></p>
+        <button class="go" data-do="move" data-k="movebtn" hidden></button>
       </header>
+      <p class="unseen" data-k="told" aria-live="polite"></p>
       <nav class="corner" aria-label="Game">
         <button data-do="photo" aria-label="Photo mode">${svg(ui.photo)}</button><button data-do="mute" aria-label="Sound" data-k="mutebtn">${svg(ui.sound)}</button><button data-do="menu" aria-label="Menu">${svg(ui.menu)}</button>
       </nav>
@@ -43,7 +45,7 @@ export class Hud {
       <div class="curtain" aria-live="assertive"><h1></h1><p></p></div>`
     this.el = {}
     for (const e of root.querySelectorAll('[data-k]')) this.el[e.dataset.k] = e
-    for (const c of ['radio', 'verdict', 'beat', 'toasts', 'dock', 'card', 'tools', 'menu', 'curtain', 'pins', 'floats', 'corner', 'purse', 'goal']) this[c + 'El'] = root.querySelector('.' + c)
+    for (const c of ['radio', 'verdict', 'beat', 'toasts', 'dock', 'card', 'tools', 'menu', 'curtain', 'pins', 'floats', 'corner', 'till']) this[c + 'El'] = root.querySelector('.' + c)
     root.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) { this.game.sound.unlock(); this.act(b.dataset.do, b.dataset.n === undefined ? undefined : Number(b.dataset.n), b) } })
     root.addEventListener('input', e => { const n = e.target.dataset.set; if (n) this.game.set(n, e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? Number(e.target.value) : e.target.value) })
     root.addEventListener('pointerover', e => { const b = e.target.closest?.('[data-peek]'); if (b && e.pointerType === 'mouse') this.game.outside.over = Number(b.dataset.peek) })
@@ -56,7 +58,7 @@ export class Hud {
   act(what, n, el) {
     const g = this.game, c = g.city, o = g.outside
     const list = {
-      photo: () => this.photo(!g.photo), mute: () => this.mute(), menu: () => this.toggle('menu'), tools: () => this.toggle('tools'), close: () => this.close(),
+      more: () => { this.opened = !this.opened; g.sound.play('tick'); this.stale = true }, fuse: () => { if (c.call('fuse', n)) { g.sound.play('switch', { gain: .7 }); this.stale = true } }, busker: () => this.busker(n), parade: () => this.parade(n), fit: () => this.fit(this.pickHook, n), photo: () => this.photo(!g.photo), mute: () => this.mute(), menu: () => this.toggle('menu'), tools: () => this.toggle('tools'), close: () => this.close(),
       bench: () => g.toggleBench(), street: () => g.go('street'), rack: () => this.rack(n), scrap: () => { c.call('scrap', n); o.clear(); g.sound.play('crack', { gain: .5 }); this.stale = true },
       shape: () => { g.bending.choose(n); g.sound.play('tick') }, gas: () => g.bending.fill(n), press: () => g.bending.press(), redo: () => { const s = g.bending.slot; g.bending.reset(); if (s >= 0) c.call('scrap', s); g.sound.play('crack', { gain: .4 }) },
       bridge: () => g.bridge(), move: () => c.district === 7 ? g.skyline() : g.moveOn(), off: () => g.lightsOut(), done: () => { o.clear(); this.stale = true },
@@ -80,12 +82,15 @@ export class Hud {
     if (this.clock > 0 && !this.stale) return
     this.clock = .1
     this.text('coins', money(c.coins)); this.text('income', c.income > .05 ? `+${money(c.income * 60)} a minute` : '')
-    const top = Math.max(c.supply, c.demand, 1), feet = Math.min(c.footfall * (1 + .15 * Number(c.ranks[2])), c.supply)
-    this.width('grid', (c.supply - feet) / top); this.width('feet', feet / top)
-    if (this.shown.draw !== Math.round(c.demand / top * 100)) { this.shown.draw = Math.round(c.demand / top * 100); this.el.draw.style.left = Math.min(99, this.shown.draw) + '%' }
-    this.text('watts', `${Math.round(c.demand)} of ${Math.round(c.supply)} W`)
-    this.el.powerbox.classList.toggle('low', c.share < .98); this.el.powerbox.classList.toggle('sag', c.sag > .2)
-    this.text('feetnote', c.share < .98 ? `Not enough power: every sign is at ${Math.round(c.share * 100)}%` : c.truth ? `${Math.round(feet)} W of it from people walking` : feet > 14 ? `${Math.round(feet)} W more than the grid gives. Odd.` : '')
+    const short = c.demand > c.supply * 1.005
+    this.width('draw', c.demand / Math.max(1, c.supply))
+    this.text('watts', short ? `needs ${Math.round(c.demand)}, has ${Math.round(c.supply)} W` : `${Math.round(c.demand)} of ${Math.round(c.supply)} W used`)
+    this.el.powerbox.classList.toggle('low', short); this.el.powerbox.classList.toggle('near', !short && c.demand > c.supply * .85); this.el.powerbox.classList.toggle('sag', c.sag > .2)
+    const board = c.mode !== 1 && c.call('habit', K.FUSEBOARD)
+    this.hide(this.el.fusebox, !board)
+    if (board && this.shown.fuse !== c.fuse) { this.shown.fuse = c.fuse; this.el.fusebox.querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', i === c.fuse); b.setAttribute('aria-pressed', i === c.fuse) }) }
+    const sky = c.mode === 1 ? '' : c.sag > .3 ? board ? `Brownout. ${wants[c.fuse]} keeps its light.` : 'Brownout. Every sign is dimmer.' : c.fog >= .4 ? 'Fog. Only gold carries.' : ''
+    this.hide(this.el.weather, !sky); this.text('weather', sky)
     this.goal()
     const key = this.key()
     if (key !== this.lastKey || this.stale) { this.lastKey = key; this.dock(); if (this.panel) this.draw(); if (this.pickHook >= 0) this.card(this.pickHook) }
@@ -98,41 +103,47 @@ export class Hud {
     let s = `${this.game.where}${b.state}${b.how}${b.shape}${b.gas}${this.game.outside.hand}${this.game.outside.doing?.what}${this.game.outside.doing?.from}|${c.district}${c.mode}${c.ready}${c.build}${c.regulars}${c.bridge_up}${c.want_hook}|`
     for (let i = 0; i < K.RACK; i++) s += c.rack[i].on ? c.rack[i].gas : '-'
     s += c.coins >= c.call('glass_cost') ? 'y' : 'n'
-    if (this.pickHook >= 0) { const h = c.hooks[this.pickHook], n = c.signs[this.pickHook]; s += `${h.level}${h.inside}${n.on}${n.gas}${n.bright}${n.visits}${h.trade}` }
+    if (this.pickHook >= 0) { const h = c.hooks[this.pickHook], n = c.signs[this.pickHook]; s += `${h.level}${h.inside}${n.on}${n.gas}${n.bright}${n.visits}${h.trade}${h.fit}${n.link}${c.busker}${Math.ceil(c.parade_rest / 5)}${c.call('habit', K.FITTINGS) && c.coins >= c.call('fit_cost')}${h.level > 1}` }
     let ready = 0
     for (let i = 0; i < K.TOOLS; i++) { const t = c.call('tool_state', i); if (t === 0) ready++; if (this.panel === 'tools') s += t }
     this.readyCount = ready
     if (this.panel === 'tools') for (let i = 0; i < 5; i++) s += c.coins >= c.call('rank_price', i) ? 1 : 0
     return s + ready
   }
+  // The one thing to do next. Its hint shows itself for a while, then waits behind the panel.
   goal() {
-    const c = this.game.city, d = places[c.district], g = this.game
-    this.hide(this.goalEl, c.mode === 2 && !0 && c.mode !== 3 && c.nights < 0)
-    if (c.mode === 3) {
-      const n = nights[c.step], want = c.pure('night_goal', c.step)
-      this.text('place', `${n.name}, night ${c.plan_number}`); this.text('ask', c.ready ? 'Lit. Stay as long as you like.' : `${c.nights} of ${want} full nights`); this.width('askbar', c.nights / want); this.text('hint', n.rule)
-      this.hide(this.el.movebtn, true)
-      return
+    const g = this.game, c = g.city, d = places[c.district], b = this.el.movebtn
+    let title = d.name, ask = '', at = 0, hint = '', go = ''
+    const button = (what, text) => { b.dataset.do = what; go = text }
+    if (c.mode === 3) { const n = nights[c.step], want = c.pure('night_goal', c.step); title = `${n.name}, night ${c.plan_number}`; ask = c.ready ? 'Lit. Stay as long as you like.' : `${c.nights} of ${want} full nights`; at = c.nights / want; hint = n.rule }
+    else if (c.mode === 1) { title = 'The Whole City'; const up = c.dawn >= K.DAWN_LENGTH; ask = up ? 'The sun is up, and everybody is still outside.' : 'It’s lit.'; at = c.dawn / K.DAWN_LENGTH; if (up) button('off', 'Switch it off') }
+    else if (c.mode === 2) { ask = 'Open late.'; at = 1; hint = 'Any district, or a new night, from the menu.' }
+    else if (c.ready) {
+      at = 1
+      if (c.district === 7) { ask = 'Every length is lit. They’re all watching.'; button('move', 'Throw the big switch') }
+      else { ask = `${d.name} is open.`; hint = `${c.call('regulars_due')} regulars will come with you. ${c.call('regulars_next').toLocaleString('en-GB')} more full nights would make it ${c.call('regulars_due') + 1}.`; button('move', `Take the bench to ${places[c.district + 1].name}`) }
+    } else {
+      const kind = c.call('ask_kind', c.step), n = c.call('ask_count', c.step), have = kind === 5 ? (c.has(n) ? 1 : 0) : c.call('progress', c.step), whole = kind === 5 ? 1 : n
+      ask = asks[kind](n.toLocaleString('en-GB'), tools[n]?.name) + (whole > 1 ? ` · ${Math.min(have, whole).toLocaleString('en-GB')}` : '')
+      at = kind === 5 && !have ? c.coins / c.pure('tool_price', n) : have / whole
+      hint = kind === 1 && g.device === 'keys' ? 'Press Enter, then again on each beat.' : kind === 1 && g.device === 'pad' ? 'Press the lower button, then again on each beat.' : kind === 5 ? `It’s in ${drawers[drawerOf(n)].name} on the tool board: ${money(c.pure('tool_price', n))}.` : this.advice(kind)
     }
-    if (c.mode === 1) {
-      this.text('place', c.dawn >= K.DAWN_LENGTH ? 'Morning' : 'The Whole City'); this.text('ask', c.dawn >= K.DAWN_LENGTH ? 'The sun is up, and everybody is still outside.' : 'It’s lit.'); this.width('askbar', c.dawn / K.DAWN_LENGTH); this.text('hint', '')
-      this.hide(this.el.movebtn, c.dawn < K.DAWN_LENGTH); this.html('movebtn', 'Switch it off'); this.el.movebtn.dataset.do = 'off'
-      return
-    }
-    if (c.mode === 2) { this.text('place', d.name); this.text('ask', 'Open late.'); this.width('askbar', 1); this.text('hint', 'Any district, or a new night, from the menu.'); this.hide(this.el.movebtn, true); return }
-    this.el.movebtn.dataset.do = 'move'
-    this.text('place', d.name)
-    if (c.ready) {
-      this.text('ask', c.district === 7 ? 'Every length is lit. They’re all watching.' : `${d.name} is open.`); this.width('askbar', 1)
-      this.text('hint', c.district === 7 ? '' : `${c.call('regulars_due')} regulars will follow you. The longer the street runs, the more.`)
-      this.html('movebtn', c.district === 7 ? 'Throw the big switch' : `Take the bench to ${places[c.district + 1].name}`); this.hide(this.el.movebtn, false)
-      return
-    }
-    this.hide(this.el.movebtn, true)
-    const kind = c.call('ask_kind', c.step), n = c.call('ask_count', c.step), at = kind === 5 ? (c.has(n) ? 1 : 0) : c.call('progress', c.step), whole = kind === 5 ? 1 : n
-    this.text('ask', asks[kind](n, tools[n]?.name) + (whole > 1 ? ` · ${Math.min(at, whole)}` : ''))
-    this.width('askbar', kind === 5 && !at ? c.coins / c.pure('tool_price', n) : at / whole)
-    this.text('hint', kind === 1 && g.device === 'keys' ? 'Press Enter, then again on each beat.' : kind === 1 && g.device === 'pad' ? 'Press the lower button, then again on each beat.' : kind === 5 ? `It’s in ${drawers[drawerOf(n)].name} on the tool board: ${money(c.pure('tool_price', n))}.` : this.advice(kind))
+    const step = `${c.mode} ${c.district} ${c.step} ${c.ready}`
+    if (step !== this.step) { this.step = step; this.fresh = 14; this.text('told', `${title}. ${ask} ${hint}`) }
+    this.fresh -= .1
+    this.text('ask', ask); this.width('askbar', at)
+    const open = this.opened || (c.mode === 0 && c.district === 0 && c.step < 2) || this.fresh > 0 || c.share < .9 || (c.ready && c.mode === 0)
+    this.text('hint', hint); this.hide(this.el.hint, !open || !hint)
+    this.hide(b, !go); if (go) this.html('movebtn', go)
+    this.hide(this.el.more, !this.opened)
+    if (this.shown.opened !== this.opened) { this.shown.opened = this.opened; this.tillEl.setAttribute('aria-expanded', !!this.opened) }
+    if (this.opened) this.html('more', this.about(title))
+  }
+  // Behind the panel: where this is, where the power comes from, and who is about.
+  about(title) {
+    const c = this.game.city, feet = Math.min(c.footfall * (1 + .15 * Number(c.ranks[2])), c.supply), steps = c.pure('steps_in', c.district)
+    const watts = c.truth ? `${Math.round(feet)} W of the power comes from people walking.` : feet > 14 ? `That’s ${Math.round(feet)} W more than the grid gives. Odd.` : 'The grid gives what it gives.'
+    return `<h2>${title}</h2>${c.mode === 0 && !c.ready ? `<p>${c.step + 1} of ${steps} things to do here. ${places[c.district].rule}</p>` : ''}<p>${watts}${c.share < .98 ? ` Every sign is at ${Math.round(c.share * 100)}%.` : ''}</p><p>${c.folk_count} people out, ${c.nights.toLocaleString('en-GB')} full nights${c.regulars_ever ? `, ${c.regulars} regulars` : ''}.</p>`
   }
   // The hint under a goal gives way to whatever is actually holding things up.
   advice(kind) {
@@ -140,7 +151,11 @@ export class Hud {
     let up = 0, dark = 0
     for (let h = 0; h < c.hook_count; h++) { if (c.signs[h].on && c.hooks[h].kind !== K.BOARD) up++; else if (c.hooks[h].kind === K.VENUE) dark++ }
     if (kind === 1) return hints[1]
-    if (kind === 2 && c.coins >= c.call('glass_cost') && dark && c.share > .97) return up < 2 ? 'You have glass for another sign. Tap an empty bracket.' : hints[2]
+    if (kind === 2 && c.coins >= c.call('glass_cost') && dark && c.share > .97) {
+      // The first one has to have landed, and been looked at.
+      if (up < 2 && (this.game.world.fly || c.opened === 0 && c.visits < 1)) return 'People walk towards light they like. Watch.'
+      return up < 2 ? 'You have glass for another sign. Tap an empty bracket.' : hints[2]
+    }
     if (c.share < .9) return 'The grid is stretched. Dim a sign, take one down, or buy power.'
     return hints[kind]
   }
@@ -163,8 +178,8 @@ export class Hud {
     } else if (c.mode === 1) h = ''
     else {
       const room = c.call('rack_room'), o = g.outside, cost = c.call('glass_cost')
-      let rack = ''
-      for (let i = 0; i < room; i++) { const s = c.rack[i]; rack += s.on ? `<button data-do="rack" data-n="${i}" data-f="r${i}" class="slot${o.hand === i ? ' on' : ''}" style="--c:${colourOf(s.gas)}" aria-pressed="${o.hand === i}" aria-label="${s.shape ? shapes[s.shape - 1] : 'Your own shape'} in ${gases[s.gas].name}">${outline(c.stroke(K.HOOKS + i))}</button>` : `<span class="slot"></span>` }
+      const piles = this.piles(), held = piles.find(p => p.all.includes(o.hand)), used = piles.reduce((n, p) => n + p.all.length, 0)
+      const rack = piles.map(({ i, all }) => { const s = c.rack[i], name = `${s.shape ? shapes[s.shape - 1] : 'Your own shape'} in ${gases[s.gas].name}`; return `<button data-do="rack" data-n="${i}" data-f="r${i}" class="slot${held?.i === i ? ' on' : ''}" style="--c:${colourOf(s.gas)}" aria-pressed="${held?.i === i}" aria-label="${name}${all.length > 1 ? `, ${all.length} of them` : ''}">${outline(c.stroke(K.HOOKS + i))}${all.length > 1 ? `<i>×${all.length}</i>` : ''}</button>` }).join('') + (used < room ? `<span class="slot free" aria-hidden="true">${room - used}<small>free</small></span>` : '')
       const say = o.doing ? (o.doing.what === 'move' ? 'Move it where?' : 'Join it to which sign? Keep going for a longer chase.') : o.hand >= 0 ? (cost > c.coins ? `Glass costs ${money(cost)}. Nearly.` : `Hang it where?${cost ? ` ${money(cost)}` : ''}`) : ''
       h = `${say ? `<p class="say">${say} <button class="link" data-do="done" data-f="dn">Never mind</button></p>` : ''}<div class="bar"><div class="rack" aria-label="Rack">${rack}</div><button class="main" data-do="bench" data-f="bn">${svg(ui.bend)}<b>Bend</b><small>${cost ? `glass ${money(cost)}` : 'glass is free'}</small></button>${c.rules & K.DRAWBRIDGE && !c.has(K.BRIDGEKEEPER) ? `<button class="plain" data-do="bridge" data-f="br">${svg(ui.bridge)}<b>${c.bridge_up ? 'Lower' : 'Raise'}</b></button>` : ''}<button class="plain toolbtn${this.readyCount ? ' hot' : ''}" data-do="tools" data-f="tl" aria-expanded="${this.panel === 'tools'}">${svg(ui.tools)}<b>Tools</b>${this.readyCount ? `<i>${this.readyCount}</i>` : ''}</button></div>`
     }
@@ -176,9 +191,20 @@ export class Hud {
   // Tells the camera how much of the window is covered.
   pads() {
     const p = this.game.world.camera.pad, w = innerWidth, h = innerHeight, tall = h > w, dock = this.dockEl.getBoundingClientRect().height
-    p.bottom = Math.min(h * .45, dock + 8); p.top = tall ? Math.min(h * .25, (this.panel === 'tools' ? this.purseEl : this.goalEl).getBoundingClientRect().bottom) : 20
+    p.bottom = Math.min(h * .45, dock + 8); p.top = tall ? Math.min(h * .25, this.tillEl.getBoundingClientRect().bottom) : 20
     p.left = 0; p.right = this.panel === 'tools' && !tall && w > 900 ? 400 : 0
     if (this.panel === 'tools' && tall) p.bottom = h * .5
+  }
+  // The same picture in the same gas is one pile, and the cleanest of them goes up first.
+  piles() {
+    const c = this.game.city, list = new Map()
+    for (let i = 0; i < K.RACK; i++) {
+      const s = c.rack[i]
+      if (!s.on) continue
+      const key = `${s.gas} ${s.shape || [...c.stroke(K.HOOKS + i).slice(0, 24)].map(v => v.toFixed(2))}`
+      list.has(key) ? list.get(key).push(i) : list.set(key, [i])
+    }
+    return [...list.values()].map(all => ({ all, i: all.reduce((a, b) => c.rack[b].clean > c.rack[a].clean ? b : a) }))
   }
   nextPattern(d) { const b = this.game.bending, l = [-1, ...b.patterns()]; b.choose(l[(l.indexOf(b.shape) + d + l.length) % l.length]); this.game.sound.play('tick') }
   nextGas(d) { const b = this.game.bending, l = gases.map((_, i) => i).filter(i => this.game.city.call('can_fill', i)); if (l.length > 1) b.fill(l[(l.indexOf(b.gas) + d + l.length) % l.length]) }
@@ -196,22 +222,43 @@ export class Hud {
     if (k.kind === K.BOARD && k.grip > 0) html = `<h3>${place}</h3><p>It holds people still, and they spend nothing. ${Math.round(k.grip * 100)}% grip.</p><p>Two bright signs within five tiles wear it down. Then the bracket is yours.</p>`
     else if (s.on) {
       const name = s.shape ? shapes[s.shape - 1] : 'Your own shape', can = gases.map((q, i) => c.call('can_fill', i) ? `<button class="dot${s.gas === i ? ' on' : ''}" style="--c:${q.color}" data-do="cgas" data-n="${i}" data-f="cg${i}" aria-label="${q.name}: ${q.says}" aria-pressed="${s.gas === i}"></button>` : '').join('')
-      const cost = c.call('refill_cost')
+      const cost = c.call('refill_cost'), chase = g.world.chain(c, h), where = chase.indexOf(h), next = s.link ? s.link - 1 : -1
+      const joined = chase.length > 1 ? `<p>${['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth'][where] ?? `Number ${where + 1}`} of ${chase.length} in a chase.${next >= 0 ? ` It sends people on to the ${this.nameOf(next)}.` : ' People stop running here.'}</p>` : ''
+      const room = c.call('habit', K.FITTINGS) && k.kind === K.VENUE && k.level >= 2 ? `<div class="row" role="group" aria-label="Fit it out as"><span>Fit out</span>${fits.map((f, i) => `<button class="step${k.fit === i + 1 ? ' on' : ''}" data-do="fit" data-n="${i + 1}" data-f="ft${i}" aria-pressed="${k.fit === i + 1}" ${k.fit !== i + 1 && c.coins < c.call('fit_cost') ? 'aria-disabled="true"' : ''}>${svg(i ? ui.lounge : ui.counter)}${f.name}</button>`).join('')}</div><p class="small">${k.fit ? fits[k.fit - 1].says : `A counter is quick and cheap. A lounge is slow, and pays. ${money(c.call('fit_cost'))} either way.`}</p>` : ''
       html = `<h3 style="--c:${colourOf(s.gas)}">${outline(c.stroke(h))}<span>${name} in ${gases[s.gas].name}<small>${place}</small></span></h3>${seats}
-        <p>${Math.round(s.clean * 100)}% clean · pull ${s.lure.toFixed(0)} · seen from ${s.reach.toFixed(0)} tiles · ${Math.round(s.watts)} W</p>
+        <p>${Math.round(s.clean * 100)}% clean · pull ${s.lure.toFixed(0)} · seen from ${s.reach.toFixed(0)} tiles · ${Math.round(s.watts)} W</p>${joined}
         <div class="row" role="group" aria-label="Gas"><span>Gas${cost ? ` · ${money(cost)}` : ''}</span>${can}</div>
-        <div class="row" role="group" aria-label="Brightness"><span>Bright</span>${[0, 1, 2].map(v => v < 2 || c.has(K.TAP) ? `<button class="step${s.bright === v ? ' on' : ''}" data-do="cbright" data-n="${v}" data-f="cb${v}" aria-pressed="${s.bright === v}">${['Dim', 'Normal', 'Bright'][v]}</button>` : '').join('')}</div>
-        <div class="acts"><button data-do="cmove" data-n="${h}" data-f="cm">${svg(ui.move)}Move</button>${c.has(K.RELAY) ? `<button data-do="clink" data-n="${h}" data-f="cl">${svg(ui.link)}${s.link ? 'Joined' : 'Join'}</button>` : ''}<button data-do="cbend" data-n="${h}" data-f="cn">${svg(ui.bend)}Replace</button><button data-do="cdrop" data-n="${h}" data-f="cd">${svg(ui.bin)}Take down</button></div>`
+        <div class="row" role="group" aria-label="Brightness"><span>Bright</span>${[0, 1, 2].map(v => v < 2 || c.has(K.TAP) ? `<button class="step${s.bright === v ? ' on' : ''}" data-do="cbright" data-n="${v}" data-f="cb${v}" aria-pressed="${s.bright === v}">${['Dim', 'Normal', 'Bright'][v]}</button>` : '').join('')}</div>${room}
+        <div class="acts"><button data-do="cmove" data-n="${h}" data-f="cm">${svg(ui.move)}Move</button>${c.has(K.RELAY) ? `<button data-do="clink" data-n="${h}" data-f="cl">${svg(ui.link)}${s.link ? 'Joined' : 'Join'}</button>` : ''}<button data-do="cbend" data-n="${h}" data-f="cn">${svg(ui.bend)}Replace</button><button data-do="cdrop" data-n="${h}" data-f="cd">${svg(ui.bin)}Take down</button>${this.verbs(h, chase.length)}</div>`
     } else {
-      const on = [...Array(K.RACK).keys()].filter(i => c.rack[i].on).map(i => `<button class="slot" style="--c:${colourOf(c.rack[i].gas)}" data-do="chang" data-n="${h}" data-s="${i}" data-f="ch${i}" aria-label="Hang ${c.rack[i].shape ? shapes[c.rack[i].shape - 1] : 'your own shape'} here">${outline(c.stroke(K.HOOKS + i))}</button>`).join('')
+      const on = this.piles().map(({ i }) => `<button class="slot" style="--c:${colourOf(c.rack[i].gas)}" data-do="chang" data-n="${h}" data-s="${i}" data-f="ch${i}" aria-label="Hang ${c.rack[i].shape ? shapes[c.rack[i].shape - 1] : 'your own shape'} here">${outline(c.stroke(K.HOOKS + i))}</button>`).join('')
       const g = c.call('missing_gas', h), want = c.want_hook === h + 1
-      html = `<h3><span>Empty bracket<small>${place}</small></span></h3>${want ? `<p>They’re asking for a ${shapes[c.want_shape].toLowerCase()} in ${gases[c.want_gas].name.toLowerCase()}.</p>` : `<p>People passing here want <b style="color:${colourOf(g)}">${gases[g].name.toLowerCase()}</b>: ${gases[g].says}.</p>`}${on ? `<div class="row"><span>Hang</span>${on}</div>` : ''}<div class="acts"><button data-do="cbend" data-n="${h}" data-f="cn">${svg(ui.bend)}Bend one for here</button></div>`
+      html = `<h3><span>Empty bracket<small>${place}</small></span></h3>${want ? `<p>They’re asking for a ${shapes[c.want_shape].toLowerCase()} in ${gases[c.want_gas].name.toLowerCase()}.</p>` : `<p>People passing here want <b style="color:${colourOf(g)}">${gases[g].name.toLowerCase()}</b>: ${gases[g].says}.</p>`}${on ? `<div class="row"><span>Hang</span>${on}</div>` : ''}<div class="acts"><button data-do="cbend" data-n="${h}" data-f="cn">${svg(ui.bend)}Bend one for here</button>${this.verbs(h, 0)}</div>`
     }
     html += `<button class="x" data-do="done" data-f="cx" aria-label="Close">${svg(ui.close)}</button>`
     if (html === this.cardKey) return
     this.cardKey = html; el.innerHTML = html
     if (key) el.querySelector(`[data-f="${key}"]`)?.focus()
     else if (['keys', 'pad'].includes(this.game.device)) el.querySelector('button')?.focus()
+  }
+  nameOf(h) { const s = this.game.city.signs[h]; return `${s.shape ? shapes[s.shape - 1].toLowerCase() : 'sign you drew'} in ${gases[s.gas].name.toLowerCase()}` }
+  // What the street has learnt to do at a sign.
+  verbs(h, chase) {
+    const c = this.game.city, here = c.busker === c.hooks[h].tile + 1
+    let out = c.call('habit', K.BUSKERS) ? `<button data-do="busker" data-n="${h}" data-f="vb" ${here ? 'disabled' : ''}>${svg(ui.busker)}${here ? 'Busker’s here' : 'Busker here'}</button>` : ''
+    if (chase > 1 && c.call('habit', K.PARADES)) out += `<button data-do="parade" data-n="${h}" data-f="vp" ${c.parade_rest > 0 || chase < 3 ? 'aria-disabled="true"' : ''}>${svg(ui.parade)}${c.parade_rest > 0 ? `Parade in ${Math.ceil(c.parade_rest / 5) * 5} s` : 'Parade'}</button>`
+    return out
+  }
+  busker(h) { const g = this.game; if (g.city.call('busker', h)) { g.sound.play('fiddle', { hook: h }); g.outside.clear() } this.stale = true }
+  parade(h) {
+    const g = this.game, got = g.city.call('parade', h)
+    if (got === 1) g.outside.clear(); else { g.sound.play('no'); if (refusals[got]) this.toast(refusals[got]) }
+    this.stale = true
+  }
+  fit(h, kind) {
+    const g = this.game, got = g.city.call('fit', h, kind)
+    if (got === 2) { g.sound.play('no'); this.toast(`Fitting out a shop costs ${money(g.city.call('fit_cost'))}.`) } else if (got === 1) { g.sound.play('fit', { hook: h }); g.world.glitterAt(h) }
+    this.stale = true
   }
   regas(h, gas) {
     const g = this.game, got = g.city.call('refill', h, gas)
@@ -246,7 +293,7 @@ export class Hud {
     if (this.panel === 'tools') { const n = this.tabs().length; this.tab = (this.tab + d + n) % n; this.chosen = -1; this.draw(true); this.toolsEl.querySelector('.peg, .rank, .plan')?.focus() }
     else if (this.panel === 'menu') { const l = this.pages().map(p => p[0]); this.page = l[(l.indexOf(this.page) + d + l.length) % l.length]; this.draw(true); this.menuEl.querySelector('.tabs .on')?.focus() }
     else if (this.game.where === 'bench') this.nextGas(d)
-    else { const c = this.game.city, l = [...Array(K.RACK).keys()].filter(i => c.rack[i].on); if (l.length) this.rack(l[(l.indexOf(this.game.outside.hand) + d + l.length) % l.length]) }
+    else { const l = this.piles().map(p => p.i); if (l.length) this.rack(l[(l.indexOf(this.game.outside.hand) + d + l.length) % l.length]) }
   }
   tabs() { const t = drawers.map(d => ({ name: d.name, icon: ui.drawers[d.name] })); if (this.game.city.furthest > 0) t.push({ name: 'Stock', icon: ui.ranks }, { name: 'Regulars', icon: ui.charter }); return t }
   draw(force) {
@@ -262,7 +309,7 @@ export class Hud {
     const c = this.game.city, tabs = this.tabs(), ready = tabs.map(() => false)
     for (let i = 0; i < K.TOOLS; i++) if (c.call('tool_state', i) === 0) ready[drawerOf(i)] = true
     let html = `<div class="tabs" role="tablist">${tabs.map((t, i) => `<button role="tab" aria-selected="${i === this.tab}" class="${i === this.tab ? 'on' : ''}${ready[i] ? ' hot' : ''}" data-do="tab" data-n="${i}" data-f="t${i}">${svg(t.icon)}<b>${t.name}</b></button>`).join('')}</div><button class="x" data-do="close" data-f="x" aria-label="Close">${svg(ui.close)}</button>`
-    if (this.tab < 7) {
+    if (this.tab < drawers.length) {
       html += `<p class="line">${drawers[this.tab].line}</p><div class="scroll board">`
       const peg = i => {
         const s = c.call('tool_state', i), t = tools[i], later = s === 5
@@ -278,7 +325,7 @@ export class Hud {
         html += `<div class="either n${set.length}" role="group" aria-label="One of these, swapped for free">${set.map(peg).join('<i>or</i>')}</div>`
       }
       html += '</div>' + this.ticket()
-    } else if (this.tab === 7) {
+    } else if (this.tab === drawers.length) {
       html += `<p class="line">Bought again and again</p><div class="scroll list">${ranks.map((r, i) => { const p = c.call('rank_price', i), f = this.changes(a => { a.ranks[i]++ }); return `<button class="rank${c.coins >= p ? ' can' : ''}" data-do="rank" data-n="${i}" data-f="rk${i}"><b>${r.name}</b> <em>×${c.ranks[i]}</em><span>${r.note}</span>${f}<i>${money(p)}</i></button>` }).join('')}</div>`
     } else html += this.plans()
     return html
@@ -349,8 +396,8 @@ export class Hud {
       + choice('bend', 'Bending', [['hand', 'By hand'], ['guide', 'Guided: press on the beat']]) + flip('easy', 'Easy bends', 'A guided bend is clean even if you miss the beat.') + flip('wants', 'Pictures over heads', 'A bowl, a star or a moon for what each person wants.')
       + flip('motion', 'Camera and screen motion') + flip('steady', 'Steady lights', 'Signs fade up instead of flickering, and chases hold still.') + flip('contrast', 'High contrast panels') + flip('big', 'Larger text') + choice('quality', 'Picture', [['auto', `Automatic (${g.tier})`], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']])
     if (this.page === 'help') html += `<h3>What to do</h3><p>Bend a tube, throw the switch, hang it. People walk towards light they like, spend when they get there, and look for the next thing.</p><ul class="wants"><li style="--c:${gases[0].color}">Neon feeds the hungry</li><li style="--c:${gases[1].color}">Gold gets them dancing</li><li style="--c:${gases[2].color}">Argon gives them a rest</li></ul><p>All three in one walk is a full night. Those people come back with you to the next street.</p><p>Every sign draws power. Watch the bar at the top.</p>
-      <h3>Keys</h3><dl><dt>Arrows, WASD</dt><dd>choose</dd><dt>Enter, Space</dt><dd>do it, bend on the beat</dd><dt>Esc</dt><dd>back</dd><dt>B</dt><dd>bench or street</dd><dt>T</dt><dd>tool board</dd><dt>Q, E</dt><dd>next tab, gas or sign</dd><dt>1 to 7</dt><dd>gas at the bench, rack in the street</dd><dt>+ and −</dt><dd>zoom</dd><dt>R</dt><dd>bridge</dd><dt>P</dt><dd>photo</dd><dt>M</dt><dd>mute</dd></dl>
-      <h3>Controller</h3><dl><dt>Stick, D-pad</dt><dd>choose</dd><dt>Bottom button</dt><dd>do it, bend on the beat</dd><dt>Right button</dt><dd>back</dd><dt>Left button</dt><dd>bench or street</dd><dt>Top button</dt><dd>tool board</dd><dt>Bumpers</dt><dd>next tab, gas or sign</dd><dt>Triggers</dt><dd>zoom</dd><dt>Right stick</dt><dd>look around, press for the bridge</dd><dt>Start</dt><dd>menu</dd></dl>`
+      <h3>Keys</h3><dl><dt>Arrows, WASD</dt><dd>choose</dd><dt>Enter, Space</dt><dd>do it, bend on the beat</dd><dt>Esc</dt><dd>back</dd><dt>B</dt><dd>bench or street</dd><dt>T</dt><dd>tool board</dd><dt>Q, E</dt><dd>next tab, gas or sign</dd><dt>1 to 7</dt><dd>gas at the bench, rack in the street</dd><dt>+ and −</dt><dd>zoom</dd><dt>R</dt><dd>bridge</dd><dt>F</dt><dd>choose the fuse</dd><dt>P</dt><dd>photo</dd><dt>M</dt><dd>mute</dd></dl>
+      <h3>Controller</h3><dl><dt>Stick, D-pad</dt><dd>choose</dd><dt>Bottom button</dt><dd>do it, bend on the beat</dd><dt>Right button</dt><dd>back</dd><dt>Left button</dt><dd>bench or street</dd><dt>Top button</dt><dd>tool board</dd><dt>Bumpers</dt><dd>next tab, gas or sign</dd><dt>Triggers</dt><dd>zoom</dd><dt>Right stick</dt><dd>look around, press for the bridge</dd><dt>Left stick, pressed</dt><dd>choose the fuse</dd><dt>Start</dt><dd>menu</dd></dl>`
     if (this.page === 'radio') html += (g.radio.log.length ? `<ol class="log">${[...g.radio.log].reverse().map(k => `<li><button data-do="play" data-p="${k}" data-f="l-${k}" aria-label="Play again">${svg(ui.radio)}</button><p><b>${people[lines[k][0]]}</b>${lines[k][1]}</p></li>`).join('')}</ol>` : '<p>Nothing yet.</p>')
     if (this.page === 'save') html += `<p>The street is saved in this browser every few seconds.${g.saves.broken ? ' <strong>This browser won’t let it be, so copy your save before you close the tab.</strong>' : ''}</p><div class="acts"><button data-do="export" data-f="ex">Download save</button><button data-do="copy" data-f="cp">Copy as text</button></div><label class="paste">Bring one back<textarea rows="3" spellcheck="false" aria-label="Paste a save here"></textarea></label><div class="acts"><button data-do="import" data-f="im">Load pasted save</button></div><hr><div class="acts"><button data-do="reset" data-f="rs">Start from nothing</button></div>`
     if (this.page === 'about') html += `<p><b>Open Late</b> is free, with no adverts, no sign-in and nothing watching you.</p><p>The city is simulated in <a href="https://blood-lang.org" target="_blank" rel="noopener">Blood</a>, compiled to WebAssembly.</p><p>Pictures, music, voices and much of the code were made with AI tools. The credits say which.</p><div class="acts"><a href="${SOURCE}" target="_blank" rel="noopener" data-f="a1">Source</a><a href="../" data-f="a2">Home page</a><a href="${COFFEE}" target="_blank" rel="noopener" data-f="a3">Buy me a coffee</a></div>`
@@ -419,15 +466,23 @@ export class Hud {
   pinsTick() {
     const g = this.game, c = g.city, want = new Map(), show = g.where === 'street' && !g.photo && c.mode !== 1 && g.world.camera.mix < .3
     if (show) {
-      if (c.want_hook) { const s = g.world.spot(c.want_hook - 1); if (s) want.set('want', { p: [s.x, s.H + 1.6, s.z], html: outline(c.outline(c.want_shape)), color: colourOf(c.want_gas), fill: c.want_clock > 0 ? 1 : 1, cls: 'ask', hook: c.want_hook - 1 }) }
+      if (c.want_hook) { const s = g.world.spot(c.want_hook - 1); if (s) want.set('want', { p: [s.x, s.H + 1.6, s.z], html: outline(c.outline(c.want_shape)), color: colourOf(c.want_gas), fill: c.want_clock > 0 ? 1 : 1, cls: 'ask' }) }
       for (const s of g.world.street.shops) { const h = c.hooks[s.h]; if (h.kind === K.THEATRE && h.show < 60) want.set('t' + s.h, { p: [s.x, s.H + 1.5, s.z], html: String(Math.ceil(h.show)), color: '#ffcf7a', fill: 1 - Math.min(1, h.show / 40), cls: 'clock' }); if (h.kind === K.BOARD && h.grip > 0 && h.grip < .98) want.set('b' + s.h, { p: [s.x, s.H + 1.5, s.z], html: `${Math.round(h.grip * 100)}%`, color: '#e8f4ff', fill: h.grip, cls: 'clock' }) }
-      for (let k = 0; k < c.pylon_count; k++) { const t = Number(c.pylons[k]), q = c.pylon_charge[k] / K.PYLON_FILL; want.set('p' + k, { p: [(t % K.W + .5) * 6, 5.5, g.world.street.at(Math.floor(t / K.W) + .5)], html: q >= 1 ? svg(ui.star) : `${Math.round(q * 100)}`, color: q >= 1 ? '#ffcf7a' : '#ff9ac0', fill: q, cls: q >= 1 ? 'clock full' : 'clock' }) }
+      for (let k = 0; k < c.pylon_count; k++) { const t = Number(c.pylons[k]), q = c.pylon_charge[k] / K.PYLON_FILL; if (q < 1) want.set('p' + k, { p: [(t % K.W + .5) * 6, 5.5, g.world.street.at(Math.floor(t / K.W) + .5)], html: q >= 1 ? svg(ui.star) : `${Math.round(q * 100)}`, color: q >= 1 ? '#ffcf7a' : '#ff9ac0', fill: q, cls: q >= 1 ? 'clock full' : 'clock' }) }
+      // A sign nobody stops at, as Halcyon sees it.
+      if (c.call('habit', K.LEASES)) { const wait = c.call('lease_wait'); for (const s of g.world.street.shops) { const n = c.signs[s.h]; if (n.on && c.hooks[s.h].kind === K.VENUE && n.idle > wait * .5) want.set('q' + s.h, { p: [s.x, s.H + 2, s.z], html: String(Math.max(0, Math.ceil(wait - n.idle))), color: '#e8f4ff', fill: 1 - n.idle / wait, cls: 'clock quiet' }) } }
+      // A crowd close enough to a chase to follow a drum along it.
+      if ((this.drums = (this.drums ?? 0) - 1) < 0) { this.drums = 30; this.ready = c.parade_rest > 0 || !c.call('habit', K.PARADES) ? [] : g.world.heads(c).filter(q => q.n >= 3).map(q => ({ h: q.h, crowd: c.call('parade_crowd', q.h) })).filter(q => q.crowd >= 6) }
+      for (const q of this.ready ?? []) { const s = g.world.spot(q.h); if (s) want.set('d' + q.h, { p: [s.x, (s.post ? 4.6 : s.sign[1] + 2.1), s.z], html: `${svg(ui.parade)}<b>${q.crowd}</b>`, color: '#ffcf7a', fill: 1, cls: 'ask drum', act: () => this.parade(q.h) }) }
+      // The order people run a chase in, while it's being looked at.
+      const seen = g.outside.looking
+      if (seen >= 0) { const chain = g.world.chain(c, seen); if (chain.length > 1) chain.forEach((h, i) => { const s = g.world.spot(h); if (s) want.set('n' + h, { p: s.sign, html: String(i + 1), color: h === seen ? '#fff' : '#ffcf7a', fill: 1, cls: 'order' }) }) }
       if (c.rules & K.DRAWBRIDGE && c.ferry <= 0 && !c.bridge_up && g.world.street.ferryAt) want.set('ferry', { p: g.world.street.ferryAt, html: svg(iconOf('FERRY_LAMPS')), color: '#8fd0ff', fill: 1, cls: 'ask' })
     }
     for (const [k, e] of this.pins) if (!want.has(k)) { e.remove(); this.pins.delete(k) }
     for (const [k, w] of want) {
       let e = this.pins.get(k)
-      if (!e) { e = $(`<span class="pin"><i></i></span>`); this.pinsEl.append(e); this.pins.set(k, e) }
+      if (!e) { e = $(w.act ? '<button class="pin" tabindex="-1"><i></i></button>' : '<span class="pin"><i></i></span>'); if (w.act) e.addEventListener('click', w.act); this.pinsEl.append(e); this.pins.set(k, e) }
       if (e.html_ !== w.html) { e.html_ = w.html; e.firstChild.innerHTML = w.html; e.className = 'pin ' + w.cls; e.style.setProperty('--c', w.color) }
       e.style.setProperty('--f', w.fill.toFixed(2))
       const [x, y] = g.world.screen(...w.p); e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; e.style.visibility = this.covered(x, y, 26) ? 'hidden' : ''

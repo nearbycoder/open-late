@@ -13,7 +13,7 @@ db = lambda v: 10 ** (v / 20)
 
 # One-shots: how loud the loudest moment is (dB), and the most seconds worth keeping.
 HITS = dict(ignite=(-19, 1.1), bend=(-24, .9), creak=(-22, .6), crack=(-17, .6), seal=(-20, 1.2), ping=(-26, 1.4), gas=(-22, 1.1), switch=(-13, .6), strike=(-19, 2.0), shutter=(-16, 1.8), bell=(-24, 1.3), whoosh=(-26, 1.1),
-            hammer=(-19, .9), wipe=(-22, .7), link=(-22, .6), drawer=(-20, .6), tick=(-25, .25), buy=(-17, 1.1), no=(-22, .4), applause=(-22, 4.8), thunder=(-17, 5.8), sag=(-19, 2.3), tram=(-23, 2.9), bridge=(-20, 2.9), ferry=(-19, 3.3), bus=(-22, 2.3), fizz=(-22, .9), van=(-22, 3.6))
+            hammer=(-19, .9), wipe=(-22, .7), link=(-22, .6), drawer=(-20, .6), tick=(-25, .25), buy=(-17, 1.1), no=(-22, .4), applause=(-22, 4.8), thunder=(-17, 5.8), sag=(-19, 2.3), tram=(-23, 2.9), bridge=(-20, 2.9), ferry=(-19, 3.3), bus=(-22, 2.3), fizz=(-22, .9), van=(-22, 3.6), fiddle=(-21, 4.4), parade=(-19, 4.8), foghorn=(-22, 3.4), fit=(-20, 1.5))
 LOOPS = dict(torch=-24, hum=-34, rain=-29, downpour=-25, crowd1=-29, crowd2=-27, kitchen=-33, water=-30, dawn=-28)
 
 def room(a, seconds, wet, dark=3500, seed=3):
@@ -26,7 +26,7 @@ def tape(a):
     """An old cassette: the motor wanders, the top has worn off."""
     t = np.arange(len(a)) / RATE; bend = .0016 * np.sin(2 * np.pi * .7 * t) + .00035 * np.sin(2 * np.pi * 6.3 * t + 1); b = np.interp(t + bend, t, a); return wireless(b, 130, 4300, 1.4, -47, 8)
 PLACE = dict(owl=lambda a: wireless(a, 95, 7000, 1.1, -56), dot=lambda a: room(a, .5, .1), mum=tape, abel=lambda a: room(a, .7, .16), ines=lambda a: room(a, .9, .17), maud=lambda a: room(a, .5, .13), rep=lambda a: room(wireless(a, 330, 3600, 1.8, -58), 1.6, .3), skip=lambda a: wireless(a, 380, 3000, 2.4, -38))
-CUT = dict(h3=(2.30, None), r1=(1.62, 7.35), t3=(.95, None), p5=(2.25, None), trailer6=(.55, None))   # stray words the voices added
+CUT = dict(h3=(2.30, None), r1=(1.62, 7.35), t3=(.95, None), p5=(2.25, None), trailer6=(.55, None), f1=(2.4, None), f2=(1.55, None), k2=(.95, None))   # stray words the voices added
 
 def speech(key, who):
     a = highpass(load(f'{raw}/voice/{key}.wav'), 60)

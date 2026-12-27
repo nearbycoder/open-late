@@ -17,12 +17,13 @@ export class Camera {
     this.a = { eye: new THREE.Vector3(), at: new THREE.Vector3() }; this.b = { eye: new THREE.Vector3(), at: new THREE.Vector3() }
     this.pad = { left: 0, right: 0, top: 0, bottom: 0 }
     this.special = null
+    this.centre = 0
   }
   fit(street, bench) { this.street = street; this.bench = bench; this.panTo.set(0, 0); this.pan.set(0, 0); this.zoom = this.zoomTo = 1 }
   // How far out the street view sits, and how far it may be pushed.
   frame() {
-    const s = this.street, half = this.camera.fov * rad / 2, W = s.wide * TILE, aspect = this.camera.aspect, tall = s.length
-    const across = W * .98 / (2 * Math.tan(half) * aspect), down = tall * .98 / (2 * Math.tan(half))
+    const s = this.street, half = this.camera.fov * rad / 2, W = s.wide * TILE, aspect = this.camera.aspect, tall = s.near - s.far
+    const across = W * .98 / (2 * Math.tan(half) * aspect), down = tall * .80 / (2 * Math.tan(half))
     // Wide screens show the whole district; tall ones show its height and slide sideways.
     const whole = Math.max(across, down), close = Math.min(across, down) * (aspect < 1 ? 1.06 : 1)
     const far = aspect < 1 ? Math.min(whole, close * 1.18) : whole * .93
@@ -34,7 +35,7 @@ export class Camera {
   }
   move(dx, dz) { const [x, z] = this.limits(); this.panTo.set(THREE.MathUtils.clamp(this.panTo.x + dx, -x, x), THREE.MathUtils.clamp(this.panTo.y + dz, -z, z)) }
   scale(k) { const f = this.frame(); this.zoomTo = THREE.MathUtils.clamp(this.zoomTo * k, Math.min(1, f.far / (f.whole * 1.02)), 3.4); this.move(0, 0) }
-  focus(x, z, zoom) { if (zoom) this.zoomTo = zoom; const s = this.street; this.panTo.set(x - s.wide * TILE / 2, z - s.length / 2); this.move(0, 0) }
+  focus(x, z, zoom) { if (zoom) this.zoomTo = zoom; const s = this.street; this.panTo.set(x - s.wide * TILE / 2, z - this.centre); this.move(0, 0) }
   metresPerPixel(height) { const f = this.frame(); return 2 * f.far / this.zoom * Math.tan(f.half) / height }
   update(dt, width, height) {
     const c = this.camera, s = this.street, g = this.bench.group.position, k = 1 - Math.exp(-dt * 7)
@@ -48,9 +49,11 @@ export class Camera {
     const pitch = 25 * rad
     this.a.at.set(g.x, g.y + 1.46, g.z - .18)
     this.a.eye.set(g.x, this.a.at.y + Math.sin(pitch) * need, this.a.at.z + Math.cos(pitch) * need)
-    // Outside.
-    const f = this.frame(), tilt = THREE.MathUtils.lerp(45, 38, THREE.MathUtils.clamp((this.zoom - 1) / 2, 0, 1)) * rad, d = f.far / this.zoom
-    this.b.at.set(s.wide * TILE / 2 + this.pan.x, 1.5, s.length / 2 + this.pan.y + 1)
+    // Outside. The nearest pavement sits just above the dock, and any room to spare goes to the skyline.
+    const f = this.frame(), slope = 42 * rad, low = Math.atan((height / 2 - this.pad.bottom + (this.pad.bottom - this.pad.top) * .3) / (height / 2) * Math.tan(half)), want = s.near - 1 - Math.cos(slope) * f.far + (1.5 + Math.sin(slope) * f.far) / Math.tan(slope + low)
+    this.centre = this.placed === s.length ? this.centre + (want - this.centre) * k : want; this.placed = s.length
+    const tilt = THREE.MathUtils.lerp(42, 35, THREE.MathUtils.clamp((this.zoom - 1) / 2, 0, 1)) * rad, d = f.far / this.zoom
+    this.b.at.set(s.wide * TILE / 2 + this.pan.x, 1.5, this.centre + this.pan.y)
     this.b.eye.set(this.b.at.x, this.b.at.y + Math.sin(tilt) * d, this.b.at.z + Math.cos(tilt) * d)
     const t = smooth(1 - this.mix)
     this.eye.lerpVectors(this.a.eye, this.b.eye, t); this.at.lerpVectors(this.a.at, this.b.at, smooth(Math.min(1, (1 - this.mix) * 1.15)))

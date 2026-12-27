@@ -3,12 +3,12 @@ import { K } from './city.js'
 import { gases, money } from './words.js'
 
 export class Outside {
-  constructor(game) { this.game = game; this.hand = -1; this.pick = -1; this.doing = null; this.over = -1; this.cursor = -1; this.asked = 0 }
+  constructor(game) { this.game = game; this.hand = -1; this.pick = -1; this.doing = null; this.over = -1; this.cursor = -1; this.asked = 0; this.looking = -1 }
   get city() { return this.game.city }
   spot(h) { return this.game.world.spot(h) }
   empty(h) { const c = this.city; return h < c.hook_count && !c.signs[h].on && !(c.hooks[h].kind === K.BOARD && c.hooks[h].grip > 0) }
   best() { const c = this.city; let best = -1, worth = 0; for (let h = 0; h < c.hook_count; h++) { if (!this.empty(h)) continue; const w = c.call('hook_worth', h); if (w > worth) { worth = w; best = h } } return best }
-  firstOnRack() { const c = this.city; for (let i = 0; i < K.RACK; i++) if (c.rack[i].on) return i; return -1 }
+  firstOnRack() { return this.game.hud.piles()[0]?.i ?? -1 }
   take(slot) { this.clear(); this.hand = this.city.rack[slot]?.on ? slot : -1; this.game.hud.stale = true }
   clear() { this.hand = this.pick = -1; this.doing = null; this.game.hud.card(-1) }
   // Everything a tap on a hook can mean, in the order people expect.
@@ -80,7 +80,8 @@ export class Outside {
     const c = this.city, w = this.game.world, m = w.markers, keys = ['keys', 'pad'].includes(this.game.device)
     if (this.hand >= 0 && !c.rack[this.hand].on) this.hand = -1
     m.begin()
-    const out = this.game.where === 'street' && c.mode !== 1 && !this.game.photo, look = this.over >= 0 ? this.over : keys ? this.cursor : this.pick
+    const out = this.game.where === 'street' && c.mode !== 1 && !this.game.photo, look = this.over >= 0 ? this.over : this.pick >= 0 ? this.pick : keys ? this.cursor : -1
+    this.looking = out && look >= 0 && c.signs[look].on ? look : -1
     if (out) {
       const placing = this.hand >= 0 || this.doing?.what === 'move', best = placing || c.coins >= c.call('glass_cost') ? this.best() : -1
       for (const s of w.street.shops) {
@@ -92,7 +93,7 @@ export class Outside {
       }
     }
     m.end(w.view.near)
-    w.wires.update(c, w.street, this.doing?.what === 'link' || (look >= 0 && c.signs[look]?.link), this.doing?.what === 'link' && this.over >= 0 && this.over !== this.doing.from && c.signs[this.over]?.on ? [this.doing.from, this.over] : null)
+    w.wires.update(c, w.street, this.doing?.what === 'link' ? null : this.looking >= 0 ? w.chain(c, this.looking) : [], this.doing?.what === 'link' && this.over >= 0 && this.over !== this.doing.from && c.signs[this.over]?.on ? [this.doing.from, this.over] : null)
     // Who would see it from here.
     if (!out || look < 0) w.reach.show(c, null)
     else if (this.hand >= 0 && !(c.hooks[look].kind === K.BOARD && c.hooks[look].grip > 0)) w.reach.show(c, look, c.call('sign_reach', this.hand), c.rack[this.hand].gas)

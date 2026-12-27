@@ -133,10 +133,18 @@ pub fn story_tick(mut c: City) {
 }
 
 /// Regulars who will follow you to the next district.
-pub fn regulars_due(c: City) -> u64 {
-    let n = 0.32 * c.nights.to_f64().sqrt() + 2.0 * c.district.to_f64() + 3.0
+pub fn regulars_due(c: City) -> u64 { following(c, c.nights) }
+priv fn following(c: City, nights: u64) -> u64 {
+    let n = 0.32 * nights.to_f64().sqrt() + 2.0 * c.district.to_f64() + 3.0
     if has(c, LETTERS) { n *= 1.5 }
     n.to_u64()
+}
+/// How many more full nights it takes before one more of them would follow.
+pub fn regulars_next(c: City) -> u64 {
+    let now = regulars_due(c)
+    let more: u64 = 1
+    while following(c, c.nights + more) <= now && more < 1000000 { more += 1 }
+    more
 }
 
 /// Lays out a district from scratch. Tools, gases, signatures and regulars stay.
