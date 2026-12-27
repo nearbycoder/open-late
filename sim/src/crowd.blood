@@ -58,6 +58,7 @@ pub fn spawn(mut c: City, tile: u64, want: u64, look: u32) -> u64 {
         c.streak[i] = 0
         c.tastes[i] = 0
         c.chased[i] = 0
+        c.extra[i] = 0
         c.seen[i] = 0
         c.hop[i] = tile.to_u32()
         c.look[i] = look | (random(mut c) * 255.0).to_u32()
@@ -156,10 +157,12 @@ pub fn walk_all(mut c: City, dt: f64) {
         c.hooks[h].inside = 0
         c.hooks[h].waiting = 0
     }
+    c.listening = 0
     for i in 0..FOLK {
         let g = c.goal[i].to_u64()
         if c.state[i] == INDOORS { c.hooks[g].inside += 1 }
         if c.state[i] == STANDING || c.state[i] == STARING { c.hooks[g].waiting += 1 }
+        if c.state[i] == LISTENING { c.listening += 1 }
     }
     for h in 0..c.hook_count {
         let n = (c.hooks[h].inside + c.hooks[h].waiting).to_f64()
@@ -173,7 +176,7 @@ pub fn walk_all(mut c: City, dt: f64) {
                 steps += if chartered(c, 2, C_DYNAMO) && c.chased[i] > 0 { 2.0 } else { 1.0 }
                 walk_one(mut c, i, dt)
             },
-            QUEUEING => mill(mut c, i, dt),
+            QUEUEING => queue_one(mut c, i, dt),
             _ => {
                 if c.state[i] == INDOORS && has(c, DYNAMO) && c.hooks[c.goal[i].to_u64()].trade == GOLD + 1 { steps += 6.0 }
                 rest_one(mut c, i, dt)
@@ -190,6 +193,24 @@ priv fn mill(mut c: City, i: u64, dt: f64) {
     c.vz[i] -= c.vz[i] * ease
 }
 
+/// Nobody waits all night for a tram.
+pub const PATIENCE: f32 = 18.0
+priv fn queue_one(mut c: City, i: u64, dt: f64) {
+    mill(mut c, i, dt)
+    c.timer[i] -= dt.to_f32()
+    if c.timer[i] > 0.0 { return }
+    // Heading home already: they find a cab.
+    if bound_for_bed(c, i) {
+        vanish(mut c, i)
+        return
+    }
+    let hook = c.goal[i].to_u64()
+    c.seen[i] = c.seen[i] | (1u64 << hook)
+    fall_out(mut c, i)
+    c.chased[i] = 0
+    if !choose(mut c, i) { go_home(mut c, i) }
+}
+
 // The timer an audience is given when the curtain comes down.
 pub const CURTAIN: f32 = -1000.0
 priv fn rest_one(mut c: City, i: u64, dt: f64) {
@@ -197,6 +218,10 @@ priv fn rest_one(mut c: City, i: u64, dt: f64) {
     c.timer[i] -= dt.to_f32()
     if c.timer[i] > 0.0 { return }
     let hook = c.goal[i].to_u64()
+    if c.state[i] == LISTENING {
+        heard_out(mut c, i)
+        return
+    }
     if c.state[i] == STARING {
         if has(c, SHOULDER) && choose(mut c, i) { return }
         go_home(mut c, i)
@@ -260,6 +285,7 @@ priv fn walk_one(mut c: City, i: u64, dt: f64) {
             return
         }
     }
+    if !home && stops_to_listen(mut c, i, at) { return }
     stride_to(mut c, i, at, hop, left == 0, goal, dt)
     if c.rain > 0.5 && !has(c, UMBRELLAS) && !home && !covered(c, at) && random(mut c) < dt * 0.035 { go_home(mut c, i) }
     if has(c, DANCERS) && c.streak[i] >= 3 && random(mut c) < dt * 0.4 { street_dance(mut c, i) }
@@ -366,10 +392,18 @@ priv fn stranded(mut c: City, i: u64, at: u64) {
 priv fn arrive(mut c: City, i: u64, hook: u64) {
     let h = c.hooks[hook]
     if c.signs[hook].on == 0 {
+        fall_out(mut c, i)
         if !choose(mut c, i) { go_home(mut c, i) }
         return
     }
     c.seen[i] = c.seen[i] | (1u64 << hook)
+    // A parade doesn't stop for a table. It takes its supper with it.
+    if marching(c, i) && h.kind != BOARD {
+        c.state[i] = STANDING
+        c.hooks[hook].waiting += 1
+        c.timer[i] = 0.25
+        return
+    }
     if h.kind == BOARD {
         c.state[i] = STARING
         c.timer[i] = 7.0
@@ -385,7 +419,7 @@ priv fn arrive(mut c: City, i: u64, hook: u64) {
         c.state[i] = INDOORS
         c.hooks[hook].inside += 1
         let stay: [f64; 3] = [3.0, 3.6, 2.6]
-        c.timer[i] = (stay[less(2, c.want[i].to_u64())] + random(mut c)).to_f32()
+        c.timer[i] = ((stay[less(2, c.want[i].to_u64())] + random(mut c)) * dwell(c, hook)).to_f32()
     } else {
         c.state[i] = STANDING
         c.hooks[hook].waiting += 1
@@ -409,6 +443,8 @@ priv fn finish(mut c: City, i: u64, hook: u64) {
     c.walk[i] += 1
     c.visits += 1
     c.signs[hook].visits += 1
+    c.signs[hook].idle = 0.0
+    if c.hooks[hook].fit == LOUNGE && !marching(c, i) { c.extra[i] += if has(c, CHAIRS) { 2 } else { 1 } }
     if c.walk[i].to_u64() > c.best_walk { c.best_walk = c.walk[i].to_u64() }
     if s.gas != VIOLET { c.tastes[i] = c.tastes[i] | bits.to_u32() }
     if carried { c.tastes[i] = c.tastes[i] | (1u32 << c.want[i]) }
@@ -437,22 +473,33 @@ priv fn finish(mut c: City, i: u64, hook: u64) {
     // Nobody is worn out by a chase: the stops along it come free.
     let rode = c.chased[i].to_u64()
     if carry_on(mut c, i, hook) { return }
-    let tired = c.walk[i].to_u64() >= stamina(c) + rode && c.look[i] & DOG == 0
+    let tired = c.walk[i].to_u64() >= stamina(c) + rode + less(8, c.extra[i].to_u64()) && c.look[i] & DOG == 0
     if tired || c.walk[i] >= 40 || !choose(mut c, i) { go_home(mut c, i) }
 }
 
 /// A chase throws people to its next sign, whatever they had in mind.
 priv fn carry_on(mut c: City, i: u64, hook: u64) -> bool {
     let link = c.signs[hook].link
+    // They've had their night. A chase lets go of them in the end.
+    if c.tastes[i] & COUNTED != 0 && c.chased[i] >= 6 && !marching(c, i) {
+        c.chased[i] = 0
+        c.walk[i] = 40
+        return false
+    }
     if link == 0 {
         if c.chased[i] >= 5 && chartered(c, 2, C_LAST) { last_dance(mut c, i, hook) }
+        fall_out(mut c, i)
         c.chased[i] = 0
         return false
     }
     let to = link - 1
-    if c.signs[to].on == 0 { return false }
+    if c.signs[to].on == 0 {
+        fall_out(mut c, i)
+        return false
+    }
     let again = c.seen[i] >> to & 1 == 1
     if again && (!chartered(c, 2, C_ROUND) || c.chased[i].to_u64() > 14) {
+        fall_out(mut c, i)
         c.chased[i] = 0
         return false
     }
@@ -472,7 +519,8 @@ priv fn sweep(mut c: City, i: u64, to: u64) {
     while near > 0 && n < 4 {
         let j = near - 1
         near = c.after[j].to_u64()
-        if c.chased[j] > 0 || (c.state[j] != WALKING && c.state[j] != HOMEWARD) || c.seen[j] >> to & 1 == 1 { continue }
+        // Not people who are done for the night.
+        if c.chased[j] > 0 || c.tastes[j] & COUNTED != 0 || c.walk[j] >= 40 || (c.state[j] != WALKING && c.state[j] != HOMEWARD) || c.seen[j] >> to & 1 == 1 { continue }
         c.chased[j] = 1
         c.goal[j] = to.to_u32()
         c.state[j] = WALKING

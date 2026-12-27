@@ -53,6 +53,8 @@ pub fn price(c: City, i: u64, hook: u64, tuned: bool) -> f64 {
     if has(c, COUPLES) && c.look[i] & PAIRED != 0 { sum *= 1.6 }
     if has(c, FAR_SHORE) && c.look[i] & FERRIED != 0 { sum *= 2.0 }
     if has(c, KITCHENS) && beside_other_trade(c, hook) { sum *= 1.35 }
+    if has(c, CANDLES) && sagging(c) { sum *= 2.0 }
+    sum *= fit_pay(c, hook)
     let links = less(12, c.chased[i].to_u64()).to_f64()
     if has(c, LONG_RELAY) { sum *= 1.0 + 0.12 * links }
     if chartered(c, 2, C_MOMENTUM) { sum *= 1.0 + 0.2 * links }
@@ -145,6 +147,8 @@ pub fn full_night(mut c: City, i: u64, hook: u64) {
     c.tastes[i] = c.tastes[i] | 8
     c.nights += 1
     c.nights_ever += 1
+    if c.fog > 0.4 { c.fog_nights += 1 }
+    if sagging(c) { c.fuse_nights += 1 }
     c.buzz = lower(1.5, c.buzz + 0.02)
     let gift = wage(c.district) * 4.0 * pay_scale(c)
     if chartered(c, 3, N_PARTY) { gift += wage(c.district) * 1.2 * pay_scale(c) * c.opened.to_f64() }

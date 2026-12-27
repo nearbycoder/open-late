@@ -48,8 +48,8 @@ for (const [, head, word, note, key, id] of src('tools.blood').matchAll(/^\/\/ (
   if (into === tools) assert.equal(Number(id), tools.length)
   into.push({ key, name: word, note })
 }
-assert.equal(tools.length, 84); assert.equal(charter.length, 24); assert.equal(ranks.length, 5)
-assert.equal(new Set([...tools, ...charter, ...ranks].map(t => t.name)).size, 113, 'Two upgrades share a name')
+assert.equal(tools.length, 96); assert.equal(charter.length, 24); assert.equal(ranks.length, 5)
+assert.equal(new Set([...tools, ...charter, ...ranks].map(t => t.name)).size, 125, 'Two upgrades share a name')
 const out = ['// Generated from the Blood sources by tools/bindings.mjs. Do not edit.']
 for (const [k, v] of Object.entries({ records, sizes, constants, tools, charter, ranks, drawers, branches })) out.push(`export const ${k} = ${JSON.stringify(v, null, Array.isArray(v) ? 1 : 0)}`)
 writeFileSync('web/layout.js', out.join('\n') + '\n')

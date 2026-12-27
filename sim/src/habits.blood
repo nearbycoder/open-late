@@ -1,0 +1,278 @@
+namespace sim
+
+// What a street learns to do. Each district after the first teaches one habit halfway
+// through, and every street after that keeps it: a busker to place, shops to fit out,
+// parades to lead, fog to see through, corners to hold and a fuse to choose.
+pub const LISTENING: u32 = 8
+// More bits of `look`.
+pub const HEARD: u32 = 2048
+pub const MARCHING: u32 = 4096
+
+pub const HABIT_STEP: u64 = 4
+priv fn taught(bit: u64) -> u64 {
+    match bit {
+        BUSKERS => 1,
+        FITTINGS => 2,
+        PARADES => 3,
+        FOG => 4,
+        LEASES => 5,
+        FUSEBOARD => 6,
+        _ => 0,
+    }
+}
+/// Whether this street has the habit yet. In the district that teaches it, only from the
+/// step that asks for it.
+pub fn habit(c: City, bit: u64) -> bool {
+    if !rule(c, bit) { return false }
+    c.mode != 0 || c.district != taught(bit) || c.step >= HABIT_STEP || c.ready == 1
+}
+
+// ---- the busker
+/// How many can stand and listen at once, and from how far off.
+pub fn busker_room(c: City) -> u64 { if has(c, FIDDLE) { 28 } else { 14 } }
+pub fn busker_reach(c: City) -> u64 { if has(c, FIDDLE) { 2 } else { 1 } }
+
+/// Moves the busker's pitch to the pavement in front of a hook. Free, as often as you like.
+pub fn place_busker(mut c: City, hook: u64) -> u32 {
+    if !habit(c, BUSKERS) || hook >= c.hook_count { return 0 }
+    let to = c.hooks[hook].tile + 1
+    if c.busker == to { return 0 }
+    c.busker = to
+    emit(mut c, EV_BUSKER, c.hooks[hook].x, c.hooks[hook].z, 0.0, hook)
+    1
+}
+priv fn tiles_apart(a: u64, b: u64) -> u64 {
+    let ax = a % W
+    let bx = b % W
+    let az = a / W
+    let bz = b / W
+    (if ax > bx { ax - bx } else { bx - ax }) + (if az > bz { az - bz } else { bz - az })
+}
+/// Someone walking past stops for a tune, once in a night.
+pub fn stops_to_listen(mut c: City, i: u64, at: u64) -> bool {
+    if c.busker == 0 || c.look[i] & HEARD != 0 || c.chased[i] > 0 || c.listening >= busker_room(c) { return false }
+    if tiles_apart(at, c.busker - 1) > busker_reach(c) || !habit(c, BUSKERS) { return false }
+    c.look[i] = c.look[i] | HEARD
+    c.state[i] = LISTENING
+    c.timer[i] = 2.6
+    c.listening += 1
+    true
+}
+/// A tune is worth a coin, one more stop, and a better mood for the next door.
+pub fn heard_out(mut c: City, i: u64) {
+    c.listened += 1
+    c.streak[i] += 1
+    c.extra[i] += 1
+    c.state[i] = WALKING
+    c.hop[i] = spot(c, i).to_u32()
+    let sum = wage(c.district) * (if has(c, HAT) { 3.0 } else { 1.0 }) * pay_scale(c)
+    earn(mut c, sum)
+    emit(mut c, EV_VISIT, c.px[i].to_f64(), c.pz[i].to_f64(), sum, 252)
+}
+
+// ---- fitting out a shop
+pub const COUNTER: u64 = 1
+pub const LOUNGE: u64 = 2
+pub fn fit_cost(c: City) -> f64 { (12.0 * wage(c.district)).floor() }
+/// A counter serves people fast for a little less each. A lounge keeps them, charges more,
+/// and sends them out fresh.
+pub fn fit_shop(mut c: City, hook: u64, kind: u64) -> u32 {
+    if !habit(c, FITTINGS) || hook >= c.hook_count || kind == 0 || kind > LOUNGE { return 0 }
+    let h = c.hooks[hook]
+    if h.kind != VENUE || h.level < 2 || h.fit == kind { return 0 }
+    let cost = fit_cost(c)
+    if c.coins < cost { return 2 }
+    c.coins -= cost
+    c.hooks[hook].fit = kind
+    emit(mut c, EV_FIT, h.x, h.z, kind.to_f64(), hook)
+    1
+}
+pub fn fitted(c: City) -> u64 {
+    let n: u64 = 0
+    for h in 0..c.hook_count { if c.hooks[h].fit > 0 { n += 1 } }
+    n
+}
+/// How long a stop lasts, against an ordinary shop.
+pub fn dwell(c: City, hook: u64) -> f64 {
+    match c.hooks[hook].fit {
+        COUNTER => if has(c, HATCH) { 0.28 } else { 0.45 },
+        LOUNGE => 1.6,
+        _ => 1.0,
+    }
+}
+pub fn fit_pay(c: City, hook: u64) -> f64 {
+    match c.hooks[hook].fit {
+        COUNTER => 0.85,
+        LOUNGE => 1.5,
+        _ => 1.0,
+    }
+}
+
+// ---- parades
+pub const PARADE_LENGTH: u64 = 3
+pub const PARADE_REST: f64 = 75.0
+const PARADE_FEW: u64 = 6
+priv fn chase_head(c: City, hook: u64) -> u64 {
+    let at = hook
+    for _i in 0..HOOKS {
+        let from: u64 = NONE
+        for k in 0..c.hook_count { if c.signs[k].on == 1 && c.signs[k].link == at + 1 { from = k } }
+        if from == NONE || from == hook { break }
+        at = from
+    }
+    at
+}
+pub fn chase_length(c: City, head: u64) -> u64 {
+    let n: u64 = 1
+    let at = head
+    while c.signs[at].link > 0 && n < HOOKS {
+        at = c.signs[at].link - 1
+        if at == head { break }
+        n += 1
+    }
+    n
+}
+priv fn within_earshot(c: City, i: u64, head: u64) -> bool {
+    let s = c.state[i]
+    if (s != WALKING && s != STANDING && s != HOMEWARD && s != LISTENING) || c.walk[i] >= 40 { return false }
+    let far: u64 = if has(c, DRUM) { 16 } else { 8 }
+    to_hook(c, head, spot(c, i)) <= far
+}
+pub fn parade_crowd(c: City, hook: u64) -> u64 {
+    if hook >= c.hook_count || c.signs[hook].on == 0 { return 0 }
+    let head = chase_head(c, hook)
+    let n: u64 = 0
+    for i in 0..FOLK { if within_earshot(c, i, head) { n += 1 } }
+    n
+}
+/// Everyone within earshot of the first sign of a chase falls in and walks the whole of it.
+/// 0 not here, 1 off they go, 2 the chase is too short, 3 still resting, 4 nobody about.
+pub fn start_parade(mut c: City, hook: u64) -> u32 {
+    if !habit(c, PARADES) || hook >= c.hook_count || c.signs[hook].on == 0 || c.hooks[hook].kind == BOARD { return 0 }
+    let head = chase_head(c, hook)
+    if chase_length(c, head) < PARADE_LENGTH { return 2 }
+    if c.parade_rest > 0.0 { return 3 }
+    let n = parade_crowd(c, head)
+    if n < PARADE_FEW { return 4 }
+    for i in 0..FOLK {
+        if !within_earshot(c, i, head) { continue }
+        c.look[i] = c.look[i] | MARCHING
+        c.goal[i] = head.to_u32()
+        c.state[i] = WALKING
+        c.hop[i] = spot(c, i).to_u32()
+        c.chased[i] = 1
+        c.seen[i] = 0
+        c.timer[i] = 0.0
+    }
+    c.parade_rest = PARADE_REST
+    c.parade_at = head + 1
+    emit(mut c, EV_PARADE, c.hooks[head].x, c.hooks[head].z, n.to_f64(), head)
+    1
+}
+pub fn marching(c: City, i: u64) -> bool { c.look[i] & MARCHING != 0 }
+/// The end of the route: everybody pays for the pleasure of it.
+pub fn fall_out(mut c: City, i: u64) {
+    if !marching(c, i) { return }
+    c.look[i] = c.look[i] & ~MARCHING
+    if c.chased[i] < 2 { return }
+    c.paraded += 1
+    // Anyone who had already had their night goes home on the end of it.
+    if c.tastes[i] & 8 != 0 { c.walk[i] = 40 } else { c.extra[i] += 1 }
+    let sum = wage(c.district) * 0.8 * less(10, c.chased[i].to_u64()).to_f64() * (if has(c, STREAMERS) { 2.0 } else { 1.0 }) * pay_scale(c)
+    earn(mut c, sum)
+    emit(mut c, EV_VISIT, c.px[i].to_f64(), c.pz[i].to_f64(), sum, 251)
+}
+
+// ---- fog
+pub fn fog_tick(mut c: City, dt: f64) {
+    if !habit(c, FOG) {
+        c.fog = upper(0.0, c.fog - dt * 0.3)
+        return
+    }
+    c.fog_clock += dt
+    if c.fog_clock >= 110.0 { c.fog_clock -= 110.0 }
+    let was = c.fog
+    c.fog = bound(c.fog + (if c.fog_clock < 55.0 { dt * 0.2 } else { -dt * 0.2 }), 0.0, 1.0)
+    if was < 0.4 && c.fog >= 0.4 { emit(mut c, EV_FOG, 0.0, 0.0, 1.0, 0) }
+    if was >= 0.4 && c.fog < 0.4 { emit(mut c, EV_FOG, 0.0, 0.0, 0.0, 0) }
+}
+/// Gold carries through fog. Every other colour is swallowed.
+pub fn through_fog(c: City, gas: u64) -> f64 {
+    if c.fog <= 0.0 || answers(gas) & 2 != 0 { return 1.0 }
+    1.0 - c.fog * (if has(c, FOG_LAMPS) { 0.2 } else { 0.5 })
+}
+
+// ---- Halcyon's leases
+pub fn lease_wait(c: City) -> f64 { if has(c, TENANTS) { 150.0 } else { 75.0 } }
+priv fn boards_up(c: City) -> u64 {
+    let n: u64 = 0
+    for h in 0..c.hook_count { if c.hooks[h].kind == BOARD { n += 1 } }
+    n
+}
+/// A sign nobody has stopped at for a while is a corner Halcyon can rent.
+pub fn lease_tick(mut c: City, dt: f64) {
+    if !habit(c, LEASES) { return }
+    c.held += if hung(c) >= 8 { dt } else { 0.0 }
+    c.lease_rest = upper(0.0, c.lease_rest - dt)
+    let quiet: u64 = NONE
+    let longest = lease_wait(c)
+    for h in 0..c.hook_count {
+        if c.signs[h].on == 0 || c.hooks[h].kind != VENUE { continue }
+        c.signs[h].idle += dt
+        if c.signs[h].idle > longest {
+            longest = c.signs[h].idle
+            quiet = h
+        }
+    }
+    if quiet == NONE || c.lease_rest > 0.0 || boards_up(c) >= 4 { return }
+    let _r = drop_sign(mut c, quiet)
+    c.hooks[quiet].kind = BOARD
+    c.hooks[quiet].grip = 0.7
+    c.hooks[quiet].y = 2.1
+    c.signs[quiet] = Sign { on: 1, gas: VIOLET, owner: 3, clean: 1.0, lit: 0.3, reach: 9.0 }
+    c.lease_rest = 45.0
+    c.held = 0.0
+    emit(mut c, EV_LEASE, c.hooks[quiet].x, c.hooks[quiet].z, 0.0, quiet)
+}
+
+// ---- the fuse board
+/// Which appetite's signs keep their light when the grid sags.
+pub fn set_fuse(mut c: City, kind: u64) -> u32 {
+    if !habit(c, FUSEBOARD) || kind > 2 || kind == c.fuse { return 0 }
+    c.fuse = kind
+    1
+}
+pub fn sagging(c: City) -> bool { c.sag > 0.3 }
+pub fn fused(c: City, gas: u64) -> f64 {
+    if !sagging(c) || !habit(c, FUSEBOARD) { return c.share }
+    let bits = 1u64 << c.fuse
+    if has(c, SPARE_FUSE) { bits = bits | (1u64 << ((c.fuse + 1) % 3)) }
+    if answers(gas) & bits != 0 { 1.0 } else { c.share * 0.35 }
+}
+
+test "a habit starts when its step does, and is kept afterwards" {
+    let c = City { district: 1, rules: BUSKERS }
+    assert !habit(c, BUSKERS)
+    c.step = HABIT_STEP
+    assert habit(c, BUSKERS)
+    c.step = 0
+    c.district = 4
+    assert habit(c, BUSKERS)
+    assert !habit(c, FOG)
+}
+test "gold shines through fog and blue does not" {
+    let c = City { fog: 1.0 }
+    assert through_fog(c, GOLD) == 1.0
+    assert through_fog(c, ARGON) == 0.5
+    c.tools[FOG_LAMPS] = 1
+    assert through_fog(c, ARGON) == 0.8
+}
+test "one fuse keeps one colour" {
+    let c = City { district: 6, step: 4, rules: FUSEBOARD, sag: 1.0, share: 0.5, fuse: 2 }
+    assert fused(c, ARGON) == 1.0
+    assert fused(c, NEON) < 0.2
+    assert fused(c, ROSE) == 1.0
+    c.tools[SPARE_FUSE] = 1
+    assert fused(c, NEON) == 1.0
+    assert fused(c, GOLD) < 0.2
+}

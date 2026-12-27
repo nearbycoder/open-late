@@ -143,7 +143,17 @@ priv fn reach_tile(mut c: City, mut queue: [u32; 1664], write: u64, base: u64, t
 }
 
 pub fn district_rules(d: u64) -> u64 {
-    let rules: [u64; 8] = [0, RAIN, RAIN | SHOWS, TRAMS | SHOWS, DRAWBRIDGE | RAIN, RIVAL | TRAMS, BROWNOUT | RAIN, SKYLINE | TRAMS | DRAWBRIDGE | RIVAL | RAIN]
+    let kept = BUSKERS | FITTINGS | PARADES
+    let rules: [u64; 8] = [
+        0,
+        RAIN | BUSKERS,
+        RAIN | SHOWS | BUSKERS | FITTINGS,
+        TRAMS | SHOWS | kept,
+        DRAWBRIDGE | RAIN | FOG | kept,
+        RIVAL | TRAMS | LEASES | kept,
+        BROWNOUT | RAIN | FUSEBOARD | kept,
+        SKYLINE | TRAMS | DRAWBRIDGE | RIVAL | RAIN | kept,
+    ]
     rules[d]
 }
 

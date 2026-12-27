@@ -188,6 +188,9 @@ pub fn tick(mut c: City, dt: f64) {
     water_tick(mut c, dt)
     trams_tick(mut c, dt)
     boards_tick(mut c, dt)
+    lease_tick(mut c, dt)
+    fog_tick(mut c, dt)
+    c.parade_rest = upper(0.0, c.parade_rest - dt)
     walk_all(mut c, dt)
     crew_tick(mut c, dt)
     requests_tick(mut c, dt)
@@ -198,13 +201,15 @@ pub fn tick(mut c: City, dt: f64) {
     night_tick(mut c)
 }
 
-/// What the block took while you were out: a share of its usual income, for two hours at
-/// most. Nobody has to wait for anything; this is only so coming back feels like coming back.
+/// What the block took while you were out: a welcome back, and never a reason to go away.
+/// It can't be more than a tenth of what this district has made, nor more than what is
+/// already in the till, unless the till is all but empty.
 pub fn offline(mut c: City, seconds: f64) -> f64 {
     if !finite(seconds) || seconds < 60.0 || c.mode == 1 { return 0.0 }
-    let sum = (lower(7200.0, seconds) * upper(0.0, c.income) * 0.35).floor()
-    earn(mut c, sum)
-    c.made_clock = 0.0
+    let took = lower(7200.0, seconds) * upper(0.0, c.income) * 0.35
+    let most = lower(c.earned * 0.1, upper(c.coins, c.income * 60.0))
+    let sum = lower(took, most).floor()
+    gift(mut c, sum)
     sum
 }
 
@@ -215,7 +220,7 @@ pub fn restore(mut c: City) -> u32 {
     if c.district >= DISTRICTS || c.furthest >= DISTRICTS || c.furthest < c.district { return 0 }
     if c.mode > 3 || c.won > 1 || c.step >= STEPS + 1 || c.build > 3 || c.ready > 1 { return 0 }
     if c.mode >= 2 && c.won == 0 { return 0 }
-    if c.night > 100000 || c.rules > 2047 || c.medals > 63 { return 0 }
+    if c.night > 100000 || c.rules > 131071 || c.medals > 63 { return 0 }
     let money: [f64; 6] = [c.coins, c.earned, c.lifetime, c.income, c.buzz, c.clock]
     for m in money { if !finite(m) || m < 0.0 { return 0 } }
     if c.coins > CAP || c.buzz > 1.5 || c.regulars > 1000000 { return 0 }
@@ -255,6 +260,13 @@ pub fn restore(mut c: City) -> u32 {
         c.hooks[i].takings = s.takings
         c.hooks[i].open = if s.level > 0 { 1.0 } else { 0.0 }
         c.hooks[i].show = bound(s.show, 0.0, 42.0)
+        c.hooks[i].fit = if s.level >= 2 && c.hooks[i].kind == VENUE { less(LOUNGE, s.fit) } else { 0 }
+        // A corner Halcyon has rented since.
+        if s.kind == BOARD && c.hooks[i].kind == VENUE && rule(c, LEASES) {
+            c.hooks[i].kind = BOARD
+            c.hooks[i].y = 2.1
+            c.hooks[i].fit = 0
+        }
         if c.hooks[i].kind == BOARD {
             c.hooks[i].grip = bound(s.grip, 0.0, 1.0)
             if s.kind == VENUE {
@@ -275,6 +287,14 @@ pub fn restore(mut c: City) -> u32 {
     c.sag_clock = bound(c.sag_clock, 0.0, 78.0)
     c.ferry = bound(c.ferry, 0.0, 40.0)
     c.dawn = bound(c.dawn, 0.0, DAWN_LENGTH)
+    c.fog = bound(c.fog, 0.0, 1.0)
+    c.fog_clock = bound(c.fog_clock, 0.0, 110.0)
+    c.parade_rest = bound(c.parade_rest, 0.0, PARADE_REST)
+    c.lease_rest = bound(c.lease_rest, 0.0, 45.0)
+    c.held = bound(c.held, 0.0, 100000.0)
+    c.fuse = less(2, c.fuse)
+    c.listening = 0
+    if c.busker > TILES || (c.busker > 0 && !walkable(c, c.busker - 1)) { c.busker = 0 }
     c.bending = 0
     c.dots = 0
     c.serial = 0

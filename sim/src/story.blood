@@ -15,31 +15,41 @@ pub const ASK_PYLONS: u64 = 10
 pub const ASK_GROWN: u64 = 11
 pub const ASK_WISHES: u64 = 12
 pub const ASK_RIDES: u64 = 13
-pub const STEPS: u64 = 5
+pub const ASK_LISTENED: u64 = 14
+pub const ASK_FITTED: u64 = 15
+pub const ASK_PARADED: u64 = 16
+pub const ASK_FOGGED: u64 = 17
+pub const ASK_HELD: u64 = 18
+pub const ASK_FUSED: u64 = 19
+pub const ASK_TALL: u64 = 20
+pub const STEPS: u64 = 7
+/// Harrow Street is short. Everywhere else has seven things to ask, and the fifth is
+/// always something the street has never done before.
+pub fn steps_in(d: u64) -> u64 { if d == 0 { 5 } else { STEPS } }
 
 /// What a step asks for, and how much of it.
 pub fn asks(d: u64, step: u64) -> (u64, u64) {
-    let kinds: [u64; 40] = [
-        ASK_SIGNS, ASK_SHOPS, ASK_TOOL, ASK_SHOPS, ASK_NIGHTS,
-        ASK_SHOPS, ASK_WISHES, ASK_NIGHTS, ASK_WISHES, ASK_NIGHTS,
-        ASK_SHOPS, ASK_CHASE, ASK_WALK, ASK_GROWN, ASK_NIGHTS,
-        ASK_RIDES, ASK_SHOPS, ASK_RIDES, ASK_GROWN, ASK_NIGHTS,
-        ASK_SHOPS, ASK_FERRIES, ASK_GROWN, ASK_FERRIES, ASK_NIGHTS,
-        ASK_SHOPS, ASK_BOARDS, ASK_GROWN, ASK_NIGHTS, ASK_BOARDS,
-        ASK_SHOPS, ASK_SAGS, ASK_TOOL, ASK_GROWN, ASK_NIGHTS,
-        ASK_SHOPS, ASK_PYLONS, ASK_NIGHTS, ASK_PYLONS, ASK_PYLONS,
+    let kinds: [u64; 56] = [
+        ASK_SIGNS, ASK_SHOPS, ASK_TOOL, ASK_SHOPS, ASK_NIGHTS, 0, 0,
+        ASK_SHOPS, ASK_WISHES, ASK_NIGHTS, ASK_WISHES, ASK_LISTENED, ASK_GROWN, ASK_NIGHTS,
+        ASK_SHOPS, ASK_CHASE, ASK_WALK, ASK_NIGHTS, ASK_FITTED, ASK_LISTENED, ASK_NIGHTS,
+        ASK_RIDES, ASK_SHOPS, ASK_RIDES, ASK_TALL, ASK_PARADED, ASK_NIGHTS, ASK_PARADED,
+        ASK_SHOPS, ASK_FERRIES, ASK_TALL, ASK_FERRIES, ASK_FOGGED, ASK_NIGHTS, ASK_FOGGED,
+        ASK_SHOPS, ASK_BOARDS, ASK_TALL, ASK_NIGHTS, ASK_HELD, ASK_NIGHTS, ASK_BOARDS,
+        ASK_SHOPS, ASK_SAGS, ASK_TOOL, ASK_NIGHTS, ASK_FUSED, ASK_NIGHTS, ASK_FUSED,
+        ASK_SHOPS, ASK_PYLONS, ASK_LISTENED, ASK_PARADED, ASK_PYLONS, ASK_NIGHTS, ASK_PYLONS,
     ]
-    let counts: [u64; 40] = [
-        1, 3, ARGON_GAS, 8, 300,
-        5, 1, 550, 4, 1700,
-        6, 5, 7, 9, 1800,
-        40, 8, 300, 8, 1900,
-        8, 3, 9, 12, 4000,
-        8, 1, 9, 3300, 3,
-        9, 1, PLATES, 12, 3300,
-        10, 4, 700, 8, 12,
+    let counts: [u64; 56] = [
+        1, 3, ARGON_GAS, 8, 420, 0, 0,
+        6, 2, 1200, 3, 250, 9, 2000,
+        7, 5, 7, 1400, 4, 500, 2200,
+        80, 8, 1800, 5, 80, 1500, 480,
+        9, 4, 6, 9, 400, 2500, 1300,
+        9, 1, 6, 2700, 200, 2500, 3,
+        10, 1, PLATES, 2600, 260, 2800, 560,
+        11, 4, 500, 400, 8, 2800, 12,
     ]
-    let i = less(7, d) * STEPS + less(4, step)
+    let i = less(7, d) * STEPS + less(steps_in(d) - 1, step)
     (kinds[i], counts[i])
 }
 
@@ -47,7 +57,7 @@ pub fn asks(d: u64, step: u64) -> (u64, u64) {
 pub fn progress(c: City, step: u64) -> u64 {
     let (kind, _n) = asks(c.district, step)
     let n = tally(c, step)
-    if kind == ASK_NIGHTS || kind == ASK_RIDES || kind == ASK_FERRIES || kind == ASK_SAGS || kind == ASK_WISHES { return if n > c.mark { n - c.mark } else { 0 } }
+    if kind == ASK_NIGHTS || kind == ASK_RIDES || kind == ASK_FERRIES || kind == ASK_SAGS || kind == ASK_WISHES || kind == ASK_LISTENED || kind == ASK_PARADED || kind == ASK_FOGGED || kind == ASK_FUSED { return if n > c.mark { n - c.mark } else { 0 } }
     n
 }
 priv fn tally(c: City, step: u64) -> u64 {
@@ -62,9 +72,16 @@ priv fn tally(c: City, step: u64) -> u64 {
         ASK_SAGS => c.night,
         ASK_FERRIES => c.ferry_load,
         ASK_PYLONS => c.pylon_lit,
-        ASK_GROWN => grown(c),
+        ASK_GROWN => grown(c, 2),
+        ASK_TALL => grown(c, 3),
         ASK_WISHES => c.wants_done,
         ASK_RIDES => c.rides,
+        ASK_LISTENED => c.listened,
+        ASK_FITTED => fitted(c),
+        ASK_PARADED => c.paraded,
+        ASK_FOGGED => c.fog_nights,
+        ASK_HELD => c.held.to_u64(),
+        ASK_FUSED => c.fuse_nights,
         _ => 0,
     }
 }
@@ -84,10 +101,10 @@ pub fn longest_chase(c: City) -> u64 {
     }
     best
 }
-/// Shops that have been busy enough to grow a second level.
-priv fn grown(c: City) -> u64 {
+/// Shops that have been busy enough to grow this far.
+priv fn grown(c: City, level: u64) -> u64 {
     let n: u64 = 0
-    for h in 0..c.hook_count { if is_shop(c.hooks[h]) && c.hooks[h].level >= 2 { n += 1 } }
+    for h in 0..c.hook_count { if is_shop(c.hooks[h]) && c.hooks[h].level >= level { n += 1 } }
     n
 }
 priv fn boards_down(c: City) -> u64 {
@@ -104,11 +121,12 @@ pub fn story_tick(mut c: City) {
     if !done { return }
     if c.district == 6 && kind == ASK_SAGS { c.truth = 1 }
     c.step += 1
-    c.mark = tally(c, less(STEPS - 1, c.step))
+    c.held = 0.0
+    c.mark = tally(c, less(steps_in(c.district) - 1, c.step))
     gift(mut c, wage(c.district) * 30.0)
     emit(mut c, EV_STEP, 0.0, 0.0, 0.0, c.step)
-    if c.step >= STEPS {
-        c.step = STEPS - 1
+    if c.step >= steps_in(c.district) {
+        c.step = steps_in(c.district) - 1
         c.ready = 1
         emit(mut c, EV_READY, 0.0, 0.0, 0.0, c.district)
     }
@@ -161,6 +179,19 @@ pub fn settle_in(mut c: City, d: u64, plan: Vec<str>) {
     c.pylon_count = 0
     c.pylon_lit = 0
     c.pylon_charge = [0.0; 12]
+    c.busker = 0
+    c.listening = 0
+    c.listened = 0
+    c.parade_rest = 0.0
+    c.parade_at = 0
+    c.paraded = 0
+    c.fog = 0.0
+    c.fog_clock = 0.0
+    c.fog_nights = 0
+    c.lease_rest = 30.0
+    c.held = 0.0
+    c.fuse = 0
+    c.fuse_nights = 0
     c.arm = 0.0
     c.crew = 0.0
     c.signs = [Sign {}; 48]
@@ -203,8 +234,10 @@ pub fn raise_pylons(mut c: City) {
         let z = (0.5 - c.strokes[base + dot * 2 + 1].to_f64()) * (c.tall - 3).to_f64() + 1.5
         let best: u64 = 0
         let near: f64 = 1000000.0
-        for t in 0..TILES {
-            if !walkable(c, t) || c.tiles[t].to_u64() == BRIDGE || pylon_at(c, t, k) { continue }
+        // Always at the foot of a hook, so there is always a sign that can call people to it.
+        for h in 0..c.hook_count {
+            let t = c.hooks[h].tile
+            if c.hooks[h].kind == BOARD || pylon_at(c, t, k) { continue }
             let d = sq(tile_x(t) - x) + sq(tile_z(t) - z)
             if d < near {
                 near = d
@@ -300,8 +333,9 @@ pub fn lights_out(mut c: City) -> u32 {
 // After dawn: any district again, or a seeded night with a rule of its own.
 pub const MEDALS: u64 = 6
 pub fn night_rules(kind: u64) -> u64 {
+    let kept = BUSKERS | FITTINGS | PARADES
     let rules: [u64; 6] = [NO_GRID, FEW_SIGNS, HARD_RAIN, RIVAL, RUSH | BROWNOUT, NO_GRID | HARD_RAIN | SHOWS]
-    rules[less(5, kind)]
+    rules[less(5, kind)] | kept
 }
 pub fn night_goal(kind: u64) -> u64 {
     let goals: [u64; 6] = [120, 160, 180, 200, 240, 300]

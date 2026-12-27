@@ -14,7 +14,7 @@ pub const FOLK: u64 = 640
 pub const GATES: u64 = 10
 pub const RACK: u64 = 8
 pub const STAMPS: u64 = 8
-pub const TOOLS: u64 = 84
+pub const TOOLS: u64 = 96
 pub const CHARTER: u64 = 24
 pub const RANKS: u64 = 5
 pub const DOTS: u64 = 64
@@ -63,6 +63,12 @@ pub const NO_GRID: u64 = 128
 pub const FEW_SIGNS: u64 = 256
 pub const HARD_RAIN: u64 = 512
 pub const RUSH: u64 = 1024
+pub const BUSKERS: u64 = 2048
+pub const FITTINGS: u64 = 4096
+pub const PARADES: u64 = 8192
+pub const FOG: u64 = 16384
+pub const LEASES: u64 = 32768
+pub const FUSEBOARD: u64 = 65536
 
 /// One length of bent glass. Its outline is kept beside it in City.strokes.
 @repr(C) @derive(Copy)
@@ -91,6 +97,8 @@ pub struct Sign {
     watts: f64 = 0.0
     // People gathered under it, smoothed for the renderer.
     crowd: f64 = 0.0
+    // Seconds since anybody stopped here.
+    idle: f64 = 0.0
 }
 
 /// A bracket or post where a sign can hang, and the shop beneath it if there is one.
@@ -118,6 +126,8 @@ pub struct Hook {
     grip: f64 = 0.0
     // Seconds until the next show lets out.
     show: f64 = 0.0
+    // 0 as it came, 1 a counter, 2 a lounge.
+    fit: u64 = 0
 }
 
 @repr(C) @derive(Copy)
@@ -151,7 +161,7 @@ pub struct City {
     regulars: u64 = 0
     regulars_ever: u64 = 0
     income: f64 = 0.0
-    tools: [u64; 84] = [0; 84]
+    tools: [u64; 96] = [0; 96]
     charter: [u64; 24] = [0; 24]
     // 0 none, 1 magnet, 2 current, 3 neighbourhood.
     build: u64 = 0
@@ -207,6 +217,20 @@ pub struct City {
     ferry: f64 = 0.0
     ferry_load: u64 = 0
     bus: f64 = 0.0
+    // Habits. The busker's tile, plus one, and who has stopped to listen.
+    busker: u64 = 0
+    listening: u64 = 0
+    listened: u64 = 0
+    parade_rest: f64 = 0.0
+    parade_at: u64 = 0
+    paraded: u64 = 0
+    fog: f64 = 0.0
+    fog_clock: f64 = 0.0
+    fog_nights: u64 = 0
+    lease_rest: f64 = 0.0
+    held: f64 = 0.0
+    fuse: u64 = 0
+    fuse_nights: u64 = 0
     // The skyline sign.
     pylons: [u64; 12] = [0; 12]
     pylon_charge: [f64; 12] = [0.0; 12]
@@ -260,7 +284,7 @@ pub struct City {
     timer: [f32; 640] = [0.0; 640]
     lane: [f32; 640] = [0.0; 640]
     // 0 absent, 1 walking, 2 at a stop, 3 going home, 4 waiting for a tram, 5 aboard,
-    // 6 staring at a board, 7 indoors.
+    // 6 staring at a board, 7 indoors, 8 listening to the busker.
     state: [u32; 640] = [0; 640]
     want: [u32; 640] = [0; 640]
     goal: [u32; 640] = [0; 640]
@@ -271,6 +295,8 @@ pub struct City {
     look: [u32; 640] = [0; 640]
     hop: [u32; 640] = [0; 640]
     chased: [u32; 640] = [0; 640]
+    // Stops this person has been given on top of their own legs.
+    extra: [u32; 640] = [0; 640]
     seen: [u64; 640] = [0; 640]
     // Per-tile lists of people, for keeping them out of each other's coats.
     head: [u32; 416] = [0; 416]
@@ -312,6 +338,11 @@ pub const EV_SHAPE: u64 = 28
 pub const EV_JACKPOT: u64 = 29
 pub const EV_MEDAL: u64 = 30
 pub const EV_FIZZ: u64 = 31
+pub const EV_BUSKER: u64 = 32
+pub const EV_FIT: u64 = 33
+pub const EV_PARADE: u64 = 34
+pub const EV_FOG: u64 = 35
+pub const EV_LEASE: u64 = 36
 
 pub fn emit(mut c: City, kind: u64, x: f64, z: f64, value: f64, which: u64) {
     c.signals[c.serial % 64] = Signal { kind, x, z, value, which }
@@ -322,6 +353,7 @@ pub fn lower(a: f64, b: f64) -> f64 { if a < b { a } else { b } }
 pub fn upper(a: f64, b: f64) -> f64 { if a > b { a } else { b } }
 pub fn bound(x: f64, lo: f64, hi: f64) -> f64 { lower(hi, upper(lo, x)) }
 pub fn less(a: u64, b: u64) -> u64 { if a < b { a } else { b } }
+pub fn upper_of(a: u64, b: u64) -> u64 { if a > b { a } else { b } }
 pub fn sq(x: f64) -> f64 { x * x }
 pub fn finite(x: f64) -> bool { x == x && x.abs() < 1000000000000000000000.0 }
 

@@ -120,6 +120,7 @@ pub fn rewire(mut c: City, dt: f64) {
         if c.rain > 0.0 && !covered(c, h.tile) {
             if has(c, PUDDLES) { reach += 4.0 * c.rain } else if !has(c, HOODS) { reach -= 2.2 * c.rain }
         }
+        reach *= through_fog(c, s.gas)
         if s.gas == VIOLET || (chartered(c, 1, M_SPECTACLE) && i == finest) { reach = 60.0 }
         c.signs[i].lure = pull
         c.signs[i].reach = upper(2.0, reach)
@@ -176,6 +177,7 @@ pub fn hang(mut c: City, slot: u64, hook: u64, owner: u64) -> u32 {
     fresh.link = if swap { old.link } else { 0 }
     fresh.age = 0.0
     fresh.wear = 0.0
+    fresh.idle = 0.0
     fresh.visits = 0
     c.coins -= cost
     c.signs[hook] = fresh
@@ -197,6 +199,8 @@ pub fn move_sign(mut c: City, from: u64, to: u64) -> u32 {
     let a = c.signs[from]
     let b = c.signs[to]
     a.link = b.link
+    a.idle = 0.0
+    b.idle = 0.0
     b.link = c.signs[from].link
     let form: [f32; 128] = [0.0; 128]
     for i in 0..128u64 { form[i] = c.strokes[to * 128 + i] }
@@ -291,7 +295,7 @@ pub fn glow(mut c: City, dt: f64) {
             continue
         }
         let level: [f64; 3] = [0.45, 1.0, 1.5]
-        let want = level[c.signs[i].bright] * c.share * (1.0 - 0.5 * c.signs[i].wear)
+        let want = level[c.signs[i].bright] * fused(c, c.signs[i].gas) * (1.0 - 0.5 * c.signs[i].wear)
         c.signs[i].lit += (want - c.signs[i].lit) * ease
         if c.rain > 0.3 && !covered(c, c.hooks[i].tile) && !has(c, POLISH) {
             let was = c.signs[i].wear

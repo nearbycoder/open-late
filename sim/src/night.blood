@@ -24,7 +24,8 @@ pub fn arrivals(c: City, gate: u64) -> f64 {
     if has(c, LANTERNS) && c.rain > 0.4 { rate *= 1.5 }
     if c.mode == 1 { rate *= 3.0 }
     if rule(c, RUSH) { rate *= 1.8 }
-    rate
+    // A street's mouth is only so wide.
+    lower(5.0, rate)
 }
 
 priv fn hungry_for(mut c: City) -> u64 {
@@ -95,7 +96,7 @@ pub fn shows_tick(mut c: City, dt: f64) {
 
 // Trams run round their stops on a viaduct. Position is a stop number and a fraction.
 const GOING_HOME: u32 = 64
-pub const TRAM_ROOM: u64 = 40
+pub const TRAM_ROOM: u64 = 60
 pub fn board_queue(mut c: City, i: u64, field: u64, at: u64) {
     let best: u64 = 255
     let to: u64 = 0
@@ -109,8 +110,10 @@ pub fn board_queue(mut c: City, i: u64, field: u64, at: u64) {
     // Someone on their way home stays on their way home after the ride.
     let home: u32 = if c.state[i] == HOMEWARD { GOING_HOME } else { 0 }
     c.state[i] = QUEUEING
+    c.timer[i] = PATIENCE
     c.next[i] = to.to_u32() | home
 }
+pub fn bound_for_bed(c: City, i: u64) -> bool { c.next[i] & GOING_HOME != 0 }
 pub fn tram_count(c: City) -> u64 { if c.stop_count < 2 { 0 } else if has(c, TRAM_TWO) { 2 } else { 1 } }
 
 /// Where a tram is, in tiles.
@@ -215,7 +218,7 @@ pub fn water_tick(mut c: City, dt: f64) {
     c.bridge_lift = bound(c.bridge_lift + (if c.bridge_up == 1 { dt } else { -dt }) * 0.5, 0.0, 1.0)
     let was = c.ferry
     let passing = ferry_passing(c)
-    c.ferry = upper(0.0, c.ferry - dt)
+    c.ferry = upper(0.0, c.ferry - dt * (if has(c, FOGHORN) && c.fog > 0.4 && !passing { 2.0 } else { 1.0 }))
     if passing && !ferry_passing(c) {
         // Out the far side: the second pier gets its share, and the bridges can come down.
         for g in 0..c.gate_count { if c.tiles[c.gates[g]].to_u64() == FERRY && c.gates[g] % W != 0 { land(mut c, c.gates[g]) } }
@@ -277,6 +280,10 @@ pub fn boards_tick(mut c: City, dt: f64) {
         c.hooks[h].kind = VENUE
         c.hooks[h].y = 1.42
         c.signs[h] = Sign {}
+        if has(c, SIT_IN) {
+            c.hooks[h].level = upper_of(2, c.hooks[h].level)
+            c.hooks[h].patrons += 14
+        }
         emit(mut c, EV_BOARD, c.hooks[h].x, c.hooks[h].z, 0.0, h)
     }
 }

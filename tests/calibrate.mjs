@@ -9,12 +9,12 @@ import { readFileSync, writeFileSync } from 'node:fs'
 // One name stands for everything on the same peg.
 const order = [
   ['STEADY', 'GOLD_GAS', 'WORD', 'ARM', 'OIL', 'TABLES', 'ARGON_GAS', 'FUSES', 'LONG', 'FRIEND', 'SHOES', 'LADDER', 'ELECTRODES', 'DOUBLE'],
-  ['UMBRELLAS', 'HOODS', 'PUMP', 'POLISH', 'MANIFOLD', 'HANDBILLS', 'CHART', 'LANTERNS', 'PATTERN', 'CAM'],
-  ['RELAY', 'RICH_NEON', 'STOREY', 'VAN', 'TIPS', 'PUDDLES', 'WINDOWS', 'STAGE', 'COPPER'],
-  ['BUS', 'QUICK', 'TRAM_TWO', 'TWIN_TORCH', 'KEEPERS', 'ROSE_MIX', 'DYNAMO'],
-  ['BRIDGEKEEPER', 'FERRY_LAMPS', 'ROOFS', 'LOYALTY', 'DANCERS'],
-  ['SHOULDER', 'BOARD_OP', 'SECOND_ARM', 'MARKET', 'PHOSPHOR'],
-  ['PLATES', 'CAPACITORS', 'TIDE_MIX', 'HANDS'],
+  ['UMBRELLAS', 'HOODS', 'PUMP', 'POLISH', 'MANIFOLD', 'HANDBILLS', 'CHART', 'LANTERNS', 'PATTERN', 'CAM', 'HAT'],
+  ['RELAY', 'RICH_NEON', 'STOREY', 'VAN', 'TIPS', 'PUDDLES', 'WINDOWS', 'STAGE', 'COPPER', 'FIDDLE', 'HATCH'],
+  ['BUS', 'QUICK', 'TRAM_TWO', 'TWIN_TORCH', 'KEEPERS', 'ROSE_MIX', 'DYNAMO', 'DRUM'],
+  ['BRIDGEKEEPER', 'FERRY_LAMPS', 'ROOFS', 'LOYALTY', 'DANCERS', 'FOG_LAMPS'],
+  ['SHOULDER', 'BOARD_OP', 'SECOND_ARM', 'MARKET', 'PHOSPHOR', 'TENANTS'],
+  ['PLATES', 'CAPACITORS', 'TIDE_MIX', 'HANDS', 'SPARE_FUSE'],
   ['FAMILIES', 'FAR_SHORE']
 ]
 const minutes = (process.argv[2]?.match(/^\d/) ? process.argv[2] : '14,14,15,15,15,14,14,14').split(',').map(Number)
@@ -22,8 +22,8 @@ const all = []
 for (const [build, style] of ['magnet', 'current', 'neighbour'].entries()) all.push(await evening(build + 1, style))
 const price = tools.map((t, i) => { const v = all.map(p => p[i]).filter(Boolean), m = Math.exp(v.reduce((a, b) => a + Math.log(b), 0) / v.length), z = 10 ** Math.floor(Math.log10(m) - 1); return Math.round(m / z) * z })
 if (process.argv.includes('--write')) {
-  const file = new URL('../sim/src/tools.blood', import.meta.url), rows = Array.from({ length: 7 }, (_, r) => '    ' + price.slice(r * 12, r * 12 + 12).map(v => v.toFixed(1) + ',').join(' ')).join('\n')
-  writeFileSync(file, readFileSync(file, 'utf8').replace(/(const PRICE: \[f64; 84\] = \[\n)[^\]]*(\n\])/, (_, a, b) => a + rows + b))
+  const file = new URL('../sim/src/tools.blood', import.meta.url), rows = Array.from({ length: 8 }, (_, r) => '    ' + price.slice(r * 12, r * 12 + 12).map(v => v.toFixed(1) + ',').join(' ')).join('\n')
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/(const PRICE: \[f64; 96\] = \[\n)[^\]]*(\n\])/, (_, a, b) => a + rows + b))
 } else console.log(tools.map((t, i) => `${t.key} ${price[i].toPrecision(2)}`).join(', '))
 
 async function evening(build, style) {
@@ -43,7 +43,7 @@ for (let d = 0; d < 8; d++) {
     if (bought < list.length && t - t0 >= next) {
       // Leave a third in hand for glass, as a person would.
       const price = c.coins * 0.7, i = mine(list[bought++])
-      for (let k = 0; k < 84; k++) if (k === i || (c.pure('tool_peg', i) && c.pure('tool_peg', k) === c.pure('tool_peg', i))) paid[k] = price
+      for (let k = 0; k < 96; k++) if (k === i || (c.pure('tool_peg', i) && c.pure('tool_peg', k) === c.pure('tool_peg', i))) paid[k] = price
       c.coins -= price; c.tools[i] = 1n
       const share = (bought / list.length)
       next = 22 + (total * 0.86 - 22) * Math.pow(share, 1.25)

@@ -66,3 +66,12 @@ namespace sim
 @export("game_sign_reach") pub fn game_sign_reach(c: City, slot: u64) -> f64 { if slot < RACK { base_reach(c, c.rack[slot]) } else { 0.0 } }
 @export("game_sign_watts") pub fn game_sign_watts(c: City, slot: u64) -> f64 { if slot < RACK { base_watts(c, c.rack[slot]) } else { 0.0 } }
 @export("game_sign_pull") pub fn game_sign_pull(c: City, slot: u64) -> f64 { if slot < RACK { base_pull(c, c.rack[slot]) } else { 0.0 } }
+@export("game_steps_in") pub fn game_steps_in(d: u64) -> u32 { steps_in(d).to_u32() }
+@export("game_habit") pub fn game_habit(c: City, bit: u64) -> u32 { if habit(c, bit) { 1 } else { 0 } }
+@export("game_busker") pub fn game_busker(mut c: City, hook: u64) -> u32 { place_busker(mut c, hook) }
+@export("game_fit") pub fn game_fit(mut c: City, hook: u64, kind: u64) -> u32 { fit_shop(mut c, hook, kind) }
+@export("game_fit_cost") pub fn game_fit_cost(c: City) -> f64 { fit_cost(c) }
+@export("game_parade") pub fn game_parade(mut c: City, hook: u64) -> u32 { start_parade(mut c, hook) }
+@export("game_parade_crowd") pub fn game_parade_crowd(c: City, hook: u64) -> u32 { parade_crowd(c, hook).to_u32() }
+@export("game_fuse") pub fn game_fuse(mut c: City, kind: u64) -> u32 { set_fuse(mut c, kind) }
+@export("game_lease_wait") pub fn game_lease_wait(c: City) -> f64 { lease_wait(c) }
