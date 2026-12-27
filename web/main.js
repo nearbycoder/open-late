@@ -35,6 +35,7 @@ class Game {
     for (const k in this.settings) this.apply(k)
     this.resize()
     addEventListener('resize', () => this.resize())
+    for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) addEventListener(e, () => this.sound.unlock(), { capture: true, passive: true })
     this.arrive(true)
     if (away > 60) this.welcome(city.call('offline', away))
     addEventListener('visibilitychange', () => this.shown())
@@ -76,7 +77,6 @@ class Game {
     this.where = ''; this.go(still && c.mode === 0 && c.bends === 0 ? 'bench' : 'street')
     this.world.camera.mix = this.where === 'bench' ? 1 : 0
     this.bending.enter(c.mode === 0 && c.bends === 0 ? this.outside.best() : -1)
-    this.sound.place?.(c.district)
     this.hud.stale = true
     return empty
   }
