@@ -171,14 +171,16 @@ priv fn nearest(a: [f32], b: [f32]) -> f64 {
     sum / DOTS.to_f64()
 }
 
-/// The pattern a stroke looks like, plus one, or zero when it is its own thing.
-pub fn recognise(stroke: [f32]) -> u64 {
+/// The pattern a stroke looks like, plus one, or zero when it is its own thing. `chalk` is
+/// the pattern that was being followed, plus one: a shaky fish drawn over a fish is a fish.
+pub fn recognise(stroke: [f32], chalk: u64) -> u64 {
     let best: f64 = 1.0
     let which: u64 = 0
     let form: [f32; 128] = [0.0; 128]
     for shape in 0..SHAPES {
         outline(shape, mut form)
         let d = apart(stroke, form)
+        if shape + 1 == chalk && d < 0.1 { return chalk }
         if d < best {
             best = d
             which = shape + 1
@@ -193,7 +195,7 @@ test "every outline is told apart from every other" {
     let close: u64 = 0
     for i in 0..SHAPES {
         outline(i, mut a)
-        assert recognise(a) == i + 1
+        assert recognise(a, 0) == i + 1
         for j in 0..i {
             outline(j, mut b)
             if apart(a, b) < 0.045 { close += 1 }

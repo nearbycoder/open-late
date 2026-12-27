@@ -9,7 +9,7 @@ namespace sim
 @export("game_bend_clean") pub fn game_bend_clean(c: City) -> f64 { cleanness(c) }
 @export("game_bend_length") pub fn game_bend_length(c: City) -> f64 { glass_length(c) }
 @export("game_guide_aim") pub fn game_guide_aim(mut c: City, shape: u64, along: f64, miss: f64) { guide_aim(mut c, shape, along, miss) }
-@export("game_seal") pub fn game_seal(mut c: City, gas: u64) -> u32 { seal_tube(mut c, gas) }
+@export("game_seal") pub fn game_seal(mut c: City, gas: u64, chalk: u64) -> u32 { seal_tube(mut c, gas, chalk) }
 @export("game_keep") pub fn game_keep(mut c: City, stamp: u64, slot: u64) -> u32 { keep_signature(mut c, stamp, slot) }
 @export("game_press") pub fn game_press(mut c: City, stamp: u64, gas: u64) -> u32 { press_signature(mut c, stamp, gas) }
 @export("game_fill") pub fn game_fill(mut c: City, slot: u64, gas: u64) -> u32 { fill(mut c, slot, gas) }

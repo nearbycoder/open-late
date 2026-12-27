@@ -126,16 +126,15 @@ priv fn bend_at(c: City, i: u64) -> f64 {
 }
 
 /// Seals the tube and sets it on the rack. Returns the rack slot plus one, 0 when the
-/// stroke was too short to hold gas, or 99 when the rack is full.
-pub fn seal_tube(mut c: City, gas: u64) -> u32 {
+/// stroke was too short to hold gas.
+pub fn seal_tube(mut c: City, gas: u64, chalk: u64) -> u32 {
     c.bending = 0
     if c.run < 0.7 || c.dots < 12 { return 0 }
     let slot = hand_slot(c)
-    if slot >= RACK { return 99 }
     let form: [f32; 128] = [0.0; 128]
     settle(c, mut form)
     set_stroke(mut c, HOOKS + slot, form)
-    let shape = recognise(form)
+    let shape = recognise(form, chalk)
     if shape > 0 && c.shapes[shape - 1] == 0 {
         c.shapes[shape - 1] = 1
         emit(mut c, EV_SHAPE, 0.0, 0.0, 0.0, shape - 1)
@@ -190,7 +189,8 @@ pub fn free_slot(c: City) -> u64 {
 }
 
 /// Where a tube bent by hand goes. When the rack is full it takes the place of a copy:
-/// a machine can always make another.
+/// a machine can always make another. A rack full of originals gives up its last, since
+/// glass costs nothing until it hangs.
 priv fn hand_slot(c: City) -> u64 {
     let slot = free_slot(c)
     if slot < RACK { return slot }
@@ -198,7 +198,7 @@ priv fn hand_slot(c: City) -> u64 {
         let last = rack_room(c) - 1 - i
         if c.rack[last].stamp > 0 { return last }
     }
-    RACK
+    rack_room(c) - 1
 }
 
 /// Keeps a racked sign as a signature. The first of all is never overwritten.
@@ -221,8 +221,7 @@ pub fn keep_signature(mut c: City, stamp: u64, slot: u64) -> u32 {
 /// Presses a copy of a signature onto the rack, for the price of the glass.
 pub fn press_signature(mut c: City, stamp: u64, gas: u64) -> u32 {
     if stamp >= STAMPS || c.stamps[stamp].on == 0 || !can_fill(c, gas) { return 0 }
-    let slot = free_slot(c)
-    if slot >= RACK { return 99 }
+    let slot = hand_slot(c)
     let made = c.stamps[stamp]
     made.gas = gas
     made.clean = if has(c, TRACING) { made.clean } else { upper(0.4, made.clean * 0.85) }
@@ -275,12 +274,12 @@ test "a careful fish is a fish, and a rushed one is still a sign" {
     let c = City {}
     follow(mut c, 0, 5.0)
     let careful = cleanness(c)
-    assert seal_tube(mut c, NEON) == 1
+    assert seal_tube(mut c, NEON, 0) == 1
     assert c.rack[0].shape == 1
     assert c.stamps[0].on == 1
     follow(mut c, 0, 0.55)
     let rushed = cleanness(c)
-    assert seal_tube(mut c, NEON) == 2
+    assert seal_tube(mut c, NEON, 0) == 2
     follow(mut c, 0, 2.2)
     let brisk = cleanness(c)
     assert careful > 0.9
@@ -296,7 +295,7 @@ test "every pattern can be followed cleanly" {
         c.rack[0] = Sign {}
         follow(mut c, shape, 7.0)
         let clean = cleanness(c)
-        assert seal_tube(mut c, NEON) == 1
+        assert seal_tube(mut c, NEON, 0) == 1
         assert c.rack[0].shape == shape + 1
         assert clean > 0.8
     }

@@ -56,7 +56,7 @@ class Game {
   }
   toggleBench() {
     if (this.photo || this.city.mode === 1) return
-    if (this.where === 'bench') { if (this.bending.state === 'idle' && this.city.bends) this.go('street') } else { this.hud.close(); if (this.bending.ready()) this.go('bench') }
+    if (this.where === 'bench') { if (this.bending.state === 'idle' && this.city.bends) this.go('street') } else { this.hud.close(); this.go('bench') }
   }
   // Goes in close for something worth seeing, and lets go as soon as the player moves.
   watch(h, zoom = 2.3, seconds = 17) { const s = this.world.spot(h), cam = this.world.camera; cam.focus(s.x + 2, s.z - 2.5, zoom); this.watching = seconds; this.home = cam.zoomTo }

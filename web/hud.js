@@ -4,7 +4,7 @@ import { K } from './city.js'
 import { tools, ranks, drawers, branches, charter } from './layout.js'
 import { svg, ui, iconOf, outline } from './icons.js'
 import { credits, shapes, gases, trades, levels, places, asks, hints, nights, figures, money, time, people, lines, fits, wants, refusals } from './words.js'
-import { colourOf } from './bending.js'
+import { colourOf, COPY } from './bending.js'
 
 const $ = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -61,13 +61,13 @@ export class Hud {
       more: () => { this.opened = !this.opened; g.sound.play('tick'); this.stale = true }, fuse: () => { if (c.call('fuse', n)) { g.sound.play('switch', { gain: .7 }); this.stale = true } }, busker: () => this.busker(n), parade: () => this.parade(n), fit: () => this.fit(this.pickHook, n), photo: () => this.photo(!g.photo), mute: () => this.mute(), menu: () => this.toggle('menu'), tools: () => this.toggle('tools'), close: () => this.close(),
       bench: () => g.toggleBench(), street: () => g.go('street'), rack: () => this.rack(n), scrap: () => { c.call('scrap', n); o.clear(); g.sound.play('crack', { gain: .5 }); this.stale = true },
       shape: () => { g.bending.choose(n); g.sound.play('tick') }, gas: () => g.bending.fill(n), press: () => g.bending.press(), redo: () => { const s = g.bending.slot; g.bending.reset(); if (s >= 0) c.call('scrap', s); g.sound.play('crack', { gain: .4 }) },
-      bridge: () => g.bridge(), move: () => c.district === 7 ? g.skyline() : g.moveOn(), off: () => g.lightsOut(), done: () => { o.clear(); this.stale = true },
+      again: () => g.bending.copy(n), keep: () => g.bending.keep(), bridge: () => g.bridge(), move: () => c.district === 7 ? g.skyline() : g.moveOn(), off: () => g.lightsOut(), done: () => { o.clear(); this.stale = true },
       tab: () => { this.tab = n; this.chosen = -1; g.sound.play('tick'); this.draw(true) }, tool: () => this.pick(n, el), buy: () => this.buy(n), swap: () => this.swap(n),
       rank: () => { if (c.call('buy_rank', n)) { g.sound.play('buy'); this.draw(true) } else g.sound.play('no') }, plan: () => { if (c.call('build', n)) { g.sound.play('buy'); g.world.signs.syncStrokes(c); this.draw(true) } }, node: () => { if (c.call('buy_node', n)) { g.sound.play('buy'); g.world.signs.syncStrokes(c); this.draw(true) } else g.sound.play('no') },
       page: () => { if (this.page === 'credits') g.world.finale.release(); this.page = el.dataset.p; this.draw(true) }, play: () => { g.radio.hush(); g.radio.say(el.dataset.p, { again: true }) }, night: () => g.startNight(n, Number(this.menuEl.querySelector('[name=number]')?.value) || 1), visit: () => g.revisit(n),
       'export': () => this.exportSave(), 'import': () => this.importSave(), reset: () => { if (this.sure) g.reset(); else { this.sure = true; el.textContent = 'Tap again to clear everything' } }, copy: () => this.exportSave(true),
-      cmove: () => o.start('move', n), clink: () => o.start('link', n), cdrop: () => { if (c.call('drop', n)) { g.sound.play('crack', { gain: .5 }); g.world.puff(n, [.8, .8, 1]); o.clear() } }, cbend: () => g.bendFor(n), chang: () => o.hang(Number(el.dataset.s), n), cgas: () => this.regas(this.pickHook, n), cbright: () => { c.call('bright', this.pickHook, n); g.sound.play('tick'); this.card(this.pickHook) }, cstamp: () => { if (c.call('keep', n, Number(el.dataset.s))) { this.toast('Kept as a signature.'); g.world.signs.syncStrokes(c); this.stale = true } },
-      arm: () => { c.arm_on = c.arm_on ? 0 : 1; this.draw(true) }, crew: () => { c.crew_on = c.crew_on ? 0 : 1; this.draw(true) }, press_stamp: () => this.press(n)
+      cmove: () => o.start('move', n), clink: () => o.start('link', n), cdrop: () => { if (c.call('drop', n)) { g.sound.play('crack', { gain: .5 }); g.world.puff(n, [.8, .8, 1]); o.clear() } }, cbend: () => g.bendFor(n), chang: () => o.hang(Number(el.dataset.s), n), cgas: () => this.regas(this.pickHook, n), cbright: () => { c.call('bright', this.pickHook, n); g.sound.play('tick'); this.card(this.pickHook) },
+      arm: () => { c.arm_on = c.arm_on ? 0 : 1; this.draw(true) }, crew: () => { c.crew_on = c.crew_on ? 0 : 1; this.draw(true) }
     }
     list[what]?.()
   }
@@ -158,6 +158,13 @@ export class Hud {
       return up < 2 ? 'You have glass for another sign. Tap an empty bracket.' : hints[2]
     }
     if (c.share < .9) return 'The grid is stretched. Dim a sign, take one down, or buy power.'
+    // People after a full night need all three colours. Say which one this street hasn't got.
+    if (kind === 3 && up > 3) {
+      const have = [0, 0, 0]
+      for (let h = 0; h < c.hook_count; h++) { const s = c.signs[h]; if (s.on && c.hooks[h].kind !== K.BOARD) { const bits = [1, 2, 4, 5, 3, 6, 7][s.gas]; for (let g = 0; g < 3; g++) if (bits & 1 << g) have[g]++ } }
+      const g = have.indexOf(0)
+      if (g >= 0) return c.call('can_fill', g) ? `There’s no ${gases[g].name.toLowerCase()} on the street, so nobody gets ${['fed', 'a dance', 'a rest'][g]}. Tap a sign to change its gas.` : `Nobody can get ${['fed', 'a dance', 'a rest'][g]} yet. ${gases[g].name} is on the tool board, under Gas.`
+    }
     return hints[kind]
   }
 
@@ -170,10 +177,11 @@ export class Hud {
     let h = ''
     if (g.where === 'bench') {
       const gas = gases.map((q, i) => c.call('can_fill', i) ? `<button data-do="gas" data-n="${i}" data-f="g${i}" class="gas${b.gas === i ? ' on' : ''}" style="--c:${q.color}" aria-pressed="${b.gas === i}"><i></i><b>${q.name}</b><small>${q.says}</small></button>` : '').join('')
-      if (b.state === 'sealed' || b.state === 'lit') h = `<div class="bar bench"><div class="gases">${gas}</div><button class="switch${b.state === 'lit' ? ' thrown' : ''}" data-do="press" data-f="sw"><i></i><b>Throw the switch</b></button><button class="plain" data-do="redo" data-f="rd">Start again</button></div>`
+      if (b.state === 'sealed' || b.state === 'lit') h = `<div class="bar bench"><div class="gases">${gas}</div><button class="switch${b.state === 'lit' ? ' thrown' : ''}" data-do="press" data-f="sw"><i></i><b>Throw the switch</b></button><button class="plain" data-do="redo" data-f="rd">Start again</button>${c.furthest > 0 && c.rack[b.slot]?.on && !c.rack[b.slot].stamp ? '<button class="plain" data-do="keep" data-f="kp">Keep the shape</button>' : ''}</div>`
       else {
-        const pat = [-1, ...b.patterns()].map(s => s < 0 ? `<button data-do="shape" data-n="-1" data-f="p-1" class="pat${b.shape < 0 ? ' on' : ''}" aria-pressed="${b.shape < 0}" aria-label="Your own shape">${svg(ui.bend)}</button>` : `<button data-do="shape" data-n="${s}" data-f="p${s}" class="pat${b.shape === s ? ' on' : ''}${c.shapes[s] ? ' made' : ''}" aria-pressed="${b.shape === s}" aria-label="${shapes[s]}">${outline(c.outline(s))}</button>`).join('')
-        const say = b.state === 'bending' ? { hand: 'All in one go. Let go to seal it.', follow: 'Follow the chalk. Click to seal it.', guide: `Press as each ring closes.`, steer: 'Steer the flame. Press again to seal it.' }[b.how] : b.shape < 0 ? 'Draw anything. One line, no lifting.' : { touch: 'Drag along the chalk, or tap to be guided.', mouse: 'Drag along the chalk in one go.', keys: 'Enter to start, then press on each beat. Arrows choose.', pad: 'Press to start, then press on each beat.' }[g.device]
+        const own = b.signatures().map(k => { const s = c.stamps[k], n = s.shape ? shapes[s.shape - 1].toLowerCase() : 'shape you drew'; return `<button data-do="again" data-n="${k}" data-f="c${k}" class="pat own${b.shape === COPY + k ? ' on' : ''}" aria-label="Copy your ${n}">${outline(c.stroke(K.HOOKS + K.RACK + k))}<small>copy</small></button>` }).join('')
+        const pat = own + [-1, ...b.patterns()].map(s => s < 0 ? `<button data-do="shape" data-n="-1" data-f="p-1" class="pat${b.shape < 0 ? ' on' : ''}" aria-pressed="${b.shape < 0}" aria-label="Your own shape">${svg(ui.bend)}</button>` : `<button data-do="shape" data-n="${s}" data-f="p${s}" class="pat${b.shape === s ? ' on' : ''}${c.shapes[s] ? ' made' : ''}" aria-pressed="${b.shape === s}" aria-label="${shapes[s]}">${outline(c.outline(s))}</button>`).join('')
+        const say = b.state === 'bending' ? { hand: 'All in one go. Let go to seal it.', follow: 'Follow the chalk. Click to seal it.', guide: `Press as each ring closes.`, steer: 'Steer the flame. Press again to seal it.' }[b.how] : b.shape >= COPY ? 'One of yours. A copy comes out a little less clean.' : b.shape < 0 ? 'Draw anything. One line, no lifting.' : { touch: 'Drag along the chalk, or tap to be guided.', mouse: 'Drag along the chalk in one go.', keys: 'Enter to start, then press on each beat. Arrows choose.', pad: 'Press to start, then press on each beat.' }[g.device]
         h = `<p class="say">${say}</p><div class="bar bench"><div class="gases">${gas}</div><div class="pats" ${b.state === 'bending' ? 'inert' : ''}>${pat}</div>${c.bends ? `<button class="plain" data-do="street" data-f="st">${svg(ui.street)}<b>Street</b></button>` : ''}</div>`
       }
     } else if (c.mode === 1) h = ''
@@ -207,7 +215,7 @@ export class Hud {
     }
     return [...list.values()].map(all => ({ all, i: all.reduce((a, b) => c.rack[b].clean > c.rack[a].clean ? b : a) }))
   }
-  nextPattern(d) { const b = this.game.bending, l = [-1, ...b.patterns()]; b.choose(l[(l.indexOf(b.shape) + d + l.length) % l.length]); this.game.sound.play('tick') }
+  nextPattern(d) { const b = this.game.bending, l = [...b.signatures().map(k => COPY + k), -1, ...b.patterns()]; b.choose(l[(l.indexOf(b.shape) + d + l.length) % l.length]); this.game.sound.play('tick') }
   nextGas(d) { const b = this.game.bending, l = gases.map((_, i) => i).filter(i => this.game.city.call('can_fill', i)); if (l.length > 1) b.fill(l[(l.indexOf(b.gas) + d + l.length) % l.length]) }
   rack(i) { const o = this.game.outside, c = this.game.city; if (!c.rack[i]?.on) return; o.hand === i ? o.clear() : o.take(i); this.game.sound.play('tick'); this.stale = true }
 

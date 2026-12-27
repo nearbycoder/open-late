@@ -6,6 +6,7 @@ import { gasColor } from './render/street.js'
 import { Vector3 } from 'three'
 
 const LONG_WALK = 4        // seconds a guided bend takes from end to end
+export const COPY = 100      // patterns from here on are the player's own signatures
 const starter = [0, 3, 8, 4, 2, 1, 5, 17, 16, 9, 6, 11]
 export class Bending {
   constructor(game) {
@@ -22,13 +23,29 @@ export class Bending {
     const c = this.city
     this.reset()
     this.target = target
-    if (target >= 0 && c.want_hook === target + 1 && c.call('can_fill', c.want_gas)) { this.gas = c.want_gas; this.choose(c.want_shape) }
+    if (target >= 0 && c.want_hook === target + 1 && c.call('can_fill', c.want_gas)) { this.gas = c.want_gas; this.choose(this.apt = c.want_shape) }
     else {
       if (target >= 0) { const g = c.call('missing_gas', target); if (c.call('can_fill', g)) this.gas = g }
-      this.choose(this.suggest(this.gas))
+      this.choose(this.apt = this.suggest(this.gas))
     }
   }
-  patterns() { return [...Array(K.SHAPES).keys()].filter(s => this.fits(s)) }
+  // Whatever suits the corner comes first.
+  patterns() { return [...Array(K.SHAPES).keys()].filter(s => this.fits(s)).sort((a, b) => (b === this.apt) - (a === this.apt)) }
+  // Signatures: shapes the player kept. A copy is quick, and a little less clean than the original.
+  signatures() { const c = this.city; return c.furthest > 0 ? [...Array(K.STAMPS).keys()].filter(k => c.stamps[k].on) : [] }
+  copy(k) {
+    if (this.state !== 'idle') return
+    const got = this.city.call('press', k, this.gas)
+    if (got > 0) { this.game.sound.play('bend'); this.sealed(got, this.city.rack[got - 1].clean, false) }
+  }
+  // Keeps what's on the slate, in the first empty place or over the oldest one.
+  keep() {
+    const c = this.city
+    if (this.state !== 'sealed' || c.rack[this.slot].stamp) return
+    let k = 1; while (k < K.STAMPS && c.stamps[k].on) k++
+    if (k === K.STAMPS) { k = this.oldest = (this.oldest ?? 0) % (K.STAMPS - 1) + 1 }
+    if (c.call('keep', k, this.slot)) { this.game.sound.play('fit'); this.game.world.signs.syncStrokes(c); this.game.hud.toast('Kept. You can have copies of it from the bench.'); this.game.hud.stale = true }
+  }
   fits(s) { return this.city.has(K.LONG) || ![10, 22].includes(s) }
   suggest(gas) {
     const c = this.city, bits = [1, 2, 4, 5, 3, 6, 7][gas], ok = s => { const k = c.pure('shape_kind', s); return k === 3 || bits & 1 << k }
@@ -38,8 +55,8 @@ export class Bending {
   choose(shape) {
     if (this.state !== 'idle') return
     this.shape = shape
-    this.game.world.bench.setGhost(shape < 0 ? null : this.city.outline(shape))
-    this.path = shape < 0 ? null : this.city.outline(shape)
+    this.path = shape < 0 ? null : shape >= COPY ? this.city.stroke(K.HOOKS + K.RACK + shape - COPY) : this.city.outline(shape)
+    this.game.world.bench.setGhost(this.path)
     this.game.hud.stale = true
   }
   fill(gas) {
@@ -59,16 +76,8 @@ export class Bending {
     this.game.sound.torch(0, 0)
     this.game.hud.stale = true
   }
-  ready() {
-    if (this.state !== 'idle') return false
-    const c = this.city
-    for (let i = 0; i < c.call('rack_room'); i++) if (!c.rack[i].on) return true
-    this.game.hud.toast('The rack is full. Hang one of these first.')
-    this.game.go('street')
-    return false
-  }
   begin(how, x, y) {
-    if (!this.ready()) return
+    if (this.state !== 'idle') return
     this.how = how; this.state = 'bending'; this.t = 0; this.along = 0; this.miss = 0; this.beat = 0; this.near = 0; this.hits = 0
     if (how === 'guide') this.city.call('guide_aim', this.shape, 0, 0)
     else this.city.call('bend_start', x, y)
@@ -81,6 +90,7 @@ export class Bending {
     if (this.state === 'sealed') return this.throw()
     if (this.state === 'bending') { if (this.how === 'follow') this.finish(); else if (this.how === 'guide') this.press(); return }
     if (this.state !== 'idle' || Math.abs(x) > 1.95 || Math.abs(y) > 1.4) return
+    if (this.shape >= COPY) return this.copy(this.shape - COPY)
     if (this.game.settings.bend === 'guide' && this.shape >= 0) return this.begin('guide')
     this.touch = touch
     // Starting near either end of the chalk is starting there.
@@ -99,7 +109,7 @@ export class Bending {
   }
   // The one button: start, bend on the beat, finish, throw the switch.
   press() {
-    if (this.state === 'idle') { if (this.shape < 0) this.begin('steer', this.cursor?.[0] ?? -1, this.cursor?.[1] ?? 0); else this.begin('guide') }
+    if (this.state === 'idle') { if (this.shape >= COPY) this.copy(this.shape - COPY); else if (this.shape < 0) this.begin('steer', this.cursor?.[0] ?? -1, this.cursor?.[1] ?? 0); else this.begin('guide') }
     else if (this.state === 'bending' && this.how === 'guide') {
       const next = (Math.round(this.along * K.BENDS - .5) + .5) / K.BENDS, off = Math.abs(this.along - next) * LONG_WALK, k = Math.round(next * K.BENDS - .5)
       if (k < this.beat || k >= K.BENDS) return
@@ -119,10 +129,13 @@ export class Bending {
   }
   finish() {
     if (this.state !== 'bending') return
-    const c = this.city, clean = c.call('bend_clean'), first = c.bends === 0, got = c.call('seal', this.gas), g = this.game
+    const c = this.city, clean = c.call('bend_clean'), first = c.bends === 0, got = c.call('seal', this.gas, this.shape >= 0 && this.shape < COPY ? this.shape + 1 : 0), g = this.game
     g.sound.torch(0, 0)
     if (got === 0) { this.reset(); g.sound.play('creak'); g.hud.toast('Too short to hold gas. Keep going round.'); return }
-    if (got === 99) { this.reset(); g.hud.toast('The rack is full. Hang one of these first.'); return g.go('street') }
+    this.sealed(got, clean, first)
+  }
+  sealed(got, clean, first) {
+    const c = this.city, g = this.game
     this.slot = got - 1; this.state = 'sealed'; this.t = 0; this.fade = 0; this.first = first; this.clean = clean
     g.world.signs.syncStrokes(c)
     g.world.view.slot = this.slot

@@ -10,7 +10,7 @@
     "build": "tools/build-sim.sh && node tools/build.mjs",
     "start": "node tools/serve.mjs",
     "test": "tools/blood.sh test && node tests/rules.mjs && node tests/campaign.mjs",
-    "lint": "tools/blood.sh lint && oxlint -A all -D no-undef web tools tests"
+    "lint": "tools/blood.sh lint && oxlint web tools tests"
   },
   "devDependencies": {
     "@fontsource/barlow": "^6.0.1",
