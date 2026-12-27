@@ -12,6 +12,7 @@ const SKINS = [[.86, .62, .48], [.62, .40, .27], [.36, .21, .14], [.95, .73, .60
 const HAIRS = [[.07, .05, .05], [.24, .12, .06], [.42, .24, .10], [.55, .53, .52], [.30, .08, .05]]
 const COAT = 0, SKIN = 1, HAIR = 2, LEGS = 3, CANOPY = 4, STICK = 5, SHOE = 6, SCARF = 7
 
+const EXTRAS = 160      // people the finale adds who aren't part of the simulation
 class Figure {
   constructor() { this.p = []; this.n = []; this.a = []; this.i = [] }
   // A lathe: rings of [height, radius x, radius z], round a vertical axis at (cx, cz).
@@ -84,7 +85,7 @@ vec3 pose(vec3 p, inout vec3 n) {
 export class Folk {
   constructor(shared, detail) {
     this.group = new THREE.Group()
-    const g = this.geometry = person(detail), N = K.FOLK + 80
+    const g = this.geometry = person(detail), N = K.FOLK + 80 + EXTRAS
     const attr = (name, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(N * n), n); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a }
     this.spot = attr('aSpot', 4); this.kind = attr('aKind', 4); this.mood = attr('aMood', 4)
     const palette = (name, list) => `const vec3 ${name}[${list.length}] = vec3[${list.length}](${list.map(c => `vec3(${c.map(v => v.toFixed(3)).join(',')})`).join(',')});`
@@ -173,13 +174,14 @@ export class Folk {
       const sign = st === 2 && goal[i] < city.hook_count ? city.signs[goal[i]] : null
       this.dancing[i] += ((sign && (sign.gas === K.GOLD || sign.gas === K.VIOLET) && speed < .3 ? 1 : march ? .55 : st === 8 ? .3 : 0) - this.dancing[i]) * ease
       const x = px[i] * TILE, z = street.at(pz[i]), l = look[i], seed = (l & 255) / 256, coat = (l & 255) % 10
-      const umbrella = (l >> 3) % 10 < 7 && st !== 8 ? 1 - this.dancing[i] * .96 : 0
+      const umbrella = (l >> 3) % 10 < 7 && st !== 8 && !this.dry ? 1 - this.dancing[i] * .96 : 0
       // Every ninth marcher carries a lantern.
       if (march && i % 9 === 0 && lamps++ < 10) lights.add(x, 2.4, z, 7, 4.2, 2.5, .9, 1.5)
       const y = street.lift ? street.lift(px[i], pz[i]) : .02
       put(x, z, y, this.angle[i], stride[i], coat, want[i], seed, this.pace[i], umbrella, this.dancing[i])
       if (l & 256) { const a = this.angle[i]; put(x + Math.cos(a) * .55, z - Math.sin(a) * .55, y, a, stride[i] + .5, (coat + 3) % 10, want[i], (seed + .37) % 1, this.pace[i], 0, this.dancing[i]) }
     }
+    if (this.extras) for (const [x, z, y, a, s] of this.extras) { if (n >= K.FOLK + 78 + EXTRAS) break; put(x, z, y, a + Math.sin(performance.now() / 2600 + s * 40) * .12, s * 9, Math.floor(s * 9.9), Math.floor(s * 29) % 3, s, 0, 0, s > .8 ? .25 : 0) }
     this.count = n
     this.geometry.instanceCount = this.shadows.instanceCount = n
     for (const a of [this.spot, this.kind, this.mood]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true }

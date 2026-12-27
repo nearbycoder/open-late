@@ -31,7 +31,7 @@ float vnoise3(vec3 p) {
 `
 // Sun and sky. At night the "sun" is a dim moon behind cloud; at dawn it is the real thing.
 export const sky = /* glsl */`
-uniform vec3 uSunDir, uSunColor, uSkyUp, uSkyDown, uFogColor;
+uniform vec3 uSunDir, uSunColor, uSkyUp, uSkyDown, uFogColor, uSunHaze;
 uniform float uTime, uRain, uFogDensity, uFogTop;
 uniform highp sampler2D uShadow;
 uniform mat4 uShadowMatrix;
@@ -57,7 +57,9 @@ vec3 fogged(vec3 c, vec3 p) {
   float d = distance(p, cameraPosition);
   float h = exp(-max(p.y, 0.) / uFogTop);
   float f = 1. - exp(-d * uFogDensity * (.35 + .65 * h));
-  return mix(c, uFogColor, f);
+  // Towards a low sun the air itself lights up.
+  vec3 air = uFogColor + uSunHaze * pow(max(dot(p - cameraPosition, uSunDir) / d, 0.), 5.);
+  return mix(c, air, f);
 }
 `
 // Shading for ordinary solid things: diffuse and one glossy lobe from the light field, sun

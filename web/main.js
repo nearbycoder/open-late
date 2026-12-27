@@ -96,8 +96,10 @@ class Game {
   moveOn() { const d = this.city.district + 1; this.travel(() => this.city.call('move_bench'), places[d].name, places[d].rule, () => { for (const k of story[d].arrive) this.radio.say(k, { wait: 1.5 }) }) }
   startNight(kind, number) { this.travel(() => this.city.call('start_night', kind, Math.max(1, Math.min(9999, Math.floor(number)))), `Night ${number}`, 'A street nobody has lit before.', () => this.radio.say('n1', { again: true, wait: 1.5 })) }
   revisit(d) { this.travel(() => this.city.call('revisit', d), places[d].name, 'Dark again, for the fun of it.') }
-  skyline() { if (this.city.call('skyline')) { this.radio.hush(); this.go('street'); this.hud.stale = true } }
+  skyline() { if (this.city.call('skyline')) { this.hud.close(); this.outside.clear(); this.radio.hush(); this.go('street'); this.hud.stale = true } }
   lightsOut() { if (this.city.call('lights_out')) { this.hud.stale = true } }
+  // On the far shore there is nothing to do but look, and ring bells.
+  bell(x, y) { const i = this.world.finale.ring(x, y); if (i >= 0) this.sound.play('bell', { rate: [1, 1.125, 1.26, 1.5, 1.68, .75, .84][i % 7], gain: .8 }) }
   bridge() { const c = this.city; if (c.rules & K.DRAWBRIDGE && c.call('bridge', c.bridge_up ? 0 : 1)) this.hud.stale = true }
   nextFuse() { const c = this.city; if (c.mode !== 1 && c.call('habit', K.FUSEBOARD) && c.call('fuse', (c.fuse + 1) % 3)) { this.sound.play('switch', { gain: .7 }); this.hud.stale = true } }
   bought(i) { if (i === K.GOLD_GAS || i === K.ARGON_GAS) this.bending.gas = i === K.GOLD_GAS ? 1 : 2; this.world.signs.syncStrokes(this.city) }
@@ -134,7 +136,7 @@ class Game {
   step(dt, draw) {
     const c = this.city
     this.input.update(dt)
-    const hold = this.hud.panel === 'menu' || this.travelling
+    const hold = (this.hud.panel === 'menu' && this.hud.page !== 'credits') || this.travelling
     if (!hold) for (let left = dt; left > 1e-6; left -= 1 / 30) c.tick(Math.min(left, 1 / 30))
     this.hear(); this.unwatch(dt)
     this.bending.update(dt)

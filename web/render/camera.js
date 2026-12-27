@@ -16,13 +16,14 @@ export class Camera {
     this.eye = new THREE.Vector3(); this.at = new THREE.Vector3()
     this.a = { eye: new THREE.Vector3(), at: new THREE.Vector3() }; this.b = { eye: new THREE.Vector3(), at: new THREE.Vector3() }
     this.pad = { left: 0, right: 0, top: 0, bottom: 0 }
-    this.special = null
+    this.special = null     // the finale takes over from here
+    this.lens = 34
     this.centre = 0
   }
   fit(street, bench) { this.street = street; this.bench = bench; this.panTo.set(0, 0); this.pan.set(0, 0); this.zoom = this.zoomTo = 1 }
   // How far out the street view sits, and how far it may be pushed.
   frame() {
-    const s = this.street, half = this.camera.fov * rad / 2, W = s.wide * TILE, aspect = this.camera.aspect, tall = s.near - s.far
+    const s = this.street, half = 17 * rad, W = s.wide * TILE, aspect = this.camera.aspect, tall = s.near - s.far
     const across = W * .98 / (2 * Math.tan(half) * aspect), down = tall * .80 / (2 * Math.tan(half))
     // Wide screens show the whole district; tall ones show its height and slide sideways.
     const whole = Math.max(across, down), close = Math.min(across, down) * (aspect < 1 ? 1.06 : 1)
@@ -42,7 +43,7 @@ export class Camera {
     const speed = this.calm ? 1.1 : .62
     this.mix += THREE.MathUtils.clamp(this.goal - this.mix, -dt * speed, dt * speed)
     this.pan.lerp(this.panTo, k); this.zoom += (this.zoomTo - this.zoom) * k
-    const half = c.fov * rad / 2, aspect = c.aspect
+    const half = 17 * rad, aspect = c.aspect
     // At the bench. The slate has to fit across a phone and between the panels.
     const useW = 1 - (this.pad.left + this.pad.right) / width, useH = 1 - (this.pad.top + this.pad.bottom) / height
     const need = Math.max(1.98 / (2 * Math.tan(half) * aspect * useW), 2.02 / (2 * Math.tan(half) * useH))
@@ -60,13 +61,14 @@ export class Camera {
     // Rise over the parapet on the way out.
     this.eye.y += Math.sin(t * Math.PI) * 3
     if (this.special) this.special(this, dt)
+    if (c.fov !== this.lens) { c.fov = this.lens; c.updateProjectionMatrix() }
     c.position.copy(this.eye)
     if (this.shake > .001) { this.shake *= Math.exp(-dt * 7); const q = performance.now() / 1000; c.position.x += Math.sin(q * 51) * this.shake; c.position.y += Math.sin(q * 43) * this.shake }
     c.up.set(0, 1, 0)
     c.lookAt(this.at)
     // Slide the picture so panels never cover what matters.
-    const near = this.mix > .5 ? 1 : 0
-    this.ox = (this.ox ?? 0) + ((this.pad.right - this.pad.left) / 2 * (near ? 1 : .8) - (this.ox ?? 0)) * k; this.oy = (this.oy ?? 0) + ((this.pad.bottom - this.pad.top) / 2 * (near ? 1 : .6) - (this.oy ?? 0)) * k
+    const near = this.mix > .5 ? 1 : 0, free = this.special ? 0 : 1
+    this.ox = (this.ox ?? 0) + ((this.pad.right - this.pad.left) / 2 * (near ? 1 : .8) * free - (this.ox ?? 0)) * k; this.oy = (this.oy ?? 0) + ((this.pad.bottom - this.pad.top) / 2 * (near ? 1 : .6) * free - (this.oy ?? 0)) * k
     c.setViewOffset(width, height, this.ox, this.oy, width, height)
   }
 }

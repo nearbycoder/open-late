@@ -12,6 +12,7 @@ import { Camera } from './render/camera.js'
 import { Traffic } from './render/traffic.js'
 import { air } from './render/districts.js'
 import { Busker } from './render/busker.js'
+import { Finale } from './render/finale.js'
 import { Rain, Sparks, Markers, Wires, Reach, Wishes } from './render/fx.js'
 
 export class World {
@@ -29,12 +30,12 @@ export class World {
     this.engine = engine; this.bench = bench
     this.street = new Street(s); this.signs = new Signs(s); this.folk = new Folk(s, engine.tier.folkDetail)
     this.rain = new Rain(s, engine.tier.rain); this.sparks = new Sparks(s); this.markers = new Markers(s); this.wires = new Wires(s); this.reach = new Reach(this.street.ground); this.wishes = new Wishes(s, this.folk)
-    this.camera = new Camera(engine.camera); this.traffic = new Traffic(s); this.busker = new Busker(s)
+    this.camera = new Camera(engine.camera); this.traffic = new Traffic(s); this.busker = new Busker(s); this.finale = new Finale(s)
     this.time = 0
     this.kick = new Float32Array(K.HOOKS)      // seconds since each sign was switched on
     this.look = { layers: 1, big: 1, hide: -1, wake: (h, sign) => this.wake(h, sign), chase: null }
     this.steady = false
-    engine.scene.add(this.traffic.group, this.street.group, this.signs.group, this.folk.group, this.busker.group, bench.group, this.rain.mesh, this.sparks.mesh, this.wires.mesh, this.markers.mesh, this.wishes.mesh)
+    engine.scene.add(this.traffic.group, this.street.group, this.signs.group, this.folk.group, this.busker.group, bench.group, this.finale.group, this.rain.mesh, this.sparks.mesh, this.wires.mesh, this.markers.mesh, this.wishes.mesh)
     engine.mirrorHidden.push(this.folk.shade, this.rain.mesh, this.markers.mesh, this.wires.mesh, this.sparks.mesh, this.wishes.mesh, bench.group)
     this.view = { near: 1, ghost: true, done: 0, aim: null, look: null, pose: '' }
     this.fly = null
@@ -45,9 +46,11 @@ export class World {
     this.traffic.build(city, this.street)
     this.engine.mirrorHidden = this.engine.mirrorHidden.filter(o => o !== this.floor); this.floor = this.street.floorMesh; this.engine.mirrorHidden.push(this.floor)
     this.bench.place(this.street.shopX, this.street.roofY, this.street.shopZ)
-    this.camera.fit(this.street, this.bench)
+    this.finale.end(); this.camera.fit(this.street, this.bench); this.engine.exposure = 1.5; this.engine.field.dim = 1; this.engine.final.uniforms.uFade.value = 0; this.folk.extras = null; this.folk.dry = false; this.folk.morning = 0
+    this.engine.shared.uSunDir.value.set(-.4, .8, .3).normalize(); this.engine.shared.uSunColor.value.setRGB(.20, .19, .36); this.traffic.glow = 0
     this.engine.final.uniforms.uLean.value.set(...air(this.engine.shared, city))
     this.engine.castShadow(new THREE.Vector3(city.wide * TILE / 2, 0, this.street.length / 2), Math.hypot(city.wide * TILE, this.street.length) * .55)
+    this.finale.build(city, this)
     this.signs.syncStrokes(city)
     this.kick.fill(9)
     this.reach.key = ''
@@ -88,11 +91,11 @@ export class World {
     this.time += dt; this.dt = dt
     const e = this.engine, L = e.field, cam = this.camera, v = this.view
     e.shared.uTime.value = this.time
-    e.shared.uRain.value += (Math.max(.10, city.rain) - e.shared.uRain.value) * Math.min(1, dt)
+    if (!this.finale.running) e.shared.uRain.value += (Math.max(.10, city.rain) - e.shared.uRain.value) * Math.min(1, dt)
     for (let h = 0; h < K.HOOKS; h++) this.kick[h] += dt
     // How much of the street has woken. A few windows are always lit; most wait to see.
     const doors = this.street.shops.filter(s => !s.post).length || 1, awake = city.mode === 1 ? 1 : .04 + .9 * Math.min(1, city.opened / doors)
-    e.shared.uAwake.value += (awake - e.shared.uAwake.value) * Math.min(1, dt * .8)
+    if (!this.finale.running) e.shared.uAwake.value += (awake - e.shared.uAwake.value) * Math.min(1, dt * .8)
     cam.update(dt, this.width, this.height)
     v.near = cam.mix
     L.begin()
@@ -110,6 +113,7 @@ export class World {
     this.busker.update(city, this, dt)
     // Fog comes in off the water.
     e.haze(city.mode === 1 ? 0 : city.fog)
+    this.finale.update(city, dt, L); this.wires.mesh.visible = this.markers.mesh.visible = !this.finale.holding
     this.wishes.update()
     if (city.bending || city.dots !== this.dots || v.tube) this.bench.readTube(city)
     this.dots = city.dots

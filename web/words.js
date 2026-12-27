@@ -81,6 +81,11 @@ export const fits = [
 export const refusals = { 2: 'A parade needs a chase of three signs or more.', 3: 'The drummer is getting their breath back.', 4: 'There’s nobody near enough to fall in.' }
 export const people = { owl: 'The Night Owl', dot: 'Dot', mum: 'Mum’s tape', abel: 'Abel, noodles', ines: 'Inés, dance hall', maud: 'Maud, tea room', rep: 'Halcyon Outdoor', skip: 'The ferry' }
 
+export const credits = [
+  ['On the air', ['The Night Owl', 'Dot Vasquez', 'Abel, Inés, Maud and the skipper of the ferry', 'Halcyon Outdoor', 'Dot’s mum, on tape']],
+  ['Who made it', ['A game by nearbycoder, made with Claude: design, story, code and pictures.', 'The city thinks in Blood and is drawn with three.js.', 'Surfaces and concept paintings came from an image model. Dot was sculpted by a script.', 'Instruments, street sounds and every voice were made with a sound model. The tunes were written note by note, in code.']]
+]
+
 // The radio. Keys are the names of the voice files.
 export const lines = {
   start: ['owl', 'Twenty past nine on Harrow Street. This is the Night Owl, talking to nobody. Same as every night for eleven years.'],

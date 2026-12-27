@@ -131,25 +131,31 @@ export class Traffic {
   }
 
   // ---- the great sign: the first shape ever bent, over every roof
-  plane(z) { return 11 + (1 - z / this.street.length) * 25 }
+  plane(z) { return 15 + (1 - z / this.street.length) * 46 }
   skyline(city) {
-    const s = this.street, form = city.stroke(K.HOOKS + K.RACK), at = i => { const x = ((form[i * 2] + .5) * (city.wide - 3) + 1.5) * T, z = s.at((.5 - form[i * 2 + 1]) * (city.tall - 3) + 1.5); return new THREE.Vector3(x, this.plane(z), z) }
-    const curve = new THREE.CatmullRomCurve3(Array.from({ length: 64 }, (_, i) => at(i))), g = new THREE.TubeGeometry(curve, 420, .5, 10), n = g.attributes.position.count, along = new Float32Array(n)
+    const s = this.street, form = city.stroke(K.HOOKS + K.RACK), at = i => { const x = (form[i * 2] * Math.min(city.wide - 3, 18) + city.wide / 2) * T, z = s.at((.5 - form[i * 2 + 1]) * (city.tall - 3) + 1.5); return new THREE.Vector3(x, this.plane(z), z) }
+    const curve = new THREE.CatmullRomCurve3(Array.from({ length: 64 }, (_, i) => at(i))), g = new THREE.TubeGeometry(curve, 420, .62, 10), n = g.attributes.position.count, along = new Float32Array(n)
     for (let i = 0; i < n; i++) along[i] = g.attributes.uv.getX(i)
     g.setAttribute('aAlong', new THREE.BufferAttribute(along, 1))
-    this.sign = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...this.shared, uGas: { value: new THREE.Vector3(...gasColor(city.stamps[0].gas)) }, uCharge: { value: new Float32Array(12) }, uAll: { value: 0 } },
+    this.sign = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...this.shared, uGas: { value: new THREE.Vector3(...gasColor(city.stamps[0].gas)) }, uCharge: { value: new Float32Array(12) }, uAll: { value: 0 }, uReach: { value: 0 } },
       vertexShader: 'in float aAlong; out vec3 vP, vN; out float vA; void main() { vP = (modelMatrix * vec4(position, 1.)).xyz; vN = normal; vA = aAlong; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }',
-      fragmentShader: 'precision highp float;' + G.noise + G.field + G.sky + tubeLook + 'in vec3 vP, vN; in float vA; out vec4 o; uniform vec3 uGas; uniform float uCharge[12], uAll, uClip; void main() { if (uClip > .5 && vP.y < .02) discard; vec3 n = normalize(vN), v = normalize(cameraPosition - vP), rgb = vec3(.02); float k = vA * 11., f = smoothstep(.96, 1., uCharge[int(k + .5)]); f = max(f, uAll); vec3 c = tube(n, v, uGas, f * mix(.16, 1., uAll), rgb); c *= 1. + uAll * .8; o = vec4(c, 1.); }' }))
+      fragmentShader: 'precision highp float;' + G.noise + G.field + G.sky + tubeLook + 'in vec3 vP, vN; in float vA; out vec4 o; uniform vec3 uGas; uniform float uCharge[12], uAll, uReach, uClip; void main() { if (uClip > .5 && vP.y < .02) discard; vec3 n = normalize(vN), v = normalize(cameraPosition - vP), rgb = vec3(.02); float k = vA * 11., f = smoothstep(.96, 1., uCharge[int(k + .5)]); float on = uAll * smoothstep(uReach, uReach - .012, vA) * step(.0001, uReach), tip = on * smoothstep(uReach - .05, uReach, vA) * step(uReach, .999); vec3 c = tube(n, v, uGas, max(f * .16 * step(uReach, .0), on), rgb); c *= 1. + on * .8 + tip * 1.6; o = vec4(c, 1.); }' }))
     this.sign.userData.built = true; this.sign.userData.caster = false
     this.group.add(this.sign)
-    const b = new Batch(), steel = { ...IRON, tint: [.36, .4, .46] }
+    // Twelve lattice towers carry it. Each takes its current down a cable to a box in the street,
+    // and that is where the crowd has to stand.
+    const b = new Batch(), steel = { ...IRON, tint: [.46, .48, .56] }, red = { layer: L.plaster, tint: [1, .22, .12], glow: 3 }
     this.supports = Array.from({ length: city.pylon_count }, (_, k) => {
-      const [x, z] = this.spot(Number(city.pylons[k])), p = at(Math.round(k * 63 / 11)), r = 1.0
+      const [x, z] = this.spot(Number(city.pylons[k])), p = at(Math.round(k * 63 / 11)), top = p.y + 2.2, n = Math.round(top / 3.2), r = v => 1.7 - .9 * v / top
       b.frame()
-      const top = [p.x, p.y - .7, p.z]
-      for (const [u, v] of [[-r, -r], [r, -r], [r, r], [-r, r]]) b.tube([x + u, 0, z + v], [top[0] + u * .2, top[1], top[2] + v * .2], .13, .07, steel, 6)
-      for (let i = 1; i < 6; i++) { const t0 = (i - 1) / 5.5, t1 = i / 5.5, c = (u, v, t) => [x + u * r * (1 - t * .8) + (top[0] - x) * t, top[1] * t, z + v * r * (1 - t * .8) + (top[2] - z) * t]; for (const [a, e] of [[[-1, 1], [1, 1]], [[1, 1], [1, -1]], [[-1, -1], [-1, 1]]]) { b.tube(c(...a, t0), c(...e, t1), .035, .035, steel, 4); b.tube(c(...a, t1), c(...e, t1), .04, .04, steel, 4) } }
-      return { ...p, x: p.x, y: p.y, z: p.z }
+      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) b.tube([p.x + u * r(0), 0, p.z - 1.6 + v * r(0)], [p.x + u * r(top), top, p.z - 1.6 + v * r(top)], .12, .08, steel, 5)
+      for (let i = 0; i < n; i++) { const y0 = i * top / n, y1 = (i + 1) * top / n, a = r(y0), c = r(y1), Z = p.z - 1.6; for (const s of [-1, 1]) { b.tube([p.x - a, y0, Z + s * a], [p.x + c, y1, Z + s * c], .045, .045, steel, 3); b.tube([p.x + a, y0, Z + s * a], [p.x - c, y1, Z + s * c], .045, .045, steel, 3); b.tube([p.x - c, y1, Z + s * c], [p.x + c, y1, Z + s * c], .05, .05, steel, 3); b.tube([p.x + s * a, y0, Z - a], [p.x + s * c, y1, Z + c], .045, .045, steel, 3) } }
+      b.box(p.x - .16, top, p.z - 1.76, p.x + .16, top + .34, p.z - 1.44, red, 'fblrt')
+      for (const s of [-1, 1]) b.tube([p.x + s * .5, p.y, p.z - 1.0], [p.x + s * .5, p.y, p.z - .3], .08, .08, steel, 4)
+      // The box, its lamp, and the cable up.
+      b.box(x - .55, 0, z - .4, x + .55, 1.5, z + .4, { ...green, glow: .12 }, 'fblrt'); b.box(x - .14, 1.5, z - .14, x + .14, 1.95, z + .14, red, 'fblrt')
+      let last = null; for (let i = 0; i <= 8; i++) { const t = i / 8, q = [x + (p.x - x) * t, 1.5 + (p.y * .45 - 1.5) * t - Math.sin(t * Math.PI) * 2.2, z + (p.z - 1.6 - z) * t]; if (last) b.tube(last, q, .05, .05, steel, 3); last = q }
+      return { x: p.x, y: p.y, z: p.z }
     })
     this.fixed(b, false)
   }
@@ -197,7 +203,7 @@ export class Traffic {
     if (this.sign) {
       const u = this.sign.material.uniforms, c = u.uGas.value
       for (let k = 0; k < city.pylon_count; k++) {
-        const q = u.uCharge.value[k] = city.pylon_charge[k] / K.PYLON_FILL, p = this.supports[k], on = Math.max(q >= 1 ? .10 : 0, u.uAll.value * 1.5)
+        const q = u.uCharge.value[k] = city.pylon_charge[k] / K.PYLON_FILL, p = this.supports[k], on = Math.max(q >= 1 && !this.glow ? .10 : 0, (this.glow ?? 0) > k / 11 ? this.glow * 1.5 : 0)
         if (on) lights.add(p.x, Math.min(16, p.y * .5), p.z, 26, c.x * 6 * on, c.y * 6 * on, c.z * 6 * on, 6)
       }
     }

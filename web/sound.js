@@ -200,15 +200,15 @@ export class Sound {
     this.street.frequency.setTargetAtTime(inside > .5 ? 850 : 18000, t, .2)
     let lit = 0, shops = 0
     for (let h = 0; h < c.hook_count; h++) { const s = c.signs[h]; if (s.on && c.hooks[h].kind !== K.BOARD) { lit++; if (c.hooks[h].open > .5) shops++ } }
-    const n = c.folk_count, full = clamp(n / 260, 0, 1), dawn = c.mode === 1 ? c.dawn : 0
+    const n = c.folk_count, full = clamp(n / 260, 0, 1), dawn = this.game.world.finale.running ? this.game.world.finale.day : 0
     this.level('crowd1', clamp(n / 40, 0, 1) * (.5 + near * .5) * (1 - full * .4)); this.level('crowd2', full * (.6 + near * .5))
     this.level('rain', c.rain * (inside > .5 ? 1 : .8)); this.level('downpour', c.rain > .75 && c.storm > 40 ? (c.rain - .6) * 1.6 : 0)
     this.level('hum', lit ? (inside > .5 ? .5 : near * .8) : 0); this.level('water', c.rules & K.DRAWBRIDGE || c.pylon_count ? .7 : 0)
-    this.level('kitchen', shops ? near * clamp(shops / 6, .3, 1) : 0); this.level('dawn', dawn > .35 ? clamp((dawn - .35) * 1.8, 0, 1) : 0, 2)
+    this.level('kitchen', shops ? near * clamp(shops / 6, .3, 1) : 0); this.level('dawn', dawn, 2)
 
     // Players turn up as signs do, and more of them in each new district.
     const most = c.mode === 2 ? 9 : Math.min(9, 4 + c.district), share = lit / Math.max(1, c.hook_count)
-    const size = lit === 0 ? (this.tune ? 1 : 0) : clamp(2 + Math.floor(share * 9), 2, most), finale = c.mode !== 1 ? '' : c.won && dawn > .8 || c.dawn >= 1 ? 'dawn' : 'all'
+    const size = lit === 0 ? (this.tune ? 1 : 0) : clamp(2 + Math.floor(share * 9), 2, most), finale = dawn > .6 ? 'dawn' : c.mode === 1 ? 'all' : ''
     if (size !== this.size || finale !== this.finale) { this.size = finale ? 9 : size; this.finale = finale; if (this.players) this.seat() }
     if (!this.levels.music) return
     if (!this.tune) { this.turn = this.turn ?? 0; if (lit && !this.loading && !(performance.now() - this.failed < 15000)) this.start(this.choose(c)); return }

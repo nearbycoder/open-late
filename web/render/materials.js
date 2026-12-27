@@ -137,6 +137,8 @@ export function ground(shared) {
         vec2 uv = m.xy / m.w * .5 + .5;
         vec2 off = n.xz * (vWater > .5 ? .16 : .05 + .05 * pool) * vec2(1., 1.7);
         float lod = rough * 5., drag = rough * .11 + .003;
+        // Open water draws a light out into a long broken streak.
+        if (vWater > .5) { float away = smoothstep(18., 90., distance(vP, cameraPosition)); drag += .045 * away; lod += 1.2 * away; off *= mix(1., .45, away); }
         vec3 r = vec3(0.); float total = 0.;
         for (int i = 0; i < 7; i++) {
           float k = float(i) / 3. - 1.; float w = exp(-k * k * 1.6);

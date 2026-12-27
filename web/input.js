@@ -46,6 +46,7 @@ export class Input {
     if (!p) return
     if (g.photo) { if (!p.moved && !lost) g.hud.photo(false); return }
     if (g.where === 'bench') return g.bending.up()
+    if (g.world.finale.holding) { if (!p.moved && !lost) g.bell(e.clientX, e.clientY); return }
     if (!p.moved && !lost) g.outside.choose(g.world.hookAt(e.clientX, e.clientY, g.city, e.pointerType === 'touch' ? 44 : 30))
     if (e.pointerType === 'touch') g.outside.over = -1
   }
@@ -68,6 +69,7 @@ export class Input {
   go(dx, dy) {
     const g = this.game
     if (g.photo) return g.world.camera.move(dx * 3, dy * 3)
+    if (g.world.finale.holding && !g.hud.panel) return
     if (g.hud.panel || g.hud.focused()) return g.hud.focus(dx, dy)
     if (g.where === 'bench') { if (dy) g.hud.nextGas(dy); else g.hud.nextPattern(dx) } else g.outside.step(dx, dy)
   }
@@ -75,7 +77,7 @@ export class Input {
     const g = this.game
     if (g.photo) return g.hud.photo(false)
     if (document.activeElement?.click && document.activeElement !== document.body && document.activeElement !== this.canvas) return document.activeElement.click()
-    if (g.hud.wait()) return
+    if (g.world.finale.holding) return g.city.dawn < 74.9 ? g.bell() : document.querySelector('.go')?.click()
     if (g.where === 'bench') g.bending.press(); else if (g.outside.cursor >= 0) g.outside.choose(g.outside.cursor); else g.outside.step(1, 0)
   }
   cancel() {

@@ -1,10 +1,12 @@
 // The wireless. One voice at a time, captions for every word, and it never stops play.
 import { lines, people } from './words.js'
+const LAST = new Set(['sky', 'boats', 'dawn', 'off', 'end'])
 export class Radio {
   constructor(game) { this.game = game; this.queue = []; this.now = null; this.heard = new Set(); this.log = []; this.rest = 0 }
   // `once` lines are part of the story; the others are remarks, and only fill a silence.
   say(key, { again = false, remark = false, wait = 0, cut = false } = {}) {
     if (!lines[key] || (!again && this.heard.has(key))) return
+    if ((this.game.city.mode === 1 || this.game.world.finale.holding) && !LAST.has(key)) return
     if (remark && (this.now || this.queue.length || this.rest > 0)) return
     this.heard.add(key)
     // Some things are worth stopping mid-sentence for.

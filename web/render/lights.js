@@ -87,13 +87,13 @@ export class LightField {
     this.uniforms.uFieldA.value = this.target.textures[0]
     this.uniforms.uFieldB.value = this.target.textures[1]
   }
-  begin() { this.count = 0 }
+  begin() { this.count = 0; this.dim ??= 1 }
   add(x, y, z, radius, r, g, b, soft = 3) {
     if (this.count >= MAX_LIGHTS || r + g + b < .004) return
     for (let k = 0; k < 3; k++) {
       const i = (this.count * 3 + k) * 8, d = this.data
       d[i] = x; d[i + 1] = y; d[i + 2] = z; d[i + 3] = radius
-      d[i + 4] = r; d[i + 5] = g; d[i + 6] = b; d[i + 7] = soft
+      d[i + 4] = r * this.dim; d[i + 5] = g * this.dim; d[i + 6] = b * this.dim; d[i + 7] = soft
     }
     this.count++
   }

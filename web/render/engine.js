@@ -38,7 +38,7 @@ export class Engine {
       uSunDir: { value: new THREE.Vector3(-.4, .8, .3).normalize() }, uSunColor: { value: new THREE.Color(.20, .19, .36) },
       uAwake: { value: 0 },
       uSkyUp: { value: new THREE.Color(.13, .095, .22) }, uSkyDown: { value: new THREE.Color(.055, .034, .085) },
-      uFogColor: { value: new THREE.Color(.060, .030, .092) }, uFogDensity: { value: .0055 }, uFogTop: { value: 13 },
+      uFogColor: { value: new THREE.Color(.060, .030, .092) }, uFogDensity: { value: .0055 }, uSunHaze: { value: new THREE.Color(0, 0, 0) }, uFogTop: { value: 13 },
       uShadow: { value: null }, uShadowMatrix: { value: new THREE.Matrix4() }, uShadowOn: { value: 0 },
       uMirror: { value: null }, uMirrorMatrix: { value: new THREE.Matrix4() }, uScreen: { value: new THREE.Vector2(1, 1) },
       uAlbedo: { value: null }, uNormal: { value: null }, uClip: { value: 0 }
