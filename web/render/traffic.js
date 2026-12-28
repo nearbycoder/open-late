@@ -157,7 +157,7 @@ export class Traffic {
       let last = null; for (let i = 0; i <= 8; i++) { const t = i / 8, q = [x + (p.x - x) * t, 1.5 + (p.y * .45 - 1.5) * t - Math.sin(t * Math.PI) * 2.2, z + (p.z - 1.6 - z) * t]; if (last) b.tube(last, q, .05, .05, steel, 3); last = q }
       return { x: p.x, y: p.y, z: p.z }
     })
-    this.fixed(b, false)
+    this.towers = this.fixed(b, false)
   }
 
   update(city, dt, lights, time) {

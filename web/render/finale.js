@@ -168,6 +168,8 @@ export class Finale {
     e.exposure = 1.5 - day * .42
     s.uRain.value += ((1 - ease(8, 24, t)) * .25 - s.uRain.value) * Math.min(1, dt * 1.5); s.uAwake.value = 1
     const u = w.traffic.sign.material.uniforms, c = u.uGas.value; this.uniforms.uGas.value.copy(c)
+    // Its work is done: from the street next morning it would only be in the way, across the middle of a phone.
+    w.traffic.sign.visible = w.traffic.towers.visible = !(this.free && city.mode === 2)
     u.uMorning.value = day; u.uReach.value = t < DRAWN[0] ? 0 : reach; u.uAll.value = glow * (1 - day * .35); w.traffic.glow = reach * glow * (1 - day * .8)
     w.rain.mesh.visible = t < 24
     // Boats: out from this shore, under the sign, and in at the quay.
