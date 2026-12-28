@@ -23,7 +23,7 @@ export class Rain {
         void main() { float on = step(aSeed.w, .12 + uRain); vec3 p; p.xz = uCentre.xz + (fract(aSeed.xy + uCentre.xz / uSpan * -1.) - .5) * uSpan; float fall = fract(aSeed.z - uTime * (1.25 + aSeed.w * .4)); p.y = fall * 17.; p.x += p.y * .06;
           vec3 rgb, dir; readField(p, rgb, dir); vC = rgb * .16 + vec3(.040, .042, .065); vec3 side = unit(cross(vec3(.06, 1., 0.), cameraPosition - p));
           float far = distance(cameraPosition, p); vec3 w = p + side * position.x * (.0035 + far * .00042) + vec3(.06, 1., 0.) * position.y * (.42 + aSeed.w * .3); vU = position.xy; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); gl_Position.z += (1. - on) * 1e6; }`,
-      fragmentShader: G.sure + 'in vec2 vU; in vec3 vC; out vec4 o; void main() { o = vec4(vC * (1. - abs(vU.y)) * (1. - abs(vU.x)) * 1.5, 1.); }' }))
+      fragmentShader: G.sure + 'in vec2 vU; in vec3 vC; out vec4 o; void main() { o = vec4(vC * max(0., 1. - abs(vU.y)) * max(0., 1. - abs(vU.x)) * 1.5, 1.); }' }))
     this.mesh.frustumCulled = false
   }
   update(centre, distance) { this.mesh.material.uniforms.uCentre.value.copy(centre); this.mesh.material.uniforms.uSpan.value = Math.max(12, Math.min(95, distance * 1.25)) }
@@ -87,7 +87,7 @@ export class Wires {
     this.from = attribute(g, 'aFrom', K.HOOKS + 1, 4); this.to = attribute(g, 'aTo', K.HOOKS + 1, 4); this.tint = attribute(g, 'aTint', K.HOOKS + 1, 4)
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: shared.uTime, uShow: { value: 1 } },
       vertexShader: G.sure + 'in vec4 aFrom, aTo, aTint; out vec2 vU; out vec4 vC; uniform float uShow; vec3 at(float t) { vec3 m = (aFrom.xyz + aTo.xyz) * .5; m.y = min(aFrom.y, aTo.y) - 1.2 + max(aFrom.y, aTo.y) * .25; m.y = max(m.y, 3.4); return mix(mix(aFrom.xyz, m, t), mix(m, aTo.xyz, t), t); } void main() { float t = position.x; vec3 p = at(t), d = at(min(1., t + .02)) - at(max(0., t - .02)); vec3 s = unit(cross(d, cameraPosition - p)); float w = mix(.035, .10, uShow); vU = position.xy; vC = aTint; gl_Position = projectionMatrix * viewMatrix * vec4(p + s * position.y * w, 1.); }',
-      fragmentShader: G.sure + 'in vec2 vU; in vec4 vC; out vec4 o; uniform float uTime, uShow; void main() { float d = abs(vU.y), p = fract(vU.x * 1. - vC.a); float swell = ramp(.30, .0, min(p, 1. - p)); float arrow = ramp(.2, .0, abs(fract(vU.x * 5. - uTime * .5) - .5 + d * .25)) * uShow; o = vec4(vC.rgb * (.35 + swell * 1.8 + arrow * 1.2), (1. - d * d) * mix(.45, .95, max(uShow, swell))); }' }))
+      fragmentShader: G.sure + 'in vec2 vU; in vec4 vC; out vec4 o; uniform float uTime, uShow; void main() { float d = abs(vU.y), p = fract(vU.x * 1. - vC.a); float swell = ramp(.30, .0, min(p, 1. - p)); float arrow = ramp(.2, .0, abs(fract(vU.x * 5. - uTime * .5) - .5 + d * .25)) * uShow; o = vec4(vC.rgb * (.35 + swell * 1.8 + arrow * 1.2), max(0., 1. - d * d) * mix(.45, .95, max(uShow, swell))); }' }))
     this.mesh.frustumCulled = false
   }
   // `chain`: the chase being looked at, nothing in particular ([]), or all of them (null).

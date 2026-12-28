@@ -134,12 +134,12 @@ export class Folk {
     s.setAttribute('aSpot', this.spot); s.setAttribute('aMood', this.mood)
     this.shade = new THREE.Mesh(s, new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, uniforms: shared, transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-      vertexShader: G.sure + 'precision highp float;' + G.field + /* glsl */`in vec4 aSpot, aMood; out vec2 vU; out float vK;
+      vertexShader: G.sure + 'precision highp float;' + G.field + /* glsl */`in vec4 aSpot, aMood; out vec2 vU; flat out float vK;
         void main() { vec3 rgb, dir; readField(vec3(aSpot.x, 1., aSpot.y), rgb, dir); vec2 l = -dir.xz; float m = length(l); l = m > 1e-4 ? l / m : vec2(0., 1.);
           float far = 1. + 2.2 * clamp(m / (dot(rgb, vec3(.35, .5, .15)) + .02), 0., 1.);
           vec2 q = position.xz * .42; q = l * (q.y * far + (far - 1.) * .36) + vec2(l.y, -l.x) * q.x;
           vU = position.xz; vK = .8; vec4 w = vec4(aSpot.x + q.x, .15 + aMood.w, aSpot.y + q.y, 1.); gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: G.sure + 'in vec2 vU; in float vK; out vec4 o; void main() { float d = length(vU); o = vec4(vec3(1. - vK * ramp(1., .15, d) * mix(1., .45, vU.y * .5 + .5)), 1.); }'
+      fragmentShader: G.sure + 'in vec2 vU; flat in float vK; out vec4 o; void main() { float d = length(vU); o = vec4(vec3(1. - vK * ramp(1., .15, d) * mix(1., .45, clamp(vU.y * .5 + .5, 0., 1.))), 1.); }'
     }))
     this.shade.frustumCulled = false
     this.group.add(this.mesh, this.shade)
