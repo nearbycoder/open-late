@@ -497,8 +497,10 @@ export class Hud {
     if (this.game.world.finale.holding) return
     if (this.pool.length > 14 || small && this.pool.filter(f => f.small).length >= (innerWidth < 700 ? 4 : 7) || this.game.where !== 'street' || this.game.photo) return
     const [sx, sy] = this.game.world.screen(x, y, z)
-    if (this.covered(sx, sy, 20) || this.pool.some(f => f.t < .8 && Math.abs(f.sx - sx) < 62 && Math.abs(f.sy - sy) < 34)) return
-    const e = $(`<b class="float${small ? ' small' : ''}" style="color:${color}">${text}</b>`); this.floatsEl.append(e); this.pool.push({ e, x, y, z, sx, sy, small, t: 0 })
+    const half = text.length * (small ? 3.7 : 4.5) + 6, long = text.includes(' ')
+    if (long && this.pool.filter(f => f.long).length >= (innerWidth < 700 ? 1 : 3) || sx - half < 0 || sx + half > innerWidth || sy < 60 && sx + half > innerWidth - 170) return
+    if (this.covered(sx, sy, 20) || this.pool.some(f => Math.abs(f.sx - sx) < Math.max(62, half + f.half) && Math.abs(f.sy - sy) < 34)) return
+    const e = $(`<b class="float${small ? ' small' : ''}" style="color:${color}">${text}</b>`); this.floatsEl.append(e); this.pool.push({ e, x, y, z, sx, sy, small, half, long, t: 0 })
   }
   floatsTick(dt) { this.pool = this.pool.filter(f => { f.t += dt; if (f.t > 1.1 || this.game.where === 'bench') { f.e.remove(); return false } const [x, y] = this.game.world.screen(f.x, f.y + f.t * 1.5, f.z); f.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; f.e.style.opacity = Math.min(1, (1.1 - f.t) * 2.5); return true }) }
   // Whether something of ours is already drawn at this point.
