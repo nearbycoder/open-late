@@ -165,6 +165,8 @@ async function onward() {
 async function make(shape, gas, h, copy, keep) {
   const before = await ask(g => g.city.bends + g.city.glass)
   if (!await ask((g, h) => g.where === 'bench' && g.bending.state === 'idle' && g.bending.target === h, h)) {
+    // The crew may have filled the last frame since the choice was made. A person would look again, and so does this.
+    if (await ask((g, h) => { const c = g.city; return !c.signs[h].on && [...Array(c.hook_count).keys()].filter(k => c.signs[k].on && c.hooks[k].kind !== 4).length >= c.call('hang_limit') }, h)) return 0
     if (await card(h) !== 'bench') await push('.card [data-f=cn]')
   }
   // Nobody draws until the slate has stopped moving.

@@ -39,7 +39,7 @@ async function shoot(name) {
     if (g.where !== 'street') g.where = 'street'
     const near = v => { const k = w.engine.camera; if (k.near !== v) { k.near = v; k.updateProjectionMatrix() } }
     g.photo = true; c.special = cam => {
-      const t = along
+      const t = window.along
       if (v) { const s = w.spot(v.hook), e = mix(v.from, v.to, t), a = mix(v.look, v.look2, t); cam.lens = v.lens; near(v.near); cam.eye.set(s.x + e[0], e[1], s.z + e[2]); cam.at.set(s.x + a[0], a[1], s.z + a[2]) }
       if (act === 'tram') { const m = w.traffic.cars[0].position; near(1); cam.lens = 44; cam.eye.set(24.4 + t, 10.6, 31); cam.at.set(m.x * .5 + 17, 4.6, m.z * .5 + 9) }
       if (act === 'ferry') { const m = w.traffic.ferry.position; near(1); cam.lens = 44; cam.eye.set(43.6 - 1.4 * t, 4.4, 26); cam.at.set(m.x * .6 + 12, .9, 21.6) }
@@ -59,7 +59,7 @@ async function shoot(name) {
   if (s.act === 'hang') {
     // Takes a sign off the rack and hangs it on the brightest empty bracket.
     await r.do(() => { const g = openLate, c = g.city; let h = [...Array(c.hook_count).keys()].filter(h => c.signs[h].on).sort((a, b) => c.signs[a].visits - c.signs[b].visits)[0]; window.bare = h; c.call('drop', h) })
-    await r.skip(2); await r.do(() => { openLate.outside.choose(bare) })
+    await r.skip(2); await r.do(() => { openLate.outside.choose(window.bare) })
   }
   let moved = 0
   await go(length, async f => {

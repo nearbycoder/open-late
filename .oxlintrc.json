@@ -1,1 +1,27 @@
-{"env":{"browser":true,"node":true,"es2024":true,"worker":true},"rules":{"no-undef":"error","no-unused-vars":"warn","no-dupe-keys":"error","no-const-assign":"error","no-unreachable":"error"},"globals":{"openLate":"readonly"}}
+{
+  "env": {
+    "browser": true,
+    "node": true,
+    "es2024": true,
+    "worker": true
+  },
+  "rules": {
+    "no-undef": "error",
+    "no-unused-vars": "warn",
+    "no-dupe-keys": "error",
+    "no-const-assign": "error",
+    "no-unreachable": "error"
+  },
+  "globals": {
+    "openLate": "readonly",
+    "aim": "readonly",
+    "film": "readonly",
+    "openWall": "readonly",
+    "route": "readonly",
+    "stick": "readonly",
+    "strategy": "readonly",
+    "told": "readonly",
+    "touch": "readonly",
+    "pass": "readonly"
+  }
+}

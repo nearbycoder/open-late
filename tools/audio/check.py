@@ -31,6 +31,6 @@ if __name__ == '__main__':
         print('checked', len(script), 'flagged', bad)
     else:
         for p in sorted(glob.glob(d + '/*.flac')):
-            a, sr = load(p); n = os.path.basename(p)[:-4]; m = re.search(r'-([A-G]#?\d)$', n); extra = ''
+            a, sr = load(p); n = os.path.basename(p)[:-5]; m = re.search(r'-([A-G]#?\d)$', n); extra = ''
             if m: q = pitch(a, sr, midi(m[1])); extra = f' want {midi(m[1])} got {q:.2f} ({q - midi(m[1]):+.2f})'
             print(f'{n:14}', shape(a, sr), extra)

@@ -39,7 +39,7 @@ export class Outside {
       return true
     }
     g.sound.play('no')
-    g.hud.toast(got === 2 ? `Glass for the next sign costs ${money(cost)}. It can wait on the rack.` : got === 3 ? `Only ${c.call('hang_limit')} signs can hang here. Tap one to swap it.` : 'It won’t hang there.')
+    g.hud.toast(got === 2 ? `Glass for the next sign costs ${money(cost)}. It can wait on the rack.` : got === 3 ? `Only ${c.call('hang_limit')} signs can hang here. Choose one to swap it.` : 'It won’t hang there.')
     return false
   }
   start(what, h) { this.doing = { what, from: h }; this.pick = -1; this.game.hud.card(-1); this.game.hud.stale = true }

@@ -65,7 +65,7 @@ export class Hud {
       tab: () => { this.tab = n; this.chosen = -1; g.sound.play('tick'); this.draw(true) }, tool: () => this.pick(n, el), buy: () => this.buy(n), swap: () => this.swap(n),
       rank: () => { if (c.call('buy_rank', n)) { g.sound.play('buy'); this.draw(true) } else g.sound.play('no') }, plan: () => { if (c.call('build', n)) { g.sound.play('buy'); g.world.signs.syncStrokes(c); this.draw(true) } }, node: () => { if (c.call('buy_node', n)) { g.sound.play('buy'); g.world.signs.syncStrokes(c); this.draw(true) } else g.sound.play('no') },
       page: () => { if (this.page === 'credits') g.world.finale.release(); this.page = el.dataset.p; this.draw(true) }, play: () => { g.radio.hush(); g.radio.say(el.dataset.p, { again: true }) }, night: () => g.startNight(n, Number(this.menuEl.querySelector('[name=number]')?.value) || 1), visit: () => g.revisit(n),
-      'export': () => this.exportSave(), 'import': () => this.importSave(), reset: () => { if (this.sure) g.reset(); else { this.sure = true; el.textContent = 'Tap again to clear everything' } }, copy: () => this.exportSave(true),
+      'export': () => this.exportSave(), 'import': () => this.importSave(), reset: () => { if (this.sure) g.reset(); else { this.sure = true; el.textContent = 'Press again to clear everything' } }, copy: () => this.exportSave(true),
       cmove: () => o.start('move', n), clink: () => o.start('link', n), cdrop: () => { if (c.call('drop', n)) { g.sound.play('crack', { gain: .5 }); g.world.puff(n, [.8, .8, 1]); o.clear() } }, cbend: () => g.bendFor(n), chang: () => o.hang(Number(el.dataset.s), n), cgas: () => this.regas(this.pickHook, n), cbright: () => { c.call('bright', this.pickHook, n); g.sound.play('tick'); this.card(this.pickHook) },
       arm: () => { c.arm_on = c.arm_on ? 0 : 1; this.draw(true) }, crew: () => { c.crew_on = c.crew_on ? 0 : 1; this.draw(true) }
     }
@@ -158,7 +158,7 @@ export class Hud {
     if (kind === 2 && c.coins >= c.call('glass_cost') && dark && c.share > .97) {
       // The first one has to have landed, and been looked at.
       if (up < 2 && (this.game.world.fly || c.opened === 0 && c.visits < 1)) return 'People walk towards light they like. Watch.'
-      return up < 2 ? 'You have glass for another sign. Tap an empty bracket.' : hints[2]
+      return up < 2 ? 'You have glass for another sign. Choose an empty bracket.' : hints[2]
     }
     if (c.share < .9) return 'The grid is stretched. Dim a sign, take one down, or buy power.'
     // People after a full night need all three colours. Say which one this street hasn't got.
@@ -166,7 +166,7 @@ export class Hud {
       const have = [0, 0, 0]
       for (let h = 0; h < c.hook_count; h++) { const s = c.signs[h]; if (s.on && c.hooks[h].kind !== K.BOARD) { const bits = [1, 2, 4, 5, 3, 6, 7][s.gas]; for (let g = 0; g < 3; g++) if (bits & 1 << g) have[g]++ } }
       const g = have.indexOf(0)
-      if (g >= 0) return c.call('can_fill', g) ? `There’s no ${gases[g].name.toLowerCase()} on the street, so nobody gets ${['fed', 'a dance', 'a rest'][g]}. Tap a sign to change its gas.` : `Nobody can get ${['fed', 'a dance', 'a rest'][g]} yet. ${gases[g].name} is on the tool board, under Gas.`
+      if (g >= 0) return c.call('can_fill', g) ? `There’s no ${gases[g].name.toLowerCase()} on the street, so nobody gets ${['fed', 'a dance', 'a rest'][g]}. Choose a sign to change its gas.` : `Nobody can get ${['fed', 'a dance', 'a rest'][g]} yet. ${gases[g].name} is on the tool board, under Gas.`
     }
     return hints[kind]
   }
@@ -476,7 +476,7 @@ export class Hud {
 
   // ---- words over the picture
   caption(line) { const e = this.radioEl; this.hide(e, !line || !this.game.settings.captions); if (line) { e.dataset.who = line.who; e.querySelector('b').textContent = line.name; e.querySelector('q').textContent = line.text } }
-  toast(text) { const t = $(`<p>${esc(text)}</p>`); this.toastsEl.append(t); while (this.toastsEl.children.length > 2) this.toastsEl.firstChild.remove(); setTimeout(() => t.remove(), 4200) }
+  toast(text) { for (const e of [...this.toastsEl.children]) if (e.textContent === text) e.remove(); const t = $(`<p>${esc(text)}</p>`); this.toastsEl.append(t); while (this.toastsEl.children.length > 2) this.toastsEl.firstChild.remove(); setTimeout(() => t.remove(), 4200) }
   verdict(name, clean) { this.verdictEl.innerHTML = `<b>${name}</b> ${Math.round(clean * 100)}% clean<small>${clean >= .9 ? 'Not a wobble in it.' : clean >= .8 ? 'Good, steady hand.' : clean >= .62 ? 'It’ll light. That’s what counts.' : 'Wonky. People will love it.'}</small>`; this.hide(this.verdictEl, false); this.verdictFor = 3 }
   spend(v) { this.float2 = v }
   mute() { this.game.set('muted', !this.game.settings.muted) }

@@ -58,6 +58,7 @@ real input. With the server running:
 npx playwright install
 node tests/browser.mjs mouse current      # or touch, keys, pad; then a style, a seed, a district to stop at
 BROWSER=firefox node tests/browser.mjs mouse neighbour
+node tests/reload.mjs                     # a save from every part of the story opens to a picture, at every quality
 node tests/page.mjs                        # axe, the landing page and links
 ```
 
