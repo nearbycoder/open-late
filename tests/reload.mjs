@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
 const url = process.env.URL ?? 'http://127.0.0.1:4617/', engine = process.env.BROWSER ?? 'chromium', tiers = process.argv.slice(2).length ? process.argv.slice(2) : ['high', 'medium', 'low'], shots = process.env.SHOTS
-const b = await (engine === 'chromium' ? chromium.launch({ channel: 'chromium-headless-shell', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }) : { webkit, firefox }[engine].launch(process.env.BROWSER_HOME ? { env: { ...process.env, HOME: resolve(process.env.BROWSER_HOME) } } : {}))
+const b = await (engine === 'chromium' ? chromium.launch({ channel: 'chromium-headless-shell', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }) : { webkit, firefox }[engine].launch(process.env.BROWSER_HOME ? { env: { ...process.env, HOME: resolve(process.env.BROWSER_HOME), CFFIXED_USER_HOME: resolve(process.env.BROWSER_HOME) } } : {}))
 const ink = await b.newPage(), wrong = []
 // How bright, and how much there is to see.
 const look = png => ink.evaluate(async src => {

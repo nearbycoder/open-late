@@ -121,4 +121,4 @@ kbd { font: 700 12px/1 Barlow; padding: 3px 6px; margin-left: 6px; border-radius
 @media (max-width: 460px) and (orientation: portrait) {
   .panel.tools .tabs { grid-template-columns: repeat(5, 1fr) } .panel.tools .tabs button:nth-child(n) { grid-column: span 1; grid-auto-flow: row; gap: 0 } .panel.tools .tabs button:nth-child(n) b { font-size: .8rem }
 }
-@media (max-width: 374px) and (orientation: portrait) { header { width: calc(100vw - 158px) } .coins b { font-size: 1.3rem } #hud .till { padding: 6px 9px 8px } .till .coins > svg:last-child { display: none } .rack { grid-template-columns: repeat(3, auto) } .bar:not(.bench) > button { padding: 3px 7px } }
+@media (max-width: 374px) and (orientation: portrait) { header { width: calc(100vw - 158px) } .coins { gap: 4px } .coins b { font-size: 1.2rem } .coins em { font-size: .75rem } #hud .till { padding: 6px 9px 8px } .till .coins > svg:last-child { display: none } .rack { grid-template-columns: repeat(3, auto) } .bar:not(.bench) > button { padding: 3px 7px } }
