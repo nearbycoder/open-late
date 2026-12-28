@@ -13,6 +13,9 @@ export const TIERS = {
 const quad = /* glsl */`in vec3 position; out vec2 vUv; void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }`
 const half = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }
 
+// These passes are smaller than the picture, so their pixels land on the corner between four depths.
+// Which of the four gets read must not be left to rounding: that draws stripes on flat ground.
+const texel = /* glsl */`vec2 texel(sampler2D t, vec2 u) { vec2 s = vec2(textureSize(t, 0)); return (floor(u * s + .25) + .5) / s; }`
 export class Engine {
   constructor(canvas, tier) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: false })
@@ -83,11 +86,11 @@ export class Engine {
         o = vec4(c / 16. * uGain, 1.);
       }`, { uTex: { value: null }, uPx: { value: new THREE.Vector2() }, uGain: { value: 1 } }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true })
     // Fog marches from the eye to whatever is there, reading the light field as it goes.
-    this.fog = this.pass(G.noise + G.field + /* glsl */`
+    this.fog = this.pass(G.noise + G.field + texel + /* glsl */`
       uniform sampler2D uDepth; uniform mat4 uUnproject; uniform vec3 uEye; uniform float uTime, uThick; uniform int uSteps; uniform vec3 uSkyUp;
       void main() {
-        float d = texture(uDepth, vUv).r;
-        vec4 w = uUnproject * vec4(vUv * 2. - 1., d * 2. - 1., 1.); w /= w.w;
+        vec2 at = texel(uDepth, vUv); float d = textureLod(uDepth, at, 0.).r;
+        vec4 w = uUnproject * vec4(at * 2. - 1., d * 2. - 1., 1.); w /= w.w;
         vec3 ray = w.xyz - uEye; float len = length(ray); ray /= max(len, 1e-3);
         // Start where the ray dips below the top of the fog.
         float top = 11., a = 0., b = len;
@@ -105,15 +108,17 @@ export class Engine {
       }`, { ...pick(this.shared, 'uFieldA', 'uFieldB', 'uField', 'uSlices', 'uTime', 'uSkyUp'), uDepth: { value: null }, uUnproject: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uThick: { value: .026 }, uSteps: { value: this.tier.fogSteps } })
     this.blurFog = this.pass(/* glsl */`uniform sampler2D uTex; uniform vec2 uPx;
       void main() { vec4 c = vec4(0.); float n = 0.; for (int x = -1; x <= 2; x++) for (int y = -1; y <= 2; y++) { c += texture(uTex, vUv + (vec2(x, y) - .5) * uPx); n++; } o = c / n; }`, { uTex: { value: null }, uPx: { value: new THREE.Vector2() } })
-    this.aoPass = this.pass(G.noise + /* glsl */`
+    this.aoPass = this.pass(G.noise + texel + /* glsl */`
       uniform sampler2D uDepth; uniform vec2 uPx; uniform vec2 uClipRange; uniform float uSpread;
-      float lin(vec2 u) { float z = texture(uDepth, u).r * 2. - 1.; return 2. * uClipRange.x * uClipRange.y / (uClipRange.y + uClipRange.x - z * (uClipRange.y - uClipRange.x)); }
+      float lin(vec2 u) { float z = textureLod(uDepth, u, 0.).r * 2. - 1.; return 2. * uClipRange.x * uClipRange.y / (uClipRange.y + uClipRange.x - z * (uClipRange.y - uClipRange.x)); }
       void main() {
-        float z = lin(vUv), occ = 0.; float a = hash21(gl_FragCoord.xy) * 6.283;
+        vec2 at = texel(uDepth, vUv), size = vec2(textureSize(uDepth, 0)); float z = lin(at), occ = 0.; float a = hash21(gl_FragCoord.xy) * 6.283;
         for (int i = 0; i < 10; i++) {
           float r = (float(i) + .6) / 10.; float t = a + float(i) * 2.4;
           vec2 off = vec2(cos(t), sin(t)) * r * uSpread / max(z, 1e-3); off.x *= uPx.x / uPx.y;
-          float zz = lin(vUv + off), z2 = lin(vUv - off);
+          // Whole texels, so the two are exactly opposite. Past the edge of the picture there is nothing to read.
+          off = floor(off * size + .5) / size; vec2 far = abs(at - .5) + abs(off); if (max(far.x, far.y) > .5) continue;
+          float zz = lin(at + off), z2 = lin(at - off);
           // Compare against the plane through opposite samples, so flat ground stays clean.
           float dz = z - min(zz, z2), lean = z - (zz + z2) * .5;
           occ += ramp(.06, .5, lean) * ramp(3., .6, dz);
