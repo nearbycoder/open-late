@@ -58,7 +58,7 @@ const arrow = d => press(keyOf[d], buttonOf[d]), yes = () => press('Enter', 0), 
 const directional = way === 'keys' || way === 'pad'
 // A tap turns into a click a little later, when the browser has made up its mind.
 async function tapped(x, y) {
-  await page.evaluate(() => { window.landed = new Promise(done => { addEventListener('click', () => done(1), { once: true, capture: true }); setTimeout(done, 400) }) })
+  await page.evaluate(() => { window.landed = new Promise(done => { addEventListener('click', () => done(1), { once: true, capture: true }); setTimeout(done, 120) }) })
   await finger('touchStart', [x, y]); await finger('touchEnd'); await page.evaluate(() => window.landed)
 }
 async function tap(x, y) { tally('taps'); if (way === 'touch') cdp ? await tapped(x, y) : await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await pass(.05) }
@@ -98,7 +98,7 @@ async function hook(h) {
     }
     assert.fail(`${way} never got to bracket ${h}`)
   }
-  for (let n = 0; n < 16; n++) {
+  for (let n = 0; n < 24; n++) {
     const a = await page.evaluate(h => aim(h), h)
     if (a.x !== undefined) return tap(a.x, a.y)
     const [dx, dy] = a.drag.map((v, i) => Math.max(-[w, h_][i] * .3, Math.min([w, h_][i] * .3, v)))

@@ -37,15 +37,17 @@ export async function film({ url, out, width = 1920, height = 1080, fps = 60, qu
   await page.evaluate(() => film.take())
   const cdp = await page.context().newCDPSession(page)
   const enc = out ? spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-', '-an', '-c:v', 'libx264', '-preset', 'medium', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] }) : null
-  let frames = 0
+  let frames = 0, began = null
   const rig = {
     page, fps,
     get seconds() { return frames / fps },
     // Runs for a while. `each` gets 0..1 and may move the hand.
-    async roll(seconds, each) {
+    // A pace under 1 is slow motion.
+    async roll(seconds, each, pace = 1) {
+      began ??= await page.evaluate(() => film.frame)
       for (let i = 0, n = Math.round(seconds * fps); i < n; i++) {
         if (each) await each((i + 1) / n)
-        await page.evaluate(ms => film.step(ms), 1000 / fps)
+        await page.evaluate(ms => film.step(ms), 1000 / fps * pace)
         frames++
         if (!enc) continue
         const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality, optimizeForSpeed: true })
@@ -66,7 +68,7 @@ export async function film({ url, out, width = 1920, height = 1080, fps = 60, qu
     async still(path) { await page.screenshot({ path }) },
     async cut() {
       const sounds = await page.evaluate(() => film.sounds)
-      if (log) writeFileSync(log, JSON.stringify({ fps, seconds: frames / fps, sounds }))
+      if (log) writeFileSync(log, JSON.stringify({ fps, seconds: frames / fps, began: began ?? 0, sounds }))
       if (enc) { enc.stdin.end(); await once(enc, 'close') }
       await browser.close()
       return sounds

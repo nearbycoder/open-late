@@ -17,9 +17,9 @@ class Samples:
     """Recorded notes, trimmed to their attack, levelled and measured for true pitch."""
     def __init__(self, folder):
         self.tuned, self.hits = {}, {}
-        for path in sorted(glob.glob(folder + '/*.wav')):
+        for path in sorted(glob.glob(folder + '/*.flac')):
             a, rate = sf.read(path, always_2d=True); a = highpass(a.mean(1), 28); assert rate == RATE
-            name = os.path.basename(path)[:-4]; m = re.search(r'^(\w+)-([A-G]#?\d)$', name)
+            name = os.path.basename(path)[:-5]; m = re.search(r'^(\w+)-([A-G]#?\d)$', name)
             edge = np.abs(a) > (.04 if m else .06) * np.abs(a).max(); start = max(0, int(np.argmax(edge)) - 96); a = a[start:].copy()
             a[:48] *= np.linspace(0, 1, 48); a[-2400:] *= np.linspace(1, 0, 2400)
             if m: self.tuned.setdefault(m[1], []).append((pitch(a, RATE, midi(m[2])), a / loudest(a)))

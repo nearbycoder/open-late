@@ -1,0 +1,27 @@
+{
+  "title": "Open Late",
+  "slug": "open-late",
+  "series": "Idle Hands",
+  "play": "play/",
+  "repo": "https://github.com/nearbycoder/open-late",
+  "cover": "media/cover.jpg",
+  "screenshots": [
+    "media/shots/1-bench.webp",
+    "media/shots/2-harrow.webp",
+    "media/shots/3-arcade.webp",
+    "media/shots/4-tramway.webp",
+    "media/shots/5-docks.webp",
+    "media/shots/6-paragon.webp"
+  ],
+  "trailer": "media/trailer-720.mp4",
+  "trailerHD": "media/trailer-1080.mp4",
+  "poster": "media/poster.jpg",
+  "captions": "media/trailer.vtt",
+  "transcript": "media/trailer.txt",
+  "voice": "play/sound/voice/start.mp3",
+  "voiceText": "Twenty past nine on Harrow Street. This is the Night Owl, talking to nobody. Same as every night for eleven years.",
+  "voiceName": "The Night Owl",
+  "wasm": "play/game.wasm",
+  "upgradeCount": 125,
+  "tagline": "Bend the light. Bring them back."
+}

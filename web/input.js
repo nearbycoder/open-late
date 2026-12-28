@@ -4,6 +4,8 @@ export class Input {
     this.game = game; this.canvas = canvas; this.touches = new Map(); this.keys = new Set(); this.pad = { was: [], idle: 0 }
     canvas.addEventListener('pointerdown', e => this.down(e)); canvas.addEventListener('pointermove', e => this.move(e))
     for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => this.up(e, t === 'pointercancel'))
+    // A card can open under the finger that asked for it. The late click that follows a tap must not press it.
+    canvas.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault() }, { passive: false })
     canvas.addEventListener('pointerleave', () => { game.outside.over = -1 })
     canvas.addEventListener('contextmenu', e => e.preventDefault())
     canvas.addEventListener('wheel', e => { e.preventDefault(); if (game.where === 'street') game.world.camera.scale(Math.exp(-e.deltaY * (e.ctrlKey ? .008 : .0016))) }, { passive: false })

@@ -135,9 +135,9 @@ export class Finale {
     cam.lens = tall ? 34 + 40 * ease(0, 10, t) - 16 * ease(54, 70, t) : 34 + 7 * ease(0, 8, t)
   }
   // Starts, or picks up again wherever the save says the night had got to.
-  begin(loaded) { this.running = true; this.from = null; this.free = false; if (loaded) return this.release(); this.world.camera.special = (cam, dt) => this.camera(cam, dt) }
+  begin(loaded) { this.running = true; this.from = null; this.fade = 0; this.free = false; if (loaded) return this.release(); this.world.camera.special = (cam, dt) => this.camera(cam, dt) }
   // Hands the camera back, and leaves it morning.
-  release() { this.free = true; this.world.camera.special = null; this.world.camera.lens = 34 }
+  release() { this.free = true; this.fade = 0; this.world.camera.special = null; this.world.camera.lens = 34 }
   end() {
     if (!this.running) return
     this.running = false; this.world.camera.special = null; this.world.camera.lens = 34; this.group.visible = false; this.world.rain.mesh.visible = true; this.shared.uSunHaze.value.setRGB(0, 0, 0)
@@ -159,13 +159,16 @@ export class Finale {
     const sun = ease(44, SUNRISE[1] + 4, t), moon = 1 - ease(30, 43, t), up = t > 43.5
     if (up !== this.up) { this.up = up; s.uSunDir.value.copy(up ? this.sunDir : this.nightSun); e.castShadow(new THREE.Vector3(this.cx, 0, this.quay / 2), Math.hypot(this.cx * 2, this.quay) * .55) }
     for (const k of NIGHT_KEYS) { const v = s[k].value, n = this.night[k], d = DAY[k]; if (k === 'uSunColor') v.setRGB(...(up ? d.map(x => x * sun) : [n.r * moon, n.g * moon, n.b * moon])); else { v.setRGB(n.r + (d[0] - n.r) * day, n.g + (d[1] - n.g) * day, n.b + (d[2] - n.b) * day); if (k === 'uSkyUp') v.setRGB(v.r + this.uniforms.uGas.value.x * over * .05, v.g + this.uniforms.uGas.value.y * over * .05, v.b + this.uniforms.uGas.value.z * over * .05) } }
+    // From above, the low sun hardly reaches the street: let the sky carry its colour down.
+    this.settled = this.free ? Math.min(1, (this.settled ?? 1) + dt * .4) : 0
+    if (this.settled) for (const [k, to] of [['uSkyUp', [1.12, .80, .62]], ['uSkyDown', [.56, .36, .30]], ['uFogColor', [.62, .42, .36]]]) s[k].value.lerp(TINT.setRGB(...to), this.settled * day)
     e.final.uniforms.uLean.value.copy(this.nightLean).lerp(ONE, day); e.final.uniforms.uFade.value = clamp(this.fade)
     s.uSunHaze.value.setRGB(.72 * sun, .36 * sun, .16 * sun)
     s.uFogDensity.value = .0026 - day * .0004; e.fog.uniforms.uThick.value = .014 * (1 - day * .85)
     e.exposure = 1.5 - day * .42
     s.uRain.value += ((1 - ease(8, 24, t)) * .25 - s.uRain.value) * Math.min(1, dt * 1.5); s.uAwake.value = 1
     const u = w.traffic.sign.material.uniforms, c = u.uGas.value; this.uniforms.uGas.value.copy(c)
-    u.uReach.value = t < DRAWN[0] ? 0 : reach; u.uAll.value = glow * (1 - day * .35); w.traffic.glow = reach * glow * (1 - day * .8)
+    u.uMorning.value = day; u.uReach.value = t < DRAWN[0] ? 0 : reach; u.uAll.value = glow * (1 - day * .35); w.traffic.glow = reach * glow * (1 - day * .8)
     w.rain.mesh.visible = t < 24
     // Boats: out from this shore, under the sign, and in at the quay.
     for (const b of this.boats) {
@@ -178,4 +181,4 @@ export class Finale {
     lights.dim = 1 - day * .82
   }
 }
-const ONE = new THREE.Vector3(1, 1, 1)
+const ONE = new THREE.Vector3(1, 1, 1), TINT = new THREE.Color()

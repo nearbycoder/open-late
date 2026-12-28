@@ -23,14 +23,14 @@ if __name__ == '__main__':
         import mlx_whisper
         script = json.load(open(sys.argv[3])); bad = 0; norm = lambda s: re.sub(r"[^a-z0-9 ]", '', s.lower().replace('’', "'").replace('-', ' ')).split()
         for key, (who, text) in script.items():
-            p = f'{d}/{key}.wav'
+            p = f'{d}/{key}.flac'
             if not os.path.exists(p): print('MISSING', key); continue
             a, sr = load(p); heard = mlx_whisper.transcribe(p, path_or_hf_repo='mlx-community/whisper-small.en-mlx')['text']
             r = difflib.SequenceMatcher(None, norm(text), norm(heard)).ratio(); s = shape(a, sr)
             if r < .97 or s['clip'] or s['lead'] > .5 or s['tail'] > .8: bad += 1; print(f'{key:7} {r:.2f} {s}\n   want {text}\n   got {heard}')
         print('checked', len(script), 'flagged', bad)
     else:
-        for p in sorted(glob.glob(d + '/*.wav')):
+        for p in sorted(glob.glob(d + '/*.flac')):
             a, sr = load(p); n = os.path.basename(p)[:-4]; m = re.search(r'-([A-G]#?\d)$', n); extra = ''
             if m: q = pitch(a, sr, midi(m[1])); extra = f' want {midi(m[1])} got {q:.2f} ({q - midi(m[1]):+.2f})'
             print(f'{n:14}', shape(a, sr), extra)

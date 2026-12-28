@@ -129,14 +129,20 @@ pub fn tram_at(c: City, car: u64) -> (f64, f64) {
 
 pub fn trams_tick(mut c: City, dt: f64) {
     c.made = upper(0.0, c.made - dt * 4.0)
+    // Until there is a second car, its place is kept on the far side of the loop.
+    if tram_count(c) == 1 { c.tram[1] = ((c.tram[0].to_u64() + c.stop_count / 2) % c.stop_count).to_f64() }
     for car in 0..tram_count(c) {
-        if car == 1 && c.tram[1] == 0.0 && c.tram_wait[1] == 0.0 { c.tram[1] = (c.stop_count / 2).to_f64() }
         if c.tram_wait[car] > 0.0 {
             c.tram_wait[car] = upper(0.0, c.tram_wait[car] - dt)
             continue
         }
         let a = less(c.stop_count - 1, c.tram[car].to_u64())
         let b = (a + 1) % c.stop_count
+        // One track: a car holds at its stop until the next one is clear.
+        if tram_count(c) == 2 && c.stop_count > 2 && c.tram[car] == a.to_f64() {
+            let other = less(c.stop_count - 1, c.tram[1 - car].to_u64())
+            if other == b || other == a { if c.tram[1 - car] != c.tram[car] || car == 1 { continue } }
+        }
         let run = (sq(tile_x(c.stops[a]) - tile_x(c.stops[b])) + sq(tile_z(c.stops[a]) - tile_z(c.stops[b]))).sqrt()
         c.tram[car] += dt * 4.2 / upper(2.0, run)
         if c.tram[car] >= (a + 1).to_f64() {

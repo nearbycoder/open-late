@@ -4,3 +4,4 @@ BRIEF.md
 .DS_Store
 *.log
 docs/play/lab/
+__pycache__/

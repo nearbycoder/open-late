@@ -165,7 +165,7 @@ class Game {
           const tuned = which >= 100 && which < 200, h = which % 100, p = which < 200 && h < c.hook_count ? w.spot(h) : null
           const x = p ? p.x : e.x * 6, z = p ? p.z + .6 : w.street.at(e.z), y = p ? 3.0 : 2.2, col = tuned ? '#fff0b8' : '#ffc98a'
           w.coin(x, y, z, tuned); s.coin(h, tuned)
-          if (v > 0) this.hud.float(x, y + 1, z, `+${money(v)}`, col)
+          if (v > 0) this.hud.float(x, p ? 1.5 : y + .6, z + (p ? .8 : 0), `+${money(v)}`, col, true)
           if (which === 251) w.glitter(x, 3, z, [1, .6, .8], 6)
           if (!this.seen.visit) { this.seen.visit = 1; this.radio.say('under') }
           break

@@ -35,6 +35,19 @@ check('time away is a welcome, never a shortcut', async () => {
   assert.equal(c.step, step); assert.equal(c.nights, nights, 'nobody has a full night while you are out')
   for (const bad of [NaN, Infinity, -5, 3]) assert.equal(c.call('offline', bad), 0)
 })
+check('two trams share one track without meeting', async () => {
+  let looked = 0
+  for (let d = 0; d < 8; d++) {
+    const c = await street(d, ['TRAM_TWO']); if (c.stop_count < 2) continue
+    const n = Number(c.stop_count), at = i => { const a = Math.min(n - 1, Math.floor(c.tram[i])), b = (a + 1) % n, t = c.tram[i] - a, p = k => [Number(c.stops[k]) % K.W, Math.floor(Number(c.stops[k]) / K.W)], [x, z] = p(a), [u, w] = p(b); return [x + (u - x) * t, z + (w - z) * t] }
+    run(c, 4)
+    let near = 99, moved = 0, was = at(0)
+    for (let i = 0; i < 9000; i++) { c.tick(1 / 30); const p = at(0), q = at(1); near = Math.min(near, Math.hypot(p[0] - q[0], p[1] - q[1])); moved += Math.hypot(p[0] - was[0], p[1] - was[1]); was = p }
+    if (n > 2) assert(near > 1.2, `district ${d}: ${near.toFixed(2)} tiles apart`)
+    assert(moved > 60, `district ${d}: the first tram only went ${moved.toFixed(0)} tiles`); looked++
+  }
+  assert(looked)
+})
 check('coming back twice does not pay twice', async () => {
   const c = await street(3); run(c, 90); c.coins = 1000
   let total = 0; for (let i = 0; i < 40; i++) total += c.call('offline', 7200)

@@ -32,7 +32,8 @@ export class Camera {
   }
   limits() {
     const f = this.frame(), d = f.far / this.zoomTo, w = d * Math.tan(f.half) * f.aspect, h = d * Math.tan(f.half) / .74
-    return [Math.max(0, f.W / 2 - w * .86), Math.max(0, f.tall / 2 - h * .72) + (this.zoomTo > 1.05 ? 6 : 0)]
+    // On a short screen the corner panels cover brackets, so the street can be dragged out from under them.
+    return [Math.max(this.short ? w * .6 : 0, f.W / 2 - w * .86), Math.max(this.short ? h * .7 : 0, f.tall / 2 - h * .72) + (this.zoomTo > 1.05 ? 6 : 0)]
   }
   move(dx, dz) { const [x, z] = this.limits(); this.panTo.set(THREE.MathUtils.clamp(this.panTo.x + dx, -x, x), THREE.MathUtils.clamp(this.panTo.y + dz, -z, z)) }
   // Never so far back that the street is lost in the haze, which a tall phone could otherwise manage.
@@ -40,6 +41,7 @@ export class Camera {
   focus(x, z, zoom) { if (zoom) this.zoomTo = zoom; const s = this.street; this.panTo.set(x - s.wide * TILE / 2, z - this.centre); this.move(0, 0) }
   metresPerPixel(height) { const f = this.frame(); return 2 * f.far / this.zoom * Math.tan(f.half) / height }
   update(dt, width, height) {
+    this.short = height < 520
     const c = this.camera, s = this.street, g = this.bench.group.position, k = 1 - Math.exp(-dt * 7)
     const speed = this.calm ? 1.1 : .62
     this.mix += THREE.MathUtils.clamp(this.goal - this.mix, -dt * speed, dt * speed)

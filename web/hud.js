@@ -81,10 +81,11 @@ export class Hud {
     this.beatTick()
     if (this.clock > 0 && !this.stale) return
     this.clock = .1
-    this.text('coins', money(c.coins)); this.text('income', c.income > .05 ? `+${money(c.income * 60)} a minute` : '')
+    const slim = innerWidth < 900   // the header is one narrow column there
+    this.text('coins', money(c.coins)); this.text('income', c.income > .05 ? `+${money(c.income * 60)}${slim ? '/min' : ' a minute'}` : '')
     const short = c.demand > c.supply * 1.005
     this.width('draw', c.demand / Math.max(1, c.supply))
-    this.text('watts', short ? `needs ${Math.round(c.demand)}, has ${Math.round(c.supply)} W` : `${Math.round(c.demand)} of ${Math.round(c.supply)} W used`)
+    this.text('watts', short && !slim ? `needs ${Math.round(c.demand)}, has ${Math.round(c.supply)} W` : `${Math.round(c.demand)} of ${Math.round(c.supply)} W${slim ? '' : ' used'}`)
     this.el.powerbox.classList.toggle('low', short); this.el.powerbox.classList.toggle('near', !short && c.demand > c.supply * .85); this.el.powerbox.classList.toggle('sag', c.sag > .2)
     const board = c.mode !== 1 && c.call('habit', K.FUSEBOARD)
     this.hide(this.el.fusebox, !board)
@@ -403,7 +404,7 @@ export class Hud {
     const g = this.game, c = g.city, s = g.settings
     const slide = (k, n) => `<label class="set"><span>${n}</span><input type="range" min="0" max="1" step=".05" value="${s[k]}" data-set="${k}" data-f="s-${k}"></label>`, flip = (k, n, note = '') => `<label class="set"><span>${n}${note ? `<small>${note}</small>` : ''}</span><input type="checkbox" ${s[k] ? 'checked' : ''} data-set="${k}" data-f="s-${k}"></label>`
     const choice = (k, n, list) => `<label class="set"><span>${n}</span><select data-set="${k}" data-f="s-${k}">${list.map(([v, t]) => `<option value="${v}" ${s[k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`
-    let html = `<h2>Open Late</h2><button class="x" data-do="close" data-f="x" aria-label="Close">${svg(ui.close)}</button><div class="tabs words" role="tablist">${this.pages().map(([k, n]) => `<button role="tab" aria-selected="${this.page === k}" class="${this.page === k ? 'on' : ''}" data-do="page" data-p="${k}" data-f="pg-${k}">${n}</button>`).join('')}</div><div class="scroll">`
+    let html = `<h2>Open Late</h2><button class="x" data-do="close" data-f="x" aria-label="Close">${svg(ui.close)}</button><div class="tabs words" role="tablist">${this.pages().map(([k, n]) => `<button role="tab" aria-selected="${this.page === k}" class="${this.page === k ? 'on' : ''}" data-do="page" data-p="${k}" data-f="pg-${k}">${n}</button>`).join('')}</div><div class="scroll"${this.page === 'help' ? ' tabindex="0" role="region" aria-label="How to play"' : ''}>`
     if (this.page === 'settings') html += slide('music', 'Music') + slide('effects', 'Effects') + slide('voice', 'Voices') + flip('muted', 'Mute everything') + flip('captions', 'Captions')
       + choice('bend', 'Bending', [['hand', 'By hand'], ['guide', 'Guided: press on the beat']]) + flip('easy', 'Easy bends', 'A guided bend is clean even if you miss the beat.') + flip('wants', 'Pictures over heads', 'A bowl, a star or a moon for what each person wants.')
       + flip('motion', 'Camera and screen motion') + flip('steady', 'Steady lights', 'Signs fade up instead of flickering, and chases hold still.') + flip('contrast', 'High contrast panels') + flip('big', 'Larger text') + choice('quality', 'Picture', [['auto', `Automatic (${g.tier})`], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']])
@@ -457,7 +458,12 @@ export class Hud {
     return best
   }
   focus(dx, dy) {
-    const all = this.focusable(), a = document.activeElement
+    const all = this.focusable(), a = document.activeElement, page = this.panel && this.panel !== 'tools' ? this.menuEl.querySelector('.scroll') : null
+    // Words with nothing to press in them still have to be read: arrows turn the page.
+    if (page && dy && (a === page || !page.contains(a))) {
+      const next = all.includes(a) ? this.toward(all, a, dx, dy) : null, room = dy > 0 ? page.scrollHeight - page.clientHeight - page.scrollTop > 2 : page.scrollTop > 2
+      if (room && (dy < 0 || !next || next.getBoundingClientRect().top > page.getBoundingClientRect().bottom - 20)) return page.scrollBy(0, dy * page.clientHeight * .45)
+    }
     if (!all.includes(a)) return all[0]?.focus()
     const best = this.toward(all, a, dx, dy), strip = a.closest('header, .dock')
     // Off the edge of a strip is back in the street.
@@ -487,12 +493,12 @@ export class Hud {
   }
   beatHit(ok) { const e = this.beatEl; e.classList.remove('hit', 'miss'); void e.offsetWidth; e.classList.add(ok ? 'hit' : 'miss') }
   // Only so many at once, and never two in one place: the till has the exact sum.
-  float(x, y, z, text, color) {
+  float(x, y, z, text, color, small) {
     if (this.game.world.finale.holding) return
-    if (this.pool.length > 14 || this.game.where !== 'street' || this.game.photo) return
+    if (this.pool.length > 14 || small && this.pool.filter(f => f.small).length >= (innerWidth < 700 ? 4 : 7) || this.game.where !== 'street' || this.game.photo) return
     const [sx, sy] = this.game.world.screen(x, y, z)
     if (this.covered(sx, sy, 20) || this.pool.some(f => f.t < .8 && Math.abs(f.sx - sx) < 62 && Math.abs(f.sy - sy) < 34)) return
-    const e = $(`<b class="float" style="color:${color}">${text}</b>`); this.floatsEl.append(e); this.pool.push({ e, x, y, z, sx, sy, t: 0 })
+    const e = $(`<b class="float${small ? ' small' : ''}" style="color:${color}">${text}</b>`); this.floatsEl.append(e); this.pool.push({ e, x, y, z, sx, sy, small, t: 0 })
   }
   floatsTick(dt) { this.pool = this.pool.filter(f => { f.t += dt; if (f.t > 1.1 || this.game.where === 'bench') { f.e.remove(); return false } const [x, y] = this.game.world.screen(f.x, f.y + f.t * 1.5, f.z); f.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; f.e.style.opacity = Math.min(1, (1.1 - f.t) * 2.5); return true }) }
   // Whether something of ours is already drawn at this point.

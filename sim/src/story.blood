@@ -176,6 +176,7 @@ pub fn settle_in(mut c: City, d: u64, plan: Vec<str>) {
     c.want_clock = 0.0
     c.wants_done = 0
     c.tram = [0.0; 2]
+    c.tram[1] = (c.stop_count / 2).to_f64()
     c.tram_wait = [0.0; 2]
     c.tram_load = [0; 2]
     c.rides = 0

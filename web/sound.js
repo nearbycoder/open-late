@@ -14,7 +14,7 @@ export class Sound {
   constructor(game, base) {
     this.game = game; this.base = base
     this.levels = { music: .7, effects: .8, voice: .9, muted: false }
-    this.loops = {}; this.live = 0; this.seconds = {}; this.took = []; this.tune = null; this.cycle = 0; this.away = false
+    this.loops = {}; this.live = 0; this.seconds = {}; this.took = []; this.tune = null; this.cycle = 0; this.away = false; this.missed = {}
     this.ready = fetch(base + 'desk.json').then(r => r.json()).then(d => { this.desk = d; this.seconds = d.voice }).catch(() => {})
   }
 
@@ -39,10 +39,12 @@ export class Sound {
     this.voices = gain(this.master, 0)
     this.volume(this.levels)
     c.onstatechange = () => { if (c.state === 'running') this.volume(this.levels) }
-    this.ready.then(async () => { if (!this.desk) return; this.hits = await this.load('hits'); for (const [n, loop] of this.waiting ?? []) this.play(n, loop); this.waiting = null; for (const n of ['torch', 'rain', 'crowd1', 'crowd2', 'hum']) this.loop(n) })
+    this.ready.then(async () => { if (!this.desk) return; for (;;) { try { this.hits = await this.load('hits'); break } catch { await new Promise(r => setTimeout(r, 21000)) } } for (const [n, loop] of this.waiting ?? []) this.play(n, loop); this.waiting = null; for (const n of ['torch', 'rain', 'crowd1', 'crowd2', 'hum']) this.loop(n) })
   }
+  // A recording that won't come is left alone for a while, then asked for again.
   async load(name) {
-    const r = await fetch(`${this.base}${name}.mp3`); if (!r.ok) throw new Error(name)
+    if (performance.now() - (this.missed[name] ?? -1e9) < 20000) throw new Error(name)
+    const r = await fetch(`${this.base}${name}.mp3`).catch(() => null); if (!r?.ok) { this.missed[name] = performance.now(); throw new Error(name) }
     const bytes = await r.arrayBuffer(), small = this.game.tier !== 'high' && window.OfflineAudioContext
     // Smaller machines keep the recordings at a lower rate: two thirds of the memory.
     try { return await (small ? new OfflineAudioContext(1, 1, 32000) : this.ctx).decodeAudioData(bytes.slice(0)) } catch { return this.ctx.decodeAudioData(bytes) }
