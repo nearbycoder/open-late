@@ -10,6 +10,8 @@ pub const EDGE_Y: f64 = 1.1
 const GAP: f64 = 0.032
 
 pub fn glass_length(c: City) -> f64 { if has(c, LONG) { 13.5 } else { 9.0 } }
+/// The big pictures take more tube than the shop starts with.
+pub fn enough_glass(c: City, shape: u64) -> bool { has(c, LONG) || (shape != 10 && shape != 22) }
 priv fn easy_speed(c: City) -> f64 { if has(c, RIBBON) { 5.6 } else { 2.8 } }
 
 pub fn bend_start(mut c: City, x: f64, y: f64) -> u32 {
@@ -141,6 +143,7 @@ pub fn seal_tube(mut c: City, gas: u64, chalk: u64) -> u32 {
     }
     let turn: f64 = 0.0
     for i in 1..c.dots - 1 { turn += bend_at(c, i).abs() }
+    c.in_hand = slot + 1
     let made = Sign {
         on: 1,
         gas: if can_fill(c, gas) { gas } else { NEON },
@@ -226,6 +229,7 @@ pub fn press_signature(mut c: City, stamp: u64, gas: u64) -> u32 {
     made.gas = gas
     made.clean = if has(c, TRACING) { made.clean } else { upper(0.4, made.clean * 0.85) }
     c.rack[slot] = made
+    c.in_hand = slot + 1
     copy_stroke(mut c, HOOKS + RACK + stamp, HOOKS + slot)
     (slot + 1).to_u32()
 }
@@ -237,8 +241,13 @@ pub fn fill(mut c: City, slot: u64, gas: u64) -> u32 {
     1
 }
 
+/// Picks a sign up off the rack, or puts down whatever was held.
+pub fn hold(mut c: City, slot: u64) { c.in_hand = if slot < RACK && c.rack[slot].on == 1 { slot + 1 } else { 0 } }
+
 pub fn scrap(mut c: City, slot: u64) {
-    if slot < RACK { c.rack[slot] = Sign {} }
+    if slot >= RACK { return }
+    c.rack[slot] = Sign {}
+    if c.in_hand == slot + 1 { c.in_hand = 0 }
 }
 
 // Guided bending, for keys and pads: the tube runs along a pattern by itself, one bend at

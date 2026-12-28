@@ -1,5 +1,6 @@
 // Out in the street: picking a hook, hanging a sign on it, and looking after what's up.
 import { K } from './city.js'
+import { compass, wayOf } from './compass.js'
 import { gases, money } from './words.js'
 
 export class Outside {
@@ -9,8 +10,8 @@ export class Outside {
   empty(h) { const c = this.city; return h < c.hook_count && !c.signs[h].on && !(c.hooks[h].kind === K.BOARD && c.hooks[h].grip > 0) }
   best() { const c = this.city; let best = -1, worth = 0; for (let h = 0; h < c.hook_count; h++) { if (!this.empty(h)) continue; const w = c.call('hook_worth', h); if (w > worth) { worth = w; best = h } } return best }
   firstOnRack() { return this.game.hud.piles()[0]?.i ?? -1 }
-  take(slot) { this.clear(); this.hand = this.city.rack[slot]?.on ? slot : -1; this.game.hud.stale = true }
-  clear() { this.hand = this.pick = -1; this.doing = null; this.game.hud.card(-1) }
+  take(slot) { this.clear(); this.hand = this.city.rack[slot]?.on ? slot : -1; this.city.call('hold', slot); this.game.hud.stale = true }
+  clear() { if (this.hand >= 0) this.city.call('hold', K.RACK); this.hand = this.pick = -1; this.doing = null; this.game.hud.card(-1) }
   // Everything a tap on a hook can mean, in the order people expect.
   choose(h) {
     const c = this.city, g = this.game
@@ -57,19 +58,19 @@ export class Outside {
     if (this.doing || this.hand >= 0 || this.pick >= 0) { this.clear(); this.game.hud.stale = true; return true }
     return false
   }
-  // Arrow keys and D-pad: the nearest hook in that direction, as it looks on screen.
+  // Arrow keys and D-pad. The map of what leads where is made once for each street.
+  toward(at, dx, dy) {
+    const w = this.game.world, shops = w.street.shops
+    if (this.mapped !== shops) { this.mapped = shops; this.map = compass(shops.map(s => [s.x / 6, s.z / 6])) }
+    const k = shops.findIndex(s => s.h === at)
+    if (k >= 0) { const n = this.map[k][wayOf(dx, dy)]; return n < 0 ? -1 : shops[n].h }
+    const near = shops.map(s => { const [x, y] = w.screen(...s.sign); return Math.hypot(x - w.width / 2, y - w.height / 2) })
+    return shops[near.indexOf(Math.min(...near))].h
+  }
   step(dx, dy) {
-    const w = this.game.world, list = w.street.shops.map(s => ({ h: s.h, p: w.screen(...s.sign) }))
-    const from = list.find(s => s.h === this.cursor)?.p ?? [w.width / 2, w.height / 2]
-    let best = -1, cost = 1e9
-    for (const { h, p } of list) {
-      if (h === this.cursor) continue
-      const x = p[0] - from[0], y = p[1] - from[1], along = x * dx + y * dy, off = Math.abs(x * dy - y * dx)
-      if (along < 8) continue
-      const k = along + off * 2.2
-      if (k < cost) { cost = k; best = h }
-    }
-    if (best < 0) return
+    const w = this.game.world, best = this.toward(this.cursor, dx, dy)
+    // Past the last hook are the buttons along the top and bottom.
+    if (best < 0) return dy && this.game.hud.enter(dy)
     this.cursor = this.over = best
     this.game.sound.play('tick')
     if (this.pick >= 0) { this.pick = best; this.game.hud.card(this.empty(best) && this.firstOnRack() < 0 ? -1 : best) }

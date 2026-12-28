@@ -93,7 +93,7 @@ pub fn missing_gas(c: City, hook: u64) -> u64 {
 
 priv fn crew_turn(mut c: City) {
     let slot: u64 = RACK
-    for i in 0..RACK { if c.rack[i].on == 1 && slot == RACK { slot = i } }
+    for i in 0..RACK { if c.rack[i].on == 1 && slot == RACK && c.in_hand != i + 1 { slot = i } }
     if slot == RACK { return }
     let cost = glass_cost(c)
     if c.coins < cost * 1.3 { return }
@@ -210,6 +210,7 @@ pub fn requests_tick(mut c: City, dt: f64) {
         let h = (start + k) % c.hook_count
         if !is_shop(c.hooks[h]) || c.hooks[h].kind == THEATRE || c.signs[h].on == 1 && c.signs[h].shape > 0 && random(mut c) < 0.7 { continue }
         let shape = pick(mut c, SHAPES)
+        if !enough_glass(c, shape) { continue }
         let kind = shape_kind(shape)
         c.want_hook = h + 1
         c.want_shape = shape

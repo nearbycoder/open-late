@@ -248,7 +248,8 @@ pub struct City {
     run: f64 = 0.0
     strain: f64 = 0.0
     kinks: u64 = 0
-    ghost: u64 = 0
+    // The rack slot in Dot's hands, plus one. The crew leaves that one alone.
+    in_hand: u64 = 0
     // Street plan.
     wide: u64 = 0
     tall: u64 = 0

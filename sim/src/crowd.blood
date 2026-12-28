@@ -14,6 +14,7 @@ pub const INDOORS: u32 = 7
 // Bits of `look`: the low byte picks a body and coat, these say how they came.
 pub const PAIRED: u32 = 256
 pub const DOG: u32 = 512
+const AGAIN: u32 = 8192
 pub const FERRIED: u32 = 1024
 // Bit of `tastes` set once this person's full night has been counted.
 const COUNTED: u32 = 8
@@ -466,10 +467,23 @@ priv fn finish(mut c: City, i: u64, hook: u64) {
     trade(mut c, hook)
     spill(mut c, hook)
     if c.tastes[i] & 15 == 7 { full_night(mut c, i, hook) }
-    if has(c, RICH_ARGON) && bits & 4 != 0 { c.seen[i] = 1u64 << hook }
+    // Rested, with a full night behind them, and ready for another. Once.
+    if has(c, RICH_ARGON) && bits & 4 != 0 {
+        c.seen[i] = 1u64 << hook
+        if c.tastes[i] & COUNTED != 0 && c.look[i] & AGAIN == 0 {
+            c.look[i] = c.look[i] | AGAIN
+            c.tastes[i] = 0
+            c.walk[i] = 0
+        }
+    }
+    // A dog doesn't mind where it has been before.
+    if c.look[i] & DOG != 0 { c.seen[i] = 1u64 << hook }
     if chartered(c, 1, M_LANDMARK) && s.visits >= 60 { c.seen[i] = c.seen[i] & ~(1u64 << hook) }
     let back: u64 = if chartered(c, 3, N_USUAL) { 2 } else if has(c, LOYALTY) { 3 } else { 0 }
-    if back > 0 && c.walk[i].to_u64() % (back + 1) == back { c.seen[i] = 1u64 << hook }
+    if back > 0 && c.walk[i].to_u64() % (back + 1) == back {
+        c.seen[i] = 1u64 << hook
+        c.extra[i] += 1
+    }
     // Nobody is worn out by a chase: the stops along it come free.
     let rode = c.chased[i].to_u64()
     if carry_on(mut c, i, hook) { return }

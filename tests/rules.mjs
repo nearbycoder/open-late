@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { newCity, bend, id } from './player.mjs'
 import { tools, charter, ranks } from '../web/layout.js'
 import { City, K } from '../web/city.js'
+import { compass } from '../web/compass.js'
 
 const checks = []
 const check = (name, f) => checks.push([name, f])
@@ -48,6 +49,28 @@ check('every tool can be bought, or swapped for what is on its peg', async () =>
     else if (s === 4) { const r = c.call('peg_rival', i), had = c.coins; assert.equal(c.call('swap', i), 1); assert(c.has(i) && !c.has(r)); assert.equal(c.coins, had, 'swaps are free'); waiting.delete(i) }
   }
   assert.deepEqual([...waiting].map(i => tools[i].name), [])
+})
+check('arrows can reach every bracket on every street', async () => {
+  const walk = (c, where) => {
+    const next = compass([...Array(c.hook_count).keys()].map(h => [c.hooks[h].x, c.hooks[h].z]))
+    for (let from = 0; from < next.length; from++) {
+      const seen = new Set([from]); for (const a of seen) for (const b of next[a]) if (b >= 0) seen.add(b)
+      assert.equal(seen.size, next.length, `${where}: only ${seen.size} of ${next.length} from bracket ${from}`)
+    }
+  }
+  const c = await newCity(1); c.won = 1; c.furthest = 7
+  for (let d = 0; d < 8; d++) { c.call('revisit', d); walk(c, `district ${d}`) }
+  for (let n = 1; n <= 60; n++) { c.call('start_night', n % 6, n); walk(c, `night ${n}`) }
+})
+check('nobody asks for a picture there is not enough glass for', async () => {
+  const c = await street(1); let asked = 0; run(c, 90)
+  for (let n = 0; n < 1500; n++) { c.want_hook = 0; c.want_clock = 40; c.tick(1 / 30); if (c.want_hook) { asked++; assert.equal(c.call('enough_glass', c.want_shape), 1) } }
+  assert(asked > 100, `${asked} asked`)
+})
+check('the crew never takes what Dot is holding', async () => {
+  const c = await street(2, ['LADDER', 'FUSES']); const n = bend(c, 0, 0, 2) - 1
+  run(c, 30); assert.equal(c.rack[n].on, 1, 'still on the bench')
+  c.call('hold', K.RACK); run(c, 30); assert.equal(c.rack[n].on, 0, 'put down, and hung')
 })
 check('rivals cost the same', async () => {
   const c = await newCity(1), pegs = {}

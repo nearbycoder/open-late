@@ -142,6 +142,8 @@ export class World {
       L.add(x, wy, z, 10, c[0] * 5, c[1] * 5, c[2] * 5, 2)
       if (t >= 1) { this.fly = null; this.look.hide = -1; f.done?.() }
     }
+    // A tube being drawn straight on to a wall, on the landing page.
+    if (this.sketch) { const q = this.sketch, c = gasColor(q.gas), k = q.lit * 14; this.signs.put(q.row, q.x, q.y, q.z, q.scale, q.gas, q.lit, 1); L.add(q.x, q.y, q.z + .9, 14, c[0] * k, c[1] * k, c[2] * k, 3) }
     this.signs.finish()
   }
   // Position of a sign along its chase, for the timing of the swell.

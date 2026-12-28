@@ -135,6 +135,8 @@ export class Hud {
     this.text('ask', ask); this.width('askbar', at)
     const open = this.opened || (c.mode === 0 && c.district === 0 && c.step < 2) || this.fresh > 0 || c.share < .9 || (c.ready && c.mode === 0)
     this.text('hint', hint); this.hide(this.el.hint, !open || !hint)
+    if (go && g.device === 'keys') go += ' <kbd>N</kbd>'
+    if (go && g.device === 'pad') hint = `${hint} The gold button is up past the top row.`.trim()
     this.hide(b, !go); if (go) this.html('movebtn', go)
     this.hide(this.el.more, !this.opened)
     if (this.shown.opened !== this.opened) { this.shown.opened = this.opened; this.tillEl.setAttribute('aria-expanded', !!this.opened) }
@@ -194,7 +196,7 @@ export class Hud {
     }
     this.dockEl.innerHTML = h
     if (key) this.dockEl.querySelector(`[data-f="${key}"]`)?.focus()
-    this.dockEl.querySelector('.pat.on')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+    for (const e of this.dockEl.querySelectorAll('.pat.on, .gas.on')) e.scrollIntoView({ block: 'nearest', inline: 'center' })
     this.pads()
   }
   // Tells the camera how much of the window is covered.
@@ -406,7 +408,7 @@ export class Hud {
       + choice('bend', 'Bending', [['hand', 'By hand'], ['guide', 'Guided: press on the beat']]) + flip('easy', 'Easy bends', 'A guided bend is clean even if you miss the beat.') + flip('wants', 'Pictures over heads', 'A bowl, a star or a moon for what each person wants.')
       + flip('motion', 'Camera and screen motion') + flip('steady', 'Steady lights', 'Signs fade up instead of flickering, and chases hold still.') + flip('contrast', 'High contrast panels') + flip('big', 'Larger text') + choice('quality', 'Picture', [['auto', `Automatic (${g.tier})`], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']])
     if (this.page === 'help') html += `<h3>What to do</h3><p>Bend a tube, throw the switch, hang it. People walk towards light they like, spend when they get there, and look for the next thing.</p><ul class="wants"><li style="--c:${gases[0].color}">Neon feeds the hungry</li><li style="--c:${gases[1].color}">Gold gets them dancing</li><li style="--c:${gases[2].color}">Argon gives them a rest</li></ul><p>All three in one walk is a full night. Those people come back with you to the next street.</p><p>Every sign draws power. Watch the bar at the top.</p>
-      <h3>Keys</h3><dl><dt>Arrows, WASD</dt><dd>choose</dd><dt>Enter, Space</dt><dd>do it, bend on the beat</dd><dt>Esc</dt><dd>back</dd><dt>B</dt><dd>bench or street</dd><dt>T</dt><dd>tool board</dd><dt>Q, E</dt><dd>next tab, gas or sign</dd><dt>1 to 7</dt><dd>gas at the bench, rack in the street</dd><dt>+ and −</dt><dd>zoom</dd><dt>R</dt><dd>bridge</dd><dt>F</dt><dd>choose the fuse</dd><dt>P</dt><dd>photo</dd><dt>M</dt><dd>mute</dd></dl>
+      <h3>Keys</h3><dl><dt>Arrows, WASD</dt><dd>choose</dd><dt>Enter, Space</dt><dd>do it, bend on the beat</dd><dt>Esc</dt><dd>back</dd><dt>B</dt><dd>bench or street</dd><dt>T</dt><dd>tool board</dd><dt>Q, E</dt><dd>next tab, gas or sign</dd><dt>1 to 7</dt><dd>gas at the bench, rack in the street</dd><dt>+ and −</dt><dd>zoom</dd><dt>R</dt><dd>bridge</dd><dt>F</dt><dd>choose the fuse</dd><dt>N</dt><dd>the gold button, when there is one</dd><dt>P</dt><dd>photo</dd><dt>M</dt><dd>mute</dd></dl>
       <h3>Controller</h3><dl><dt>Stick, D-pad</dt><dd>choose</dd><dt>Bottom button</dt><dd>do it, bend on the beat</dd><dt>Right button</dt><dd>back</dd><dt>Left button</dt><dd>bench or street</dd><dt>Top button</dt><dd>tool board</dd><dt>Bumpers</dt><dd>next tab, gas or sign</dd><dt>Triggers</dt><dd>zoom</dd><dt>Right stick</dt><dd>look around, press for the bridge</dd><dt>Left stick, pressed</dt><dd>choose the fuse</dd><dt>Start</dt><dd>menu</dd></dl>`
     if (this.page === 'radio') html += (g.radio.log.length ? `<ol class="log">${[...g.radio.log].reverse().map(k => `<li><button data-do="play" data-p="${k}" data-f="l-${k}" aria-label="Play again">${svg(ui.radio)}</button><p><b>${people[lines[k][0]]}</b>${lines[k][1]}</p></li>`).join('')}</ol>` : '<p>Nothing yet.</p>')
     if (this.page === 'save') html += `<p>The street is saved in this browser every few seconds.${g.saves.broken ? ' <strong>This browser won’t let it be, so copy your save before you close the tab.</strong>' : ''}</p><div class="acts"><button data-do="export" data-f="ex">Download save</button><button data-do="copy" data-f="cp">Copy as text</button></div><label class="paste">Bring one back<textarea rows="3" spellcheck="false" aria-label="Paste a save here"></textarea></label><div class="acts"><button data-do="import" data-f="im">Load pasted save</button></div><hr><div class="acts"><button data-do="reset" data-f="rs">Start from nothing</button></div>`
@@ -433,10 +435,16 @@ export class Hud {
   }
   // Moves focus through whatever is open, the way it looks.
   focused() { const a = document.activeElement; return a && a !== document.body && this.root.contains(a) && !a.closest('.dock') || (a?.closest?.('.dock') && this.game.device !== 'mouse' && this.game.device !== 'touch') }
-  focus(dx, dy) {
+  focusable() {
     const area = this.panel ? (this.panel === 'tools' ? this.toolsEl : this.menuEl) : this.pickHook >= 0 ? this.cardEl : this.root
-    const all = [...area.querySelectorAll('button:not([disabled]), a[href], input, select, textarea')].filter(e => e.offsetParent), a = document.activeElement
-    if (!area.contains(a) || !all.includes(a)) return all[0]?.focus()
+    return [...area.querySelectorAll('button:not([disabled]), a[href], input, select, textarea')].filter(e => e.offsetParent && !e.closest('[inert]'))
+  }
+  // Into the strip at the top or the bottom, from the street.
+  enter(dy) {
+    const e = dy < 0 ? (this.el.movebtn.offsetParent ? this.el.movebtn : this.tillEl) : this.dockEl.querySelector('.main')
+    if (e) { e.focus(); this.game.sound.play('tick', { gain: .5 }) }
+  }
+  toward(all, a, dx, dy) {
     const r = a.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2
     let best = null, cost = 1e9
     for (const e of all) {
@@ -446,10 +454,19 @@ export class Hud {
       if (along < 3) continue
       const k = along + off * 3; if (k < cost) { cost = k; best = e }
     }
+    return best
+  }
+  focus(dx, dy) {
+    const all = this.focusable(), a = document.activeElement
+    if (!all.includes(a)) return all[0]?.focus()
+    const best = this.toward(all, a, dx, dy), strip = a.closest('header, .dock')
+    // Off the edge of a strip is back in the street.
+    if (dy && strip && !this.panel && this.game.where === 'street' && best?.closest('header, .dock') !== strip) return a.blur()
     if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); this.game.sound.play('tick', { gain: .5 }) }
     else if (!this.panel && this.pickHook < 0) a.blur()
   }
-  wait() { return false }
+  // The big gold button, whatever it says just now.
+  onward() { const b = this.el.movebtn; if (b.offsetParent && !this.panel) b.click() }
 
   // ---- words over the picture
   caption(line) { const e = this.radioEl; this.hide(e, !line || !this.game.settings.captions); if (line) { e.dataset.who = line.who; e.querySelector('b').textContent = line.name; e.querySelector('q').textContent = line.text } }
@@ -503,7 +520,7 @@ export class Hud {
       if (!e) { e = $(w.act ? '<button class="pin" tabindex="-1"><i></i></button>' : '<span class="pin"><i></i></span>'); if (w.act) e.addEventListener('click', w.act); this.pinsEl.append(e); this.pins.set(k, e) }
       if (e.html_ !== w.html) { e.html_ = w.html; e.firstChild.innerHTML = w.html; e.className = 'pin ' + w.cls; e.style.setProperty('--c', w.color) }
       e.style.setProperty('--f', w.fill.toFixed(2))
-      const [x, y] = g.world.screen(...w.p); e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; e.style.visibility = this.covered(x, y, 26) ? 'hidden' : ''
+      const [x, y] = g.world.screen(...w.p); e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; e.style.visibility = this.covered(x, y - 24, 28) ? 'hidden' : ''
     }
   }
 }

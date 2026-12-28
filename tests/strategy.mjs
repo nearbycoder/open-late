@@ -1,6 +1,7 @@
 // How five kinds of people would play, written as rules. No clocks and no files in here, so it
 // runs in Node against the simulation and in a browser against the finished page.
 import { K } from '../web/city.js'
+export const BENDS = K.BENDS
 import { tools } from '../web/layout.js'
 export const id = Object.fromEntries(tools.map((t, i) => [t.key, i]))
 const kindOf = (c, s) => c.pure('shape_kind', s)
@@ -60,7 +61,7 @@ export async function play(c, name, { seed = 5, limit = 5 * 3600, log = false, u
   }
   const shapeFor = gas => {
     const wild = style.random && random() < 0.4
-    const list = [...Array(24).keys()].filter(s => (wild || kindOf(c, s) === gas) && (c.has(id.LONG) || ![10, 22].includes(s)))
+    const list = [...Array(24).keys()].filter(s => (wild || kindOf(c, s) === gas) && c.call('enough_glass', s))
     return list[Math.floor(random() * list.length)] ?? 0
   }
   const ask = () => c.mode === 0 && !c.ready ? c.call('ask_kind', c.step) : 0

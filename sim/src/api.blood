@@ -13,6 +13,7 @@ namespace sim
 @export("game_keep") pub fn game_keep(mut c: City, stamp: u64, slot: u64) -> u32 { keep_signature(mut c, stamp, slot) }
 @export("game_press") pub fn game_press(mut c: City, stamp: u64, gas: u64) -> u32 { press_signature(mut c, stamp, gas) }
 @export("game_fill") pub fn game_fill(mut c: City, slot: u64, gas: u64) -> u32 { fill(mut c, slot, gas) }
+@export("game_hold") pub fn game_hold(mut c: City, slot: u64) { hold(mut c, slot) }
 @export("game_scrap") pub fn game_scrap(mut c: City, slot: u64) { scrap(mut c, slot) }
 @export("game_hang") pub fn game_hang(mut c: City, slot: u64, hook: u64) -> u32 { hang(mut c, slot, hook, 0) }
 @export("game_move") pub fn game_move(mut c: City, from: u64, to: u64) -> u32 { move_sign(mut c, from, to) }
@@ -63,6 +64,7 @@ namespace sim
 @export("game_link_range") pub fn game_link_range(c: City) -> u32 { link_range(c).to_u32() }
 @export("game_missing_gas") pub fn game_missing_gas(c: City, hook: u64) -> u32 { if hook < c.hook_count { missing_gas(c, hook).to_u32() } else { 0 } }
 @export("game_hook_worth") pub fn game_hook_worth(c: City, hook: u64) -> f64 { if hook < c.hook_count { hook_worth(c, hook) } else { 0.0 } }
+@export("game_enough_glass") pub fn game_enough_glass(c: City, shape: u64) -> u32 { if enough_glass(c, shape) { 1 } else { 0 } }
 @export("game_shape_kind") pub fn game_shape_kind(shape: u64) -> u32 { if shape < SHAPES { shape_kind(shape).to_u32() } else { 3 } }
 @export("game_sign_reach") pub fn game_sign_reach(c: City, slot: u64) -> f64 { if slot < RACK { base_reach(c, c.rack[slot]) } else { 0.0 } }
 @export("game_sign_watts") pub fn game_sign_watts(c: City, slot: u64) -> f64 { if slot < RACK { base_watts(c, c.rack[slot]) } else { 0.0 } }

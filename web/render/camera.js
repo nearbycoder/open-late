@@ -35,7 +35,8 @@ export class Camera {
     return [Math.max(0, f.W / 2 - w * .86), Math.max(0, f.tall / 2 - h * .72) + (this.zoomTo > 1.05 ? 6 : 0)]
   }
   move(dx, dz) { const [x, z] = this.limits(); this.panTo.set(THREE.MathUtils.clamp(this.panTo.x + dx, -x, x), THREE.MathUtils.clamp(this.panTo.y + dz, -z, z)) }
-  scale(k) { const f = this.frame(); this.zoomTo = THREE.MathUtils.clamp(this.zoomTo * k, Math.min(1, f.far / (f.whole * 1.02)), 3.4); this.move(0, 0) }
+  // Never so far back that the street is lost in the haze, which a tall phone could otherwise manage.
+  scale(k) { const f = this.frame(); this.zoomTo = THREE.MathUtils.clamp(this.zoomTo * k, Math.min(1, f.far / Math.min(f.whole * 1.02, Math.max(f.far, 130))), 3.4); this.move(0, 0) }
   focus(x, z, zoom) { if (zoom) this.zoomTo = zoom; const s = this.street; this.panTo.set(x - s.wide * TILE / 2, z - this.centre); this.move(0, 0) }
   metresPerPixel(height) { const f = this.frame(); return 2 * f.far / this.zoom * Math.tan(f.half) / height }
   update(dt, width, height) {

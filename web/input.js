@@ -60,7 +60,7 @@ export class Input {
     if (arrow) { if (slider && arrow[0]) return; if (g.bending.how === 'steer' && g.bending.state === 'bending') { e.preventDefault(); return } e.preventDefault(); if (!e.repeat || g.hud.panel) this.go(...arrow); return }
     if (e.repeat) return
     if (e.code === 'Enter' || e.code === 'Space') { if (document.activeElement && document.activeElement !== document.body && document.activeElement !== this.canvas) return; e.preventDefault(); return this.confirm() }
-    const act = { Escape: () => this.cancel(), KeyB: () => g.toggleBench(), KeyT: () => g.hud.toggle('tools'), KeyP: () => g.hud.photo(!g.photo), KeyM: () => g.hud.mute(), KeyR: () => g.bridge(), KeyF: () => g.nextFuse(), KeyO: () => g.hud.toggle('menu'), KeyQ: () => g.hud.turn(-1), KeyE: () => g.hud.turn(1), Equal: () => g.world.camera.scale(1.25), Minus: () => g.world.camera.scale(.8) }[e.code]
+    const act = { Escape: () => this.cancel(), KeyB: () => g.toggleBench(), KeyT: () => g.hud.toggle('tools'), KeyP: () => g.hud.photo(!g.photo), KeyM: () => g.hud.mute(), KeyR: () => g.bridge(), KeyF: () => g.nextFuse(), KeyN: () => g.hud.onward(), KeyO: () => g.hud.toggle('menu'), KeyQ: () => g.hud.turn(-1), KeyE: () => g.hud.turn(1), Equal: () => g.world.camera.scale(1.25), Minus: () => g.world.camera.scale(.8) }[e.code]
     if (act) { e.preventDefault(); act() }
     const n = /^Digit([1-7])$/.exec(e.code); if (n && g.where === 'bench') g.bending.fill(Number(n[1]) - 1)
     else if (n && g.where === 'street') { const p = g.hud.piles()[Number(n[1]) - 1]; if (p) g.hud.rack(p.i) }

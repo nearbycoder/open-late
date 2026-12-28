@@ -295,6 +295,7 @@ pub fn restore(mut c: City) -> u32 {
     c.fuse = less(2, c.fuse)
     c.listening = 0
     if c.busker > TILES || (c.busker > 0 && !walkable(c, c.busker - 1)) { c.busker = 0 }
+    c.in_hand = 0
     c.bending = 0
     c.dots = 0
     c.serial = 0

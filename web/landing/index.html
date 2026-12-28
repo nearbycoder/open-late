@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Open Late</title>
+<meta name="description" content="Bend the light. Bring them back. A free browser game about lighting a street that has been dark for eleven years.">
+<meta name="theme-color" content="#0a0610">
+<meta property="og:title" content="Open Late">
+<meta property="og:description" content="Bend the light. Bring them back. A free browser game.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nearbycoder.github.io/open-late/">
+<meta property="og:image" content="https://nearbycoder.github.io/open-late/media/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="media/icon.svg" type="image/svg+xml" id="icon">
+<link rel="preload" href="play/fonts/condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#watch">Skip to the trailer</a>
+<div class="bar"><a class="mark" href="#top" aria-label="Open Late, back to the top"><svg viewBox="-.62 -.62 1.24 1.24" aria-hidden="true"><path d=""/></svg></a><p class="clock" aria-hidden="true">21:20</p><button class="radio" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14v11H5zM8 9l7-5M8 13h4M8 16h4"/><circle cx="16" cy="14.5" r="1.8"/></svg><span>Radio off</span></button><a class="small" href="play/">Play</a></div>
+
+<main id="top">
+<section class="street" data-state="loading" aria-label="Harrow Street">
+  <canvas aria-hidden="true"></canvas>
+  <div class="wall" role="group" aria-label="A dark brick wall. Draw one line on it with a mouse or finger."></div>
+  <p class="ask" aria-hidden="true">Draw one line on the wall</p>
+  <div class="words">
+    <h1>Open Late</h1>
+    <p class="tag">Bend the light. Bring them back.</p>
+    <p class="what">A street goes dark for eleven years. You find a torch, some glass and one good bracket. Free, in your browser, nothing to install.</p>
+    <p class="go"><a class="play" href="play/">Play</a><a class="watch" href="#watch">Watch the trailer</a></p>
+    <div class="bench"><button class="draw">Draw one for me</button><span class="gases" role="group" aria-label="Gas" hidden><button data-gas="0" aria-pressed="true"><i></i>Neon</button><button data-gas="1" aria-pressed="false"><i></i>Gold</button><button data-gas="2" aria-pressed="false"><i></i>Argon</button></span></div>
+  </div>
+  <p class="caption" role="status"></p>
+</section>
+
+<section class="theatre" id="watch" aria-labelledby="w">
+  <h2 id="w">The trailer</h2>
+  <video controls preload="none" playsinline poster="media/poster.jpg" width="1920" height="1080">
+    <source src="media/trailer-1080.mp4" type="video/mp4" media="(min-width: 1200px)">
+    <source src="media/trailer-720.mp4" type="video/mp4">
+    <track kind="captions" src="media/trailer.vtt" srclang="en" label="English" default>
+  </video>
+  <p class="under">Every frame is the game running. <a href="media/trailer.txt">Read the transcript</a>.</p>
+</section>
+
+<section class="night" aria-labelledby="n">
+  <h2 id="n">One night, more or less</h2>
+  <ol>
+    <li data-at="21:24"><img loading="lazy" src="media/shots/1-bench.webp" width="1600" height="900" alt="Dot at her bench under a hanging lamp, following a chalk outline with a torch."><div><time>21:24</time><h3>Bend it</h3><p>One stroke, over a flame. Go slowly round the corners or the glass goes cold and kinks. Whatever your hand did is the sign, wobble and all. Throw the switch and see who looks up.</p></div></li>
+    <li data-at="22:10"><img loading="lazy" src="media/shots/2-harrow.webp" width="1600" height="900" alt="Harrow Street with a few neon signs lit and people walking between them."><div><time>22:10</time><h3>Hang it where they’ll walk</h3><p>Red brings the hungry. Gold gets them dancing. Blue lets them sit down. Somebody who finds all three has had a full night, and they’ll follow you to the next street.</p></div></li>
+    <li data-at="23:35"><img loading="lazy" src="media/shots/3-arcade.webp" width="1600" height="900" alt="Rain on Lantern Arcade, with dry walks under glass roofs."><div><time>23:35</time><h3>Then it rains</h3><p>Each district has its own streets and its own trouble. Rain shortens your light. Theatres empty all at once. Fog comes in off the water and swallows every colour but gold.</p></div></li>
+    <li data-at="01:45"><img loading="lazy" src="media/shots/4-tramway.webp" width="1600" height="900" alt="Trams crossing a busy junction, with chases of signs running along both sides."><div><time>01:45</time><h3>Five in a row make a night out</h3><p>Join signs and they fire in turn, and a crowd will run the length of them. Trams come back. Somebody brings a fiddle. There is, good heavens, a queue.</p></div></li>
+    <li data-at="03:10"><img loading="lazy" src="media/shots/5-docks.webp" width="1600" height="900" alt="The Docks in fog, with a raised bridge and a ferry coming in."><div><time>03:10</time><h3>Open the bridge</h3><p>The far shore has seen your light. Raise the bridges and the ferry can land. Lower them and people can cross. You can’t have both, unless you hire somebody.</p></div></li>
+    <li data-at="04:05"><img loading="lazy" src="media/shots/6-paragon.webp" width="1600" height="900" alt="A white billboard over a square, with coloured signs closing in on it."><div><time>04:05</time><h3>Mind the white ones</h3><p>Halcyon Outdoor is delighted to be lighting your community. Its boards hold people still, and nobody under one is talking. Two bright signs close by will break it.</p></div></li>
+    <li data-at="05:12" class="dark"><div><time>05:12</time><h3>The last sign</h3><p>It’s the first thing you drew. We’re not showing you this one.</p></div></li>
+  </ol>
+</section>
+
+<section class="ways" aria-labelledby="y">
+  <h2 id="y">Three ways to run a street</h2>
+  <p>Pick one, change your mind for nothing.</p>
+  <dl>
+    <div><svg viewBox="0 0 200 90" aria-hidden="true"><circle class="s" cx="100" cy="45" r="15"/><g class="p"><path d="M20 20 78 39M14 58 78 50M36 84 85 60M180 14 122 38M190 62 122 50M160 86 114 60"/></g></svg><dt>Magnet</dt><dd>Eight enormous signs. Everybody for miles, all in one place.</dd></div>
+    <div><svg viewBox="0 0 200 90" aria-hidden="true"><g class="s"><circle cx="22" cy="66" r="7"/><circle cx="62" cy="34" r="7"/><circle cx="102" cy="58" r="7"/><circle cx="142" cy="26" r="7"/><circle cx="182" cy="50" r="7"/></g><path class="p" d="M22 66 62 34 102 58 142 26 182 50"/></svg><dt>Current</dt><dd>Long chases. Nobody gets tired while they’re running.</dd></div>
+    <div><svg viewBox="0 0 200 90" aria-hidden="true"><g class="s"><circle cx="70" cy="28" r="6"/><circle cx="98" cy="22" r="6"/><circle cx="128" cy="30" r="6"/><circle cx="62" cy="54" r="6"/><circle cx="92" cy="50" r="6"/><circle cx="122" cy="56" r="6"/><circle cx="80" cy="76" r="6"/><circle cx="110" cy="78" r="6"/></g><path class="p" d="M70 28 98 22 128 30 122 56 92 50 62 54 80 76 110 78 122 56M98 22 92 50"/></svg><dt>Neighbourhood</dt><dd>Small signs, close together. Every shop lifts the one next door.</dd></div>
+  </dl>
+  <p class="sum">Eight districts, 96 tools, about two to three and a half hours to the morning. After that there are streets nobody has planned yet, and six kinds of blackout to light them in.</p>
+</section>
+
+<section class="hands" aria-labelledby="h">
+  <h2 id="h">Play it with whatever you have</h2>
+  <table>
+    <thead><tr><td></td><th scope="col">Bend</th><th scope="col">Choose</th><th scope="col">Look around</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Finger</th><td>Drag along the chalk, or tap to be guided</td><td>Tap</td><td>Drag and pinch</td></tr>
+      <tr><th scope="row">Mouse</th><td>Drag, or click once and follow</td><td>Click</td><td>Drag and scroll</td></tr>
+      <tr><th scope="row">Keys</th><td>Enter, then again on each beat</td><td>Arrows and Enter. B bench, T tools</td><td>+ and −</td></tr>
+      <tr><th scope="row">Controller</th><td>Bottom button, on each beat</td><td>Stick or D-pad</td><td>Right stick and triggers</td></tr>
+    </tbody>
+  </table>
+  <p>Upright or sideways on a phone. Every line is captioned. Steady lights, less movement, easier bends, bigger text and stronger contrast are all in the menu, and nothing flashes more than three times in a second even with the lot switched off. Your street is saved in your own browser. No account, no adverts, nothing watching you.</p>
+</section>
+
+<section class="made" aria-labelledby="m">
+  <h2 id="m">How it was made</h2>
+  <p>The city is a simulation written in <a href="https://blood-lang.org">Blood</a> and compiled to WebAssembly. Up to six hundred people decide for themselves which light to walk towards. The page only draws them, with <a href="https://threejs.org">three.js</a>, and passes on what you do.</p>
+  <p>This is a game by nearbycoder, made with AI tools, and it says so. Claude wrote the design, the story and the code. An image model painted the brick, the tar and the concept art. The voices are synthetic, the instruments and sound effects were generated, and the music was arranged by a script. The full list is in the <a href="https://github.com/nearbycoder/open-late/blob/main/CREDITS.md">credits</a>.</p>
+  <p class="links"><a href="https://github.com/nearbycoder/open-late">Source code, MIT</a><a href="https://buymeacoffee.com/nearbycoder">Buy me a coffee</a></p>
+</section>
+</main>
+
+<footer class="dawn">
+  <svg class="yours" viewBox="-.62 -.62 1.24 1.24" aria-hidden="true"><path class="tube" d=""/><path class="core" d=""/></svg>
+  <p class="line">It’s ten to six, and there are still people outside.</p>
+  <button class="off">Switch it off</button>
+  <p class="bye" hidden>Thank you for staying up.</p>
+</footer>
+<div class="halcyon" hidden><p>Please remain where you are.</p><small>Halcyon Outdoor</small></div>
+<script type="module" src="site.js"></script>
+</body>
+</html>

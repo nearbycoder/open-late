@@ -46,7 +46,7 @@ export class Bending {
     if (k === K.STAMPS) { k = this.oldest = (this.oldest ?? 0) % (K.STAMPS - 1) + 1 }
     if (c.call('keep', k, this.slot)) { this.game.sound.play('fit'); this.game.world.signs.syncStrokes(c); this.game.hud.toast('Kept. You can have copies of it from the bench.'); this.game.hud.stale = true }
   }
-  fits(s) { return this.city.has(K.LONG) || ![10, 22].includes(s) }
+  fits(s) { return this.city.call('enough_glass', s) === 1 }
   suggest(gas) {
     const c = this.city, bits = [1, 2, 4, 5, 3, 6, 7][gas], ok = s => { const k = c.pure('shape_kind', s); return k === 3 || bits & 1 << k }
     const list = [...starter, ...this.patterns()].filter(s => this.fits(s) && ok(s))
@@ -68,7 +68,7 @@ export class Bending {
   }
   reset() {
     if (this.city.bending) { this.city.bending = 0 }
-    this.city.dots = 0
+    this.city.dots = 0; this.city.call('hold', K.RACK)
     this.state = 'idle'; this.how = ''; this.slot = -1; this.along = 0; this.t = 0
     const w = this.game.world
     w.view.done = 0; w.view.tube = null; w.view.slot = -1; w.view.pose = ''

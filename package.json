@@ -9,7 +9,7 @@
     "sim": "tools/build-sim.sh",
     "build": "tools/build-sim.sh && node tools/build.mjs",
     "start": "node tools/serve.mjs",
-    "test": "tools/blood.sh test && node tests/rules.mjs && node tests/campaign.mjs",
+    "test": "tools/blood.sh test && node tests/rules.mjs && node tests/upgrades.mjs && node tests/campaign.mjs",
     "lint": "tools/blood.sh lint && oxlint web tools tests"
   },
   "devDependencies": {
