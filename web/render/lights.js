@@ -2,6 +2,7 @@
 // small atlas; each texel marches towards the light through the map of building heights, so
 // one street's pink never leaks through a roof into the next.
 import * as THREE from 'three'
+import * as G from './glsl.js'
 
 export const MAX_LIGHTS = 160
 const vertex = /* glsl */`
@@ -30,19 +31,19 @@ layout(location = 0) out vec4 oA; layout(location = 1) out vec4 oB;
 void main() {
   vec3 l = vPos.xyz - vWorld;
   float d2 = dot(l, l), r = vPos.w;
-  float edge = clamp(1. - d2 / (r * r), 0., 1.);
+  float edge = clamp(1. - d2 / max(r * r, 1e-4), 0., 1.);
   if (edge <= 0.) discard;
   float seen = 1.;
   for (int i = 1; i <= uSteps; i++) {
     float t = (float(i) - .5) / float(uSteps);
     vec3 p = vWorld + l * t;
     float top = texture(uHeights, (p.xz - uHeightMap.xy) * uHeightMap.zw).r * 20.;
-    seen *= 1. - smoothstep(-.4, .5, top - p.y) * .8;
+    seen *= 1. - ramp(-.4, .5, top - p.y) * .8;
   }
-  float fall = edge * edge / (vColor.w + d2);
+  float fall = edge * edge / max(vColor.w + d2, 1e-3);
   vec3 c = vColor.rgb * fall * seen * 1.9;
   oA = vec4(c, 1.);
-  oB = vec4(l / sqrt(d2 + .01) * dot(c, vec3(.35, .5, .15)), 1.);
+  oB = vec4(l / root(d2 + .01) * dot(c, vec3(.35, .5, .15)), 1.);
 }`
 
 export class LightField {
@@ -62,7 +63,7 @@ export class LightField {
     g.setAttribute('aPos', new THREE.InterleavedBufferAttribute(this.buffer, 4, 0))
     g.setAttribute('aColor', new THREE.InterleavedBufferAttribute(this.buffer, 4, 4))
     this.material = new THREE.RawShaderMaterial({
-      glslVersion: THREE.GLSL3, vertexShader: 'precision highp float;' + vertex, fragmentShader: fragment,
+      glslVersion: THREE.GLSL3, vertexShader: G.sure + 'precision highp float;' + vertex, fragmentShader: G.sure + fragment,
       uniforms: { uField: this.uniforms.uField, uSlices: this.uniforms.uSlices, uHeights: { value: null }, uHeightMap: { value: new THREE.Vector4() }, uSteps: { value: quality.fieldSteps } },
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, depthTest: false, depthWrite: false, side: THREE.DoubleSide, transparent: true
     })

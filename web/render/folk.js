@@ -92,7 +92,7 @@ export class Folk {
     this.uniforms = { ...shared, uShine: { value: 1 } }
     const material = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, uniforms: this.uniforms, side: THREE.DoubleSide,
-      vertexShader: animate + palette('COATS', COATS) + palette('SKINS', SKINS) + palette('HAIRS', HAIRS) + palette('WANTS', WANTS) + /* glsl */`
+      vertexShader: G.sure + animate + palette('COATS', COATS) + palette('SKINS', SKINS) + palette('HAIRS', HAIRS) + palette('WANTS', WANTS) + /* glsl */`
         out vec3 vP, vN, vC, vL; flat out float vSlot; flat out float vWant;
         void main() {
           vec3 n = normal; vec3 p = pose(position, n);
@@ -102,18 +102,18 @@ export class Folk {
           vP = p; vN = n; vC = c; vSlot = slot; vWant = aKind.y; vL = position;
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
         }`,
-      fragmentShader: 'precision highp float;' + G.noise + G.field + G.sky + G.shade + /* glsl */`
+      fragmentShader: G.sure + 'precision highp float;' + G.noise + G.field + G.sky + G.shade + /* glsl */`
         in vec3 vP, vN, vC, vL; flat in float vSlot, vWant; out vec4 o; uniform float uClip, uShine;
         void main() {
           if (uClip > .5 && vP.y < .02) discard;
-          vec3 v = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, v) < 0.) n = -n;
-          float ao = smoothstep(-.2, 1.5, vP.y) * .6 + .4; vec3 c;
+          vec3 v = unit(cameraPosition - vP), n = unit(vN); if (dot(n, v) < 0.) n = -n;
+          float ao = ramp(-.2, 1.5, vP.y) * .6 + .4; vec3 c;
           vec3 rgb, dir; readField(vP + v * .3, rgb, dir);
-          float rim = pow(1. - max(dot(n, v), 0.), 2.6);
+          float rim = raise(1. - max(dot(n, v), 0.), 2.6);
           if (vSlot > 3.5 && vSlot < 4.5) {
             // Wet cloth, thin enough for a sign behind it to shine through.
-            float a = atan(vL.z, vL.x) / 6.2832 * 8., r = length(vL.xz) / .66;
-            float panel = mod(floor(a + 8.), 2.), rib = smoothstep(.06, .0, abs(fract(a) - .5) - .44);
+            float a = angle(vL.z, vL.x) / 6.2832 * 8., r = length(vL.xz) / .66;
+            float panel = mod(floor(a + 8.), 2.), rib = ramp(.06, .0, abs(fract(a) - .5) - .44);
             float mark = vWant < .5 ? 1. : vWant < 1.5 ? mix(.28, 1.15, panel) : mix(.28, 1.15, step(.5, fract(r * 1.5 + .12)));
             vec3 cloth = mix(vec3(.62, .58, .66), vC, .88) * mark;
             c = shadeSurface(vP, n, n, v, cloth * .85, .32, 0., 1.) + cloth * (rgb * .20 + .20 * uShine) * mix(1., .55, rib);
@@ -134,12 +134,12 @@ export class Folk {
     s.setAttribute('aSpot', this.spot); s.setAttribute('aMood', this.mood)
     this.shade = new THREE.Mesh(s, new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, uniforms: shared, transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-      vertexShader: 'precision highp float;' + G.field + /* glsl */`in vec4 aSpot, aMood; out vec2 vU; out float vK;
+      vertexShader: G.sure + 'precision highp float;' + G.field + /* glsl */`in vec4 aSpot, aMood; out vec2 vU; out float vK;
         void main() { vec3 rgb, dir; readField(vec3(aSpot.x, 1., aSpot.y), rgb, dir); vec2 l = -dir.xz; float m = length(l); l = m > 1e-4 ? l / m : vec2(0., 1.);
           float far = 1. + 2.2 * clamp(m / (dot(rgb, vec3(.35, .5, .15)) + .02), 0., 1.);
           vec2 q = position.xz * .42; q = l * (q.y * far + (far - 1.) * .36) + vec2(l.y, -l.x) * q.x;
           vU = position.xz; vK = .8; vec4 w = vec4(aSpot.x + q.x, .15 + aMood.w, aSpot.y + q.y, 1.); gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: 'in vec2 vU; in float vK; out vec4 o; void main() { float d = length(vU); o = vec4(vec3(1. - vK * smoothstep(1., .15, d) * mix(1., .45, vU.y * .5 + .5)), 1.); }'
+      fragmentShader: G.sure + 'in vec2 vU; in float vK; out vec4 o; void main() { float d = length(vU); o = vec4(vec3(1. - vK * ramp(1., .15, d) * mix(1., .45, vU.y * .5 + .5)), 1.); }'
     }))
     this.shade.frustumCulled = false
     this.group.add(this.mesh, this.shade)

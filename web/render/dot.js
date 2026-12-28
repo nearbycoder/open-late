@@ -26,47 +26,47 @@ export function skin(shared) {
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     uniforms: { ...shared, uKey: { value: new THREE.Vector3() }, uKeyColor: { value: new THREE.Color(0, 0, 0) }, uRim: { value: new THREE.Color(1, .15, .42) }, uBounce: { value: new THREE.Color(0, 0, 0) }, uFlame: { value: new THREE.Vector4(0, 0, 0, 0) }, uCrease: { value: 1 } },
-    vertexShader: /* glsl */`in vec3 aRgb; in vec2 aStuff; out vec3 vP, vN, vL, vM, vC; flat out float vStuff; out float vRough;
+    vertexShader: G.sure + /* glsl */`in vec3 aRgb; in vec2 aStuff; out vec3 vP, vN, vL, vM, vC; flat out float vStuff; out float vRough;
       void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = mat3(modelMatrix) * normal; vL = position; vM = normal; vC = aRgb * aRgb; vStuff = aStuff.x; vRough = aStuff.y / 255.; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: 'precision highp float; precision highp sampler2DArray;' + G.noise + G.field + G.sky + G.texset + G.shade + /* glsl */`
+    fragmentShader: G.sure + 'precision highp float; precision highp sampler2DArray;' + G.noise + G.field + G.sky + G.texset + G.shade + /* glsl */`
       in vec3 vP, vN, vL, vM, vC; flat in float vStuff; in float vRough; out vec4 o;
       uniform vec3 uKey, uKeyColor, uRim, uBounce; uniform vec4 uFlame; uniform float uClip, uCrease;
-      vec3 tri(sampler2DArray t, float layer, float s) { vec3 w = pow(abs(vM), vec3(4.)); w /= w.x + w.y + w.z; return texture(t, vec3(vL.zy * s, layer)).rgb * w.x + texture(t, vec3(vL.xz * s, layer)).rgb * w.y + texture(t, vec3(vL.xy * s, layer)).rgb * w.z; }
+      vec3 tri(sampler2DArray t, float layer, float s) { vec3 w = raise(abs(vM), vec3(4.)); w /= max(w.x + w.y + w.z, 1e-6); return texture(t, vec3(vL.zy * s, layer)).rgb * w.x + texture(t, vec3(vL.xz * s, layer)).rgb * w.y + texture(t, vec3(vL.xy * s, layer)).rgb * w.z; }
       // One lamp close enough to have a position: soft at the edge of the shadow, and warm
       // where it passes through skin.
       vec3 lamp(vec3 p, vec3 n, vec3 v, vec3 at, vec3 rgb, vec3 albedo, float rough, float metal, float soft) {
-        vec3 l = at - p; float d2 = dot(l, l); l /= sqrt(d2); float nl = dot(n, l);
-        vec3 wrap = mix(vec3(max(nl, 0.)), pow(clamp((nl + vec3(.45, .22, .16)) / (1. + vec3(.45, .22, .16)), 0., 1.), vec3(1.4)), soft);
-        vec3 h = normalize(l + v), f0 = mix(vec3(.04), albedo, metal); float a = max(rough * rough, .015);
-        vec3 fr = f0 + (1. - f0) * pow(1. - max(dot(v, h), 0.), 5.);
+        vec3 l = at - p; float d2 = dot(l, l); l /= root(max(d2, 1e-6)); float nl = dot(n, l);
+        vec3 wrap = mix(vec3(max(nl, 0.)), raise(clamp((nl + vec3(.45, .22, .16)) / (1. + vec3(.45, .22, .16)), 0., 1.), vec3(1.4)), soft);
+        vec3 h = unit(l + v), f0 = mix(vec3(.04), albedo, metal); float a = max(rough * rough, .015);
+        vec3 fr = f0 + (1. - f0) * raise(1. - max(dot(v, h), 0.), 5.);
         return rgb / (.35 + d2) * (albedo * (1. - metal) * wrap + min(fr * ggx(max(dot(n, h), 0.), a) * .25, vec3(5.)) * max(nl, 0.));
       }
-      float freckle(vec2 p) { vec2 i = floor(p), f = fract(p) - .5; float h = hash21(i); return step(.55, h) * smoothstep(.30, .12, length(f - (vec2(hash21(i + 7.), hash21(i + 13.)) - .5) * .5)); }
+      float freckle(vec2 p) { vec2 i = floor(p), f = fract(p) - .5; float h = hash21(i); return step(.55, h) * ramp(.30, .12, length(f - (vec2(hash21(i + 7.), hash21(i + 13.)) - .5) * .5)); }
       void main() {
         if (uClip > .5 && vP.y < 0.) discard;
-        vec3 v = normalize(cameraPosition - vP), n = normalize(vN), c = vC; float rough = vRough, metal = 0., soft = 0., glow = 0.; int m = int(vStuff + .5);
-        if (m == 0 || m == 10) { soft = 1.; c *= .95 + .1 * vnoise3(vL * 900.); if (m == 0 && vL.z > .045) c *= 1. - .34 * freckle(vL.xy * 210.) * smoothstep(.034, .012, abs(vL.y + .016)) * smoothstep(.075, .03, abs(vL.x)); n = normalize(n + (vec3(vnoise3(vL * 700.), vnoise3(vL * 700. + 9.), vnoise3(vL * 700. + 19.)) - .5) * .10); }
+        vec3 v = unit(cameraPosition - vP), n = unit(vN), c = vC; float rough = vRough, metal = 0., soft = 0., glow = 0.; int m = int(vStuff + .5);
+        if (m == 0 || m == 10) { soft = 1.; c *= .95 + .1 * vnoise3(vL * 900.); if (m == 0 && vL.z > .045) c *= 1. - .34 * freckle(vL.xy * 210.) * ramp(.034, .012, abs(vL.y + .016)) * ramp(.075, .03, abs(vL.x)); n = unit(n + (vec3(vnoise3(vL * 700.), vnoise3(vL * 700. + 9.), vnoise3(vL * 700. + 19.)) - .5) * .10); }
         else if (m == 1) { // hair: long streaks and a sheen that slides across them
           float s = vnoise3(vL * vec3(260., 40., 260.)) * .6 + vnoise3(vL * vec3(520., 70., 520.)) * .4; c *= .55 + s * .95; rough = .30 + s * .25; soft = .4;
         } else if (m == 2 || m == 7) { // knit, or twill
-          float k = m == 2 ? 1500. : 1250.; vec2 q = abs(vM.x) > .7 ? vL.zy : vL.xy; float w = m == 2 ? sin(q.x * k) * sin(q.y * k * 1.2) : sin((q.x + q.y) * k); n = normalize(n + vec3(w * .05, sin(q.y * k) * .04, 0.)); c *= .90 + .05 * w + .16 * vnoise3(vL * 38.);
-        } else if (m == 3 || m == 6) { vec3 t = tri(uAlbedo, 7., m == 3 ? 3.2 : 5.); vec3 b = tri(uNormal, 7., m == 3 ? 3.2 : 5.); float g = dot(t, vec3(.33)); c *= m == 3 ? .55 + g * 3.0 : .75 + g * 1.4; n = normalize(n + (vec3(b.xy, b.y) * 2. - 1.) * .55); rough = clamp(b.z * .85, .28, 1.); }
+          float k = m == 2 ? 1500. : 1250.; vec2 q = abs(vM.x) > .7 ? vL.zy : vL.xy; float w = m == 2 ? sin(q.x * k) * sin(q.y * k * 1.2) : sin((q.x + q.y) * k); n = unit(n + vec3(w * .05, sin(q.y * k) * .04, 0.)); c *= .90 + .05 * w + .16 * vnoise3(vL * 38.);
+        } else if (m == 3 || m == 6) { vec3 t = tri(uAlbedo, 7., m == 3 ? 3.2 : 5.); vec3 b = tri(uNormal, 7., m == 3 ? 3.2 : 5.); float g = dot(t, vec3(.33)); c *= m == 3 ? .55 + g * 3.0 : .75 + g * 1.4; n = unit(n + (vec3(b.xy, b.y) * 2. - 1.) * .55); rough = clamp(b.z * .85, .28, 1.); }
         else if (m == 4) { metal = 1.; rough = .26 + .25 * vnoise3(vL * 160.); c *= .75 + .4 * vnoise3(vL * 90.); }
         else if (m == 5) { // an amber lens, with half-lowered eyes just visible behind it
-          vec2 e = vL.xy; float r = length(e) / .0262, arc = .0070 * (1. - pow(abs(e.x) / .0175, 2.));
-          float lid = smoothstep(.002, -.001, e.y - arc * .55) * smoothstep(-.0075, -.0045, e.y + .0065 * pow(abs(e.x) / .0175, 2.)) * step(abs(e.x), .0175);
-          float lash = smoothstep(.0021, .0006, abs(e.y - arc * .6)) * step(abs(e.x), .0185), iris = smoothstep(.0062, .0048, length(e - vec2(0., .0004))) * lid;
-          vec3 g = mix(vec3(1., .36, .035), vec3(.78, .17, .02), smoothstep(.2, 1., r));
-          g *= 1. + .35 * lid; g = mix(g, vec3(.20, .035, .01), max(iris * .75, lash * .8)); c = g; rough = .07; glow = .20 + .22 * smoothstep(1., 0., r + e.y * 22.); }
+          vec2 e = vL.xy; float r = length(e) / .0262, arc = .0070 * (1. - raise(abs(e.x) / .0175, 2.));
+          float lid = ramp(.002, -.001, e.y - arc * .55) * ramp(-.0075, -.0045, e.y + .0065 * raise(abs(e.x) / .0175, 2.)) * step(abs(e.x), .0175);
+          float lash = ramp(.0021, .0006, abs(e.y - arc * .6)) * step(abs(e.x), .0185), iris = ramp(.0062, .0048, length(e - vec2(0., .0004))) * lid;
+          vec3 g = mix(vec3(1., .36, .035), vec3(.78, .17, .02), ramp(.2, 1., r));
+          g *= 1. + .35 * lid; g = mix(g, vec3(.20, .035, .01), max(iris * .75, lash * .8)); c = g; rough = .07; glow = .20 + .22 * ramp(1., 0., r + e.y * 22.); }
         else if (m == 9) { glow = 1.1; rough = .12; }
         vec3 rgb, dir; readField(vP + n * .5, rgb, dir);
         vec3 r = shadeSurface(vP, n, n, v, c, rough, metal, .9) * vec3(1.);
         r += lamp(vP, n, v, uKey, uKeyColor, c, rough, metal, soft);
         r += lamp(vP, n, v, uFlame.xyz, vec3(1., .55, .25) * uFlame.w, c, rough, metal, soft);
         r += uBounce * c * (.35 + .65 * max(dot(n, vec3(0., -.5, .86)), 0.));
-        float f = pow(1. - max(dot(n, v), 0.), 3.2) * smoothstep(-.35, .7, dot(n, normalize(vec3(-.5, .45, -.75))) );
+        float f = raise(1. - max(dot(n, v), 0.), 3.2) * ramp(-.35, .7, dot(n, unit(vec3(-.5, .45, -.75))) );
         r += uRim * f * (m == 1 ? 1.5 : .85);
-        r += c * glow + (m == 5 ? (rgb * .5 + uRim * .10 + uSkyUp * 3.) * pow(1. - max(dot(n, v), 0.), 2.) : vec3(0.));
+        r += c * glow + (m == 5 ? (rgb * .5 + uRim * .10 + uSkyUp * 3.) * raise(1. - max(dot(n, v), 0.), 2.) : vec3(0.));
         o = vec4(fogged(r, vP), 1.);
       }`
   })

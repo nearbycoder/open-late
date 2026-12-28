@@ -118,13 +118,13 @@ async function hook(h) {
 const h_ = h
 const ask = (f, ...a) => page.evaluate(([f, a]) => eval(`(${f})`)(openLate, ...a), [String(f), a])
 const busy = () => ask((g, arrows) => !!g.hud.panel || g.outside.pick >= 0 || g.outside.hand >= 0 || !!g.outside.doing || arrows && g.hud.focused(), directional)
-const settle = async () => { for (let i = 0; i < 5 && await busy(); i++) await close() }
+const settle = async () => { await page.waitForFunction(() => !document.querySelector('.curtain.down'), null, { timeout: 20000 }); for (let i = 0; i < 5 && await busy(); i++) await close() }
 async function close() {
   if (directional) return back()
   const e = await ask(g => g.hud.panel === 'tools' ? (document.querySelector('.panel.tools .x').offsetParent ? '.panel.tools .x' : '.toolbtn') : g.hud.panel ? '.panel.menu .x' : g.outside.pick >= 0 ? '.card .x' : '.say .link')
   await push(e)
 }
-async function street() { if (await ask(g => g.where === 'bench')) { directional ? await press('KeyB', 2) : await push('.dock [data-do=street]'); await pass(1.2) } }
+async function street() { await page.waitForFunction(() => !document.querySelector('.curtain.down'), null, { timeout: 20000 }); if (await ask(g => g.where === 'bench')) { directional ? await press('KeyB', 2) : await push('.dock [data-do=street]'); await pass(1.2) } }
 // A bracket's card. A tap can clean a dusty sign first, or go straight to the bench.
 async function card(h) { await street(); await settle(); for (let i = 0; i < 3; i++) { await hook(h); if (await ask(g => g.outside.pick) === h) return; if (await ask(g => g.where === 'bench')) return 'bench' } assert.fail(`no card for ${h}`) }
 async function board(tab) {
@@ -137,7 +137,7 @@ const doing = {
   async buy_rank(r) { await board(8); await push(`[data-f="rk${r}"]`); await settle() },
   async build(b) { await board(9); await push(`[data-f="b${b - 1}"]`); await settle() },
   async buy_node(n) { await board(9); await push(`[data-f="n${n}"]`); await settle() },
-  async drop(h) { await card(h); await push('.card [data-f=cd]') },
+  async drop(h) { if (!await ask((g, h) => g.city.signs[h].on, h)) return; await card(h); await push('.card [data-f=cd]') },
   async refill(h, gas) { await card(h); await push(`.card [data-f=cg${gas}]`); await settle() },
   async bright(h, v) { await card(h); await push(`.card [data-f=cb${v}]`); await settle() },
   async move(a, b) { await card(a); await push('.card [data-f=cm]'); await hook(b) },
@@ -217,7 +217,7 @@ await page.exposeFunction('touch', async (what, a) => {
   if (process.env.TRACE) console.log(way, what, a.join())
   n++
   try { if (what === 'make') return await make(...a.map(v => v ?? undefined)); assert(doing[what], what); await doing[what](...a); return 1 }
-  catch (e) { fails.push(`${what}(${a}): ${e.message.split('\n')[0]}`); console.log(way, 'FAILED', fails.at(-1)); await shot('fail' + fails.length); if (fails.length > 12) process.exit(1); await settle().catch(() => {}); return 0 }
+  catch (e) { fails.push(`${what}(${a}): ${e.message.split('\n')[0]}`); console.log(way, 'FAILED', fails.at(-1), await ask(g => JSON.stringify({ where: g.where, pick: g.outside.pick, hand: g.outside.hand, doing: g.outside.doing, cursor: g.outside.cursor, card: document.querySelector('.card')?.innerText.slice(0, 160), hidden: document.querySelector('.card')?.hidden, panel: g.hud.panel, device: g.device, focus: document.activeElement?.dataset?.f, can: g.hud.focusable().map(e => e.dataset.f ?? e.className).slice(0, 30) }))); await shot('fail' + fails.length); if (fails.length > 12) process.exit(1); await settle().catch(() => {}); return 0 }
 })
 await page.exposeFunction('told', async (what, m) => {
   if (what === 'ready') console.log(`${way} ${(m.t / 60).toFixed(0)} min  district ${m.district} done  ${n} actions  ${(performance.now() / 1000).toFixed(0)} s here`)

@@ -20,34 +20,34 @@ uniform vec3 uEast;
 float fbm(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * vnoise(p); p = p * 2.03 + 17.1; a *= .5; } return s; }
 float ridge(float az, float k, float seed) { return vnoise(vec2(az * k, seed)) * .6 + vnoise(vec2(az * k * 2.7, seed + 3.)) * .28 + vnoise(vec2(az * k * 9., seed + 5.)) * .09 + vnoise(vec2(az * k * 31., seed + 7.)) * .03; }
 void main() {
-  vec3 d = normalize(vP - cameraPosition); if (uClip > .5) d.y = abs(d.y);
-  float az = atan(d.x, -d.z), up = max(d.y, 0.), toSun = max(dot(d, normalize(vec3(uEast.x, uEast.y - (1. - uDay) * .22, uEast.z))), 0.), side = max(dot(normalize(vec2(d.x, d.z)), normalize(uEast.xz)), 0.);
-  vec3 night = mix(vec3(.095, .046, .135), vec3(.020, .017, .062), smoothstep(0., .5, up));
-  vec3 low = mix(vec3(.62, .40, .50), vec3(1.65, .80, .34), pow(side, 3.)), mid = mix(vec3(.46, .46, .66), vec3(1.0, .68, .52), pow(side, 4.));
-  vec3 day = mix(mix(low, mid, smoothstep(0., .20, up)), vec3(.17, .27, .52), smoothstep(.10, .62, up));
+  vec3 d = unit(vP - cameraPosition); if (uClip > .5) d.y = abs(d.y);
+  float az = angle(d.x, -d.z), up = max(d.y, 0.), toSun = max(dot(d, unit(vec3(uEast.x, uEast.y - (1. - uDay) * .22, uEast.z))), 0.), side = max(dot(unit(vec2(d.x, d.z)), unit(uEast.xz)), 0.);
+  vec3 night = mix(vec3(.095, .046, .135), vec3(.020, .017, .062), ramp(0., .5, up));
+  vec3 low = mix(vec3(.62, .40, .50), vec3(1.65, .80, .34), raise(side, 3.)), mid = mix(vec3(.46, .46, .66), vec3(1.0, .68, .52), raise(side, 4.));
+  vec3 day = mix(mix(low, mid, ramp(0., .20, up)), vec3(.17, .27, .52), ramp(.10, .62, up));
   vec3 c = mix(night, day, uDay);
   // Stars, for as long as it is dark.
   vec2 g = vec2(az * 60., up * 90.), i = floor(g); float s = hash21(i + 2.);
-  c += vec3(.8, .85, 1.) * step(.972, s) * smoothstep(.16, .02, length(fract(g) - .5 - (vec2(hash21(i), hash21(i + 9.)) - .5) * .6)) * smoothstep(.08, .3, up) * (1. - uDay) * (.4 + .6 * hash21(i + 5.));
+  c += vec3(.8, .85, 1.) * step(.972, s) * ramp(.16, .02, length(fract(g) - .5 - (vec2(hash21(i), hash21(i + 9.)) - .5) * .6)) * ramp(.08, .3, up) * (1. - uDay) * (.4 + .6 * hash21(i + 5.));
   // Cloud, lit from beneath: by the sign at night, by the sun in the morning.
   vec2 q = d.xz / (up + .13); float w = uTime * .012, f = fbm(q * vec2(.55, 1.15) + vec2(w, 3.)), f2 = fbm(q * vec2(.55, 1.15) + vec2(w + .10, 3.16));
-  float cover = smoothstep(.44, .74, f) * smoothstep(.02, .14, up), under = clamp((f - f2) * 5. + .45, 0., 1.);
+  float cover = ramp(.44, .74, f) * ramp(.02, .14, up), under = clamp((f - f2) * 5. + .45, 0., 1.);
   float near = exp(-az * az * 2.6) * exp(-up * up * 7.);
   vec3 dark = vec3(.050, .034, .085) + uGas * near * uSign * (.16 + .30 * under), warm = mix(vec3(.50, .40, .50), mix(vec3(1.3, .58, .42), vec3(2.1, 1.05, .42), side), under);
   c = mix(c, mix(dark, warm, uDay), cover * mix(.85, .72, uDay));
   c += uGas * near * uSign * .045;
   // The sun itself, and the air around it.
-  c += uDay * (vec3(9., 5.6, 2.6) * smoothstep(.99972, .99982, toSun) + vec3(1.5, .72, .26) * pow(toSun, 60.) * .8 + vec3(.9, .42, .2) * pow(toSun, 9.) * .35);
+  c += uDay * (vec3(9., 5.6, 2.6) * ramp(.99972, .99982, toSun) + vec3(1.5, .72, .26) * raise(toSun, 60.) * .8 + vec3(.9, .42, .2) * raise(toSun, 9.) * .35);
   // Hills across the back of the city, one behind another, with somebody still up here and there.
   for (int k = 0; k < 3; k++) {
     float fk = float(k), h = (.150 - fk * .034) * (.45 + ridge(az + fk * 1.7, 2.1 + fk * .8, fk * 9. + 1.)) + .012;
     if (d.y < h) {
-      float in_ = clamp((h - d.y) / h, 0., 1.);
+      float in_ = clamp((h - d.y) / max(h, 1e-3), 0., 1.);
       vec3 nightHill = mix(vec3(.050, .030, .088), vec3(.030, .017, .052), fk * .5) + uGas * near * uSign * .05 * (1. - in_), dayHill = mix(mix(vec3(.46, .36, .46), vec3(.95, .55, .38), side * .8), mix(vec3(.24, .19, .27), vec3(.46, .28, .24), side * .7), fk * .5);
       c = mix(mix(nightHill, dayHill, uDay), mix(vec3(.085, .040, .115), vec3(.80, .52, .44), uDay), in_ * .55);
       vec2 r = vec2(az * (190. + fk * 40.), d.y * (330. + fk * 60.)), e = floor(r), b = abs(fract(r) - .5); float lit = hash21(e + fk * 31.);
-      float busy = smoothstep(.35, .75, vnoise(e * .11 + fk * 5.));
-      c += vec3(1.5, .72, .24) * step(1. - .20 * busy, lit) * step(b.x, .22) * step(b.y, .28) * smoothstep(.02, .10, in_) * (.35 + lit * lit) * (1. - uDay * .85) * (.55 + fk * .25);
+      float busy = ramp(.35, .75, vnoise(e * .11 + fk * 5.));
+      c += vec3(1.5, .72, .24) * step(1. - .20 * busy, lit) * step(b.x, .22) * step(b.y, .28) * ramp(.02, .10, in_) * (.35 + lit * lit) * (1. - uDay * .85) * (.55 + fk * .25);
     }
   }
   o = vec4(c, 1.);
@@ -59,7 +59,7 @@ export class Finale {
     this.group = new THREE.Group(); this.group.visible = false
     this.uniforms = { ...shared, uDay: { value: 0 }, uSign: { value: 0 }, uGas: { value: new THREE.Vector3(2, .3, .7) }, uEast: { value: new THREE.Vector3(.46, .19, -.86).normalize() } }
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.BackSide, depthWrite: false, uniforms: this.uniforms,
-      vertexShader: 'out vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'precision highp float;' + G.noise + G.sky + sky }))
+      vertexShader: G.sure + 'out vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: G.sure + 'precision highp float;' + G.noise + G.sky + sky }))
     this.dome.frustumCulled = false; this.dome.renderOrder = -5
     this.group.add(this.dome)
     this.day = 0; this.running = false; this.rung = new Float32Array(BOATS)

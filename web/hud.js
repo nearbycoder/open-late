@@ -250,7 +250,8 @@ export class Hud {
     html += `<button class="x" data-do="done" data-f="cx" aria-label="Close">${svg(ui.close)}</button>`
     if (html === this.cardKey) return
     this.cardKey = html; el.innerHTML = html
-    if (key) el.querySelector(`[data-f="${key}"]`)?.focus()
+    // The crew can take the very sign being chosen: the choice then falls to the next button, never to the street behind.
+    if (key) (el.querySelector(`[data-f="${key}"]`) ?? el.querySelector('button'))?.focus()
     else if (['keys', 'pad'].includes(this.game.device)) el.querySelector('button')?.focus()
   }
   nameOf(h) { const s = this.game.city.signs[h]; return `${s.shape ? shapes[s.shape - 1].toLowerCase() : 'sign you drew'} in ${gases[s.gas].name.toLowerCase()}` }

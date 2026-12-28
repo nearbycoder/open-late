@@ -14,7 +14,7 @@ void bendTube(float row, float along, float turn, float radius, float offset, ou
   float i = along * 63.;
   vec2 a = dotAt(row, i - .8), b = dotAt(row, i + .8), c = dotAt(row, i);
   c = c * .5 + (a + b) * .25;
-  vec2 t = normalize(b - a + 1e-6); vec2 s = vec2(-t.y, t.x);
+  vec2 t = unit(b - a + 1e-6); vec2 s = vec2(-t.y, t.x);
   n = vec3(s * cos(turn), sin(turn));
   // Closed at both ends.
   p = vec3(c + s * offset, 0.) + n * radius * step(.001, along) * step(along, .999);
@@ -38,28 +38,28 @@ export class Signs {
     this.gas = attr('aGas', 4)       // colour, second-sign tilt
     this.material = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, uniforms: { ...shared, uStrokes: { value: this.strokes } },
-      vertexShader: tubeVertex + /* glsl */`
+      vertexShader: G.sure + tubeVertex + /* glsl */`
         in vec4 aWhere, aWhat, aGas; out vec3 vP, vN; flat out vec3 vGas; out float vLit; out float vAlong;
         void main() {
-          vec3 p, n; bendTube(aWhat.x, position.x, position.y, aWhat.w / aWhere.w, aWhat.z, p, n);
+          vec3 p, n; bendTube(aWhat.x, position.x, position.y, aWhat.w / max(aWhere.w, 1e-3), aWhat.z, p, n);
           // The last stretch at each end is painted black where the electrodes sit.
           float tip = min(position.x, 1. - position.x) * 63.;
-          vLit = aWhat.y * smoothstep(.25, .8, tip);
+          vLit = aWhat.y * ramp(.25, .8, tip);
           p *= aWhere.w; float s = sin(aGas.w), c = cos(aGas.w); p.xz = vec2(p.x * c + p.z * s, -p.x * s + p.z * c); n.xz = vec2(n.x * c + n.z * s, -n.x * s + n.z * c);
           vec4 w = modelMatrix * vec4(p + aWhere.xyz, 1.); vP = w.xyz; vN = n; vGas = aGas.rgb; vAlong = position.x;
           gl_Position = projectionMatrix * viewMatrix * w;
         }`,
-      fragmentShader: 'precision highp float;' + G.noise + G.field + G.sky + tubeLook + /* glsl */`
+      fragmentShader: G.sure + 'precision highp float;' + G.noise + G.field + G.sky + tubeLook + /* glsl */`
         in vec3 vP, vN; flat in vec3 vGas; in float vLit; in float vAlong; out vec4 o; uniform float uClip;
-        void main() { if (uClip > .5 && vP.y < 0.) discard; vec3 v = normalize(cameraPosition - vP), n = normalize(vN), rgb, dir; readField(vP + v, rgb, dir); o = vec4(fogged(tube(n, v, vGas, vLit, rgb), vP), 1.); }`
+        void main() { if (uClip > .5 && vP.y < 0.) discard; vec3 v = unit(cameraPosition - vP), n = unit(vN), rgb, dir; readField(vP + v, rgb, dir); o = vec4(fogged(tube(n, v, vGas, vLit, rgb), vP), 1.); }`
     })
     this.mesh = new THREE.Mesh(g, this.material)
     this.mesh.frustumCulled = false
     // Halcyon's boards: flat, white, and too bright.
     this.boards = new THREE.InstancedMesh(new THREE.PlaneGeometry(5.7, 3.8), new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, uniforms: shared,
-      vertexShader: 'in vec3 instanceColorX; out vec3 vP; out vec2 vU; flat out float vG; void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vP = w.xyz; vU = uv; vG = instanceColorX.x; gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: 'precision highp float;' + G.noise + G.field + G.sky + 'in vec3 vP; in vec2 vU; flat in float vG; out vec4 o; void main() { float bar = .97 + .03 * step(.5, fract(vU.y * 60.)); vec2 e = smoothstep(vec2(0.), vec2(.02), vU) * smoothstep(vec2(0.), vec2(.02), 1. - vU); vec3 c = vec3(.80, .93, 1.12) * 1.9 * vG * bar * (.75 + .25 * vU.y) + vec3(.03, .035, .05); o = vec4(fogged(c * mix(.3, 1., e.x * e.y), vP), 1.); }'
+      vertexShader: G.sure + 'in vec3 instanceColorX; out vec3 vP; out vec2 vU; flat out float vG; void main() { vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vP = w.xyz; vU = uv; vG = instanceColorX.x; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: G.sure + 'precision highp float;' + G.noise + G.field + G.sky + 'in vec3 vP; in vec2 vU; flat in float vG; out vec4 o; void main() { float bar = .97 + .03 * step(.5, fract(vU.y * 60.)); vec2 e = ramp(vec2(0.), vec2(.02), vU) * ramp(vec2(0.), vec2(.02), 1. - vU); vec3 c = vec3(.80, .93, 1.12) * 1.9 * vG * bar * (.75 + .25 * vU.y) + vec3(.03, .035, .05); o = vec4(fogged(c * mix(.3, 1., e.x * e.y), vP), 1.); }'
     }), 8)
     this.grip = new THREE.InstancedBufferAttribute(new Float32Array(24), 3)
     this.boards.geometry.setAttribute('instanceColorX', this.grip)

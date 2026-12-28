@@ -115,8 +115,8 @@ export class Bench {
   // Uncoloured glass: mostly rim and reflection.
   clear() {
     return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...this.shared, ...this.lamp }, transparent: true, depthWrite: false,
-      vertexShader: 'out vec3 vP, vN; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: 'precision highp float;' + G.noise + G.field + `in vec3 vP, vN; out vec4 o; uniform vec3 uKey; void main() { vec3 v = normalize(cameraPosition - vP), n = normalize(vN), rgb, dir; readField(vP + v * .3, rgb, dir); float f = pow(1. - abs(dot(n, v)), 2.); vec3 h = normalize(normalize(uKey - vP) + v); o = vec4((vec3(.5, .75, .85) * .35 + rgb * .5) * f + pow(max(dot(n, h), 0.), 90.) * vec3(1., .8, .5) * 1.6, 1.); o.a = .12 + f * .5; }` })
+      vertexShader: G.sure + 'out vec3 vP, vN; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: G.sure + 'precision highp float;' + G.noise + G.field + `in vec3 vP, vN; out vec4 o; uniform vec3 uKey; void main() { vec3 v = unit(cameraPosition - vP), n = unit(vN), rgb, dir; readField(vP + v * .3, rgb, dir); float f = raise(1. - abs(dot(n, v)), 2.); vec3 h = unit(unit(uKey - vP) + v); o = vec4((vec3(.5, .75, .85) * .35 + rgb * .5) * f + raise(max(dot(n, h), 0.), 90.) * vec3(1., .8, .5) * 1.6, 1.); o.a = .12 + f * .5; }` })
   }
   torch() {
     const b = new Batch(), brass = { layer: L.plaster, tint: [.85, .52, .20], metal: .95, rough: .4, scale: 1 }
@@ -128,8 +128,8 @@ export class Bench {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex(quadIndex)
     this.flame = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       uniforms: { ...this.shared, uFrom: { value: new THREE.Vector3() }, uTo: { value: new THREE.Vector3() }, uForce: { value: 0 } },
-      vertexShader: 'uniform vec3 uFrom, uTo; out vec2 vU; void main() { vec3 d = uTo - uFrom, s = normalize(cross(d, cameraPosition - uFrom)); vU = position.xy; gl_Position = projectionMatrix * viewMatrix * vec4(uFrom + d * position.y * 1.55 + s * position.x * .085, 1.); }',
-      fragmentShader: 'precision highp float;' + G.noise + `in vec2 vU; out vec4 o; uniform float uTime, uForce; void main() { float y = vU.y, n = vnoise(vec2(vU.x * 3., y * 4. - uTime * 11.)) - .5, x = abs(vU.x + n * .5 * y); float w = .34 * (1. - y) + .10 + .18 * smoothstep(.45, .8, y) * (1. - y); float body = smoothstep(w, w * .25, x) * smoothstep(1., .55, y); float core = smoothstep(.15 * (1. - y / .55), 0., x) * step(y, .55); o = vec4((vec3(.10, .30, 1.) * body * 1.5 + vec3(.5, .8, 1.) * core * 1.6 + vec3(1., .42, .10) * body * smoothstep(.45, .9, y) * 2.) * uForce, 1.); }` }))
+      vertexShader: G.sure + 'uniform vec3 uFrom, uTo; out vec2 vU; void main() { vec3 d = uTo - uFrom, s = unit(cross(d, cameraPosition - uFrom)); vU = position.xy; gl_Position = projectionMatrix * viewMatrix * vec4(uFrom + d * position.y * 1.55 + s * position.x * .085, 1.); }',
+      fragmentShader: G.sure + 'precision highp float;' + G.noise + `in vec2 vU; out vec4 o; uniform float uTime, uForce; void main() { float y = vU.y, n = vnoise(vec2(vU.x * 3., y * 4. - uTime * 11.)) - .5, x = abs(vU.x + n * .5 * y); float w = .34 * (1. - y) + .10 + .18 * ramp(.45, .8, y) * (1. - y); float body = ramp(w, w * .25, x) * ramp(1., .55, y); float core = ramp(.15 * (1. - y / .55), 0., x) * step(y, .55); o = vec4((vec3(.10, .30, 1.) * body * 1.5 + vec3(.5, .8, 1.) * core * 1.6 + vec3(1., .42, .10) * body * ramp(.45, .9, y) * 2.) * uForce, 1.); }` }))
     this.flame.frustumCulled = false
     this.group.add(this.flame)
   }
@@ -143,20 +143,20 @@ export class Bench {
     g.setIndex(id);
     this.tube = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3,
       uniforms: { ...this.shared, ...this.lamp, uRaw: { value: this.raw }, uDots: { value: 0 }, uGas: { value: new THREE.Vector3(1, .1, .2) }, uFill: { value: 0 }, uLit: { value: 0 }, uFade: { value: 1 } },
-      vertexShader: /* glsl */`uniform highp sampler2D uRaw; uniform float uDots; out vec3 vP, vN; out float vHeat, vA;
+      vertexShader: G.sure + /* glsl */`uniform highp sampler2D uRaw; uniform float uDots; out vec3 vP, vN; out float vHeat, vA;
         vec4 at(float i) { i = clamp(i, 0., uDots - 1.); float lo = floor(i); return mix(texelFetch(uRaw, ivec2(int(lo), 0), 0), texelFetch(uRaw, ivec2(int(min(lo + 1., uDots - 1.)), 0), 0), i - lo); }
         void main() { float i = position.x * (uDots - 1.); vec4 a = at(i - 1.6), b = at(i + 1.6), m = at(i - .8), n = at(i + .8), c = at(i);
-          vec2 q = c.xy * .36 + (m.xy + n.xy) * .22 + (a.xy + b.xy) * .10; vec2 t = normalize(b.xy - a.xy + 1e-6); vec2 s = vec2(-t.y, t.x);
+          vec2 q = c.xy * .36 + (m.xy + n.xy) * .22 + (a.xy + b.xy) * .10; vec2 t = unit(b.xy - a.xy + 1e-6); vec2 s = vec2(-t.y, t.x);
           float r = .055 * (1. + .10 * c.z) * step(.0005, position.x) * step(position.x, .9995);
           vec3 l = vec3(s * cos(position.y), sin(position.y)); vec3 e = vec3(q, 0.) + l * r;
-          vHeat = c.z; vA = position.x; vec4 w = modelMatrix * vec4(e, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * l); gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: 'precision highp float;' + G.noise + G.field + G.sky + tubeLook + /* glsl */`in vec3 vP, vN; in float vHeat, vA; out vec4 o; uniform vec3 uKey, uKeyColor, uGas; uniform float uFill, uLit;
-        void main() { vec3 v = normalize(cameraPosition - vP), n = normalize(vN), rgb, dir; readField(vP + v * .4, rgb, dir);
-          float f = max(dot(n, v), 0.), rim = pow(1. - f, 2.2); vec3 h = normalize(normalize(uKey - vP) + v);
-          vec3 glass = vec3(.035, .052, .062) + rgb * .05 + (vec3(.30, .46, .54) + rgb * .3) * rim * .7 + pow(max(dot(n, h), 0.), 110.) * vec3(1.6, 1.3, .9) + vec3(.10, .15, .17) * smoothstep(.80, .97, f);
-          float t = clamp(vHeat, 0., 1.); vec3 hot = mix(vec3(.9, .08, .005), vec3(1.7, .62, .10), smoothstep(.35, 1., t)) * smoothstep(.02, .75, t) * (.5 + .7 * f);
+          vHeat = c.z; vA = position.x; vec4 w = modelMatrix * vec4(e, 1.); vP = w.xyz; vN = unit(mat3(modelMatrix) * l); gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: G.sure + 'precision highp float;' + G.noise + G.field + G.sky + tubeLook + /* glsl */`in vec3 vP, vN; in float vHeat, vA; out vec4 o; uniform vec3 uKey, uKeyColor, uGas; uniform float uFill, uLit;
+        void main() { vec3 v = unit(cameraPosition - vP), n = unit(vN), rgb, dir; readField(vP + v * .4, rgb, dir);
+          float f = max(dot(n, v), 0.), rim = raise(1. - f, 2.2); vec3 h = unit(unit(uKey - vP) + v);
+          vec3 glass = vec3(.035, .052, .062) + rgb * .05 + (vec3(.30, .46, .54) + rgb * .3) * rim * .7 + raise(max(dot(n, h), 0.), 110.) * vec3(1.6, 1.3, .9) + vec3(.10, .15, .17) * ramp(.80, .97, f);
+          float t = clamp(vHeat, 0., 1.); vec3 hot = mix(vec3(.9, .08, .005), vec3(1.7, .62, .10), ramp(.35, 1., t)) * ramp(.02, .75, t) * (.5 + .7 * f);
           vec3 c = glass + hot;
-          float in_ = smoothstep(uFill + .015, uFill - .015, vA) * step(.001, uFill);
+          float in_ = ramp(uFill + .015, uFill - .015, vA) * step(.001, uFill);
           c = mix(c, tube(n, v, uGas, uLit, rgb) + glass * (1. - uLit) * .7 + uGas * .10 * (1. - uLit), in_);
           o = vec4(fogged(c, vP), 1.); }` }))
     this.tube.frustumCulled = false
@@ -174,16 +174,16 @@ export class Bench {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(q, 3)); g.setIndex(id)
     this.ghost = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       uniforms: { ...this.shared, uLine: { value: this.line }, uSize: { value: 1.9 }, uShow: { value: 0 }, uDone: { value: 0 } },
-      vertexShader: `uniform highp sampler2D uLine; uniform float uSize; out vec2 vU; vec2 at(float i) { i = clamp(i, 0., 63.); float lo = floor(i); return mix(texelFetch(uLine, ivec2(int(lo), 0), 0).xy, texelFetch(uLine, ivec2(int(min(lo + 1., 63.)), 0), 0).xy, i - lo); }
-        void main() { float i = position.x * 63.; vec2 a = at(i - .7), b = at(i + .7), t = normalize(b - a + 1e-6); vec2 p = at(i) * uSize + vec2(-t.y, t.x) * position.y * .036; vU = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, -.085, 1.); }`,
-      fragmentShader: 'precision highp float;' + G.noise + `in vec2 vU; out vec4 o; uniform float uTime, uShow, uDone; void main() { float grain = vnoise(vec2(vU.x * 460., vU.y * 5.)) * .6 + vnoise(gl_FragCoord.xy * .7) * .4; float dash = smoothstep(.06, .16, abs(fract(vU.x * 26. - uTime * .35) - .5)); float ahead = smoothstep(.16, 0., abs(vU.x - uDone - .07)); float start = smoothstep(.03, .0, vU.x) * step(uDone, .001); float a = smoothstep(1., .55, abs(vU.y)) * smoothstep(.18, .55, grain) * dash; vec3 c = mix(vec3(.80, .78, .72), vec3(1., .85, .5), ahead); o = vec4(c * (.75 + ahead * .8), a * uShow * mix(.62, 1., ahead) * mix(1., .25, step(vU.x, uDone))); }` }))
+      vertexShader: G.sure + `uniform highp sampler2D uLine; uniform float uSize; out vec2 vU; vec2 at(float i) { i = clamp(i, 0., 63.); float lo = floor(i); return mix(texelFetch(uLine, ivec2(int(lo), 0), 0).xy, texelFetch(uLine, ivec2(int(min(lo + 1., 63.)), 0), 0).xy, i - lo); }
+        void main() { float i = position.x * 63.; vec2 a = at(i - .7), b = at(i + .7), t = unit(b - a + 1e-6); vec2 p = at(i) * uSize + vec2(-t.y, t.x) * position.y * .036; vU = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, -.085, 1.); }`,
+      fragmentShader: G.sure + 'precision highp float;' + G.noise + `in vec2 vU; out vec4 o; uniform float uTime, uShow, uDone; void main() { float grain = vnoise(vec2(vU.x * 460., vU.y * 5.)) * .6 + vnoise(gl_FragCoord.xy * .7) * .4; float dash = ramp(.06, .16, abs(fract(vU.x * 26. - uTime * .35) - .5)); float ahead = ramp(.16, 0., abs(vU.x - uDone - .07)); float start = ramp(.03, .0, vU.x) * step(uDone, .001); float a = ramp(1., .55, abs(vU.y)) * ramp(.18, .55, grain) * dash; vec3 c = mix(vec3(.80, .78, .72), vec3(1., .85, .5), ahead); o = vec4(c * (.75 + ahead * .8), a * uShow * mix(.62, 1., ahead) * mix(1., .25, step(vU.x, uDone))); }` }))
     this.ghost.frustumCulled = false
     this.sheet.add(this.ghost)
     // A ring where the stroke should begin.
     const d = new THREE.BufferGeometry(); d.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); d.setIndex(quadIndex)
     this.dotMark = new THREE.Mesh(d, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, uniforms: { uTime: this.shared.uTime, uShow: this.ghost.material.uniforms.uShow, uDone: this.ghost.material.uniforms.uDone },
-      vertexShader: 'out vec2 vU; void main() { vU = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy * .20, 0., 1.); }',
-      fragmentShader: 'in vec2 vU; out vec4 o; uniform float uTime, uShow, uDone; void main() { float r = length(vU), p = fract(uTime * .55); float a = smoothstep(.05, .0, abs(r - .32)) + smoothstep(.10, 0., abs(r - .32 - p * .6)) * (1. - p) * .7 + smoothstep(.16, .08, r); o = vec4(1., .82, .45, a * uShow * step(uDone, .0005)); }' }))
+      vertexShader: G.sure + 'out vec2 vU; void main() { vU = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy * .20, 0., 1.); }',
+      fragmentShader: G.sure + 'in vec2 vU; out vec4 o; uniform float uTime, uShow, uDone; void main() { float r = length(vU), p = fract(uTime * .55); float a = ramp(.05, .0, abs(r - .32)) + ramp(.10, 0., abs(r - .32 - p * .6)) * (1. - p) * .7 + ramp(.16, .08, r); o = vec4(1., .82, .45, a * uShow * step(uDone, .0005)); }' }))
     this.sheet.add(this.dotMark)
   }
   setGhost(outline) {

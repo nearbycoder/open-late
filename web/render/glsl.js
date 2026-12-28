@@ -1,5 +1,24 @@
 // Shader chunks shared by everything in the scene.
 
+// The language leaves some sums undefined, and graphics drivers really do differ on them: a power
+// of anything below nought, a ramp that runs backwards or has no width, the direction of nothing.
+// A dot product a hair over one is enough to do it. So nothing here calls the built-in ones
+// (tests/shaders.mjs looks): it calls these, which have an answer for everything.
+export const sure = /* glsl */`
+precision highp float;
+float raise(float x, float e) { return pow(max(x, 0.), e); }
+vec3 raise(vec3 x, vec3 e) { return pow(max(x, vec3(0.)), e); }
+float root(float x) { return sqrt(max(x, 0.)); }
+float wide(float d) { return abs(d) < 1e-6 ? 1e-6 : d; }
+float ramp(float a, float b, float x) { float t = clamp((x - a) / wide(b - a), 0., 1.); return t * t * (3. - 2. * t); }
+vec2 ramp(float a, float b, vec2 x) { return vec2(ramp(a, b, x.x), ramp(a, b, x.y)); }
+vec2 ramp(vec2 a, vec2 b, vec2 x) { return vec2(ramp(a.x, b.x, x.x), ramp(a.y, b.y, x.y)); }
+vec3 ramp(float a, float b, vec3 x) { return vec3(ramp(a, b, x.x), ramp(a, b, x.y), ramp(a, b, x.z)); }
+vec2 unit(vec2 v) { return v * inversesqrt(max(dot(v, v), 1e-20)); }
+vec3 unit(vec3 v) { return v * inversesqrt(max(dot(v, v), 1e-20)); }
+float angle(float y, float x) { return abs(x) + abs(y) < 1e-9 ? 0. : atan(y, x); }
+`
+
 // The light field: three horizontal slices through the city, each texel holding the light
 // arriving there and the direction it mostly comes from. Lights are splatted into it once a
 // frame (see lights.js), so a surface costs the same to shade with two signs up or fifty.
@@ -48,7 +67,7 @@ float sunlight(vec3 p, vec3 n) {
   mat2 r = mat2(cos(a), sin(a), -sin(a), cos(a));
   for (int i = 0; i < 8; i++) {
     float t = (float(i) + .5) / 8.; float b = float(i) * 2.4;
-    vec2 o = r * vec2(cos(b), sin(b)) * sqrt(t) * 2.6 * px;
+    vec2 o = r * vec2(cos(b), sin(b)) * root(t) * 2.6 * px;
     sum += step(q.z - .0016, texture(uShadow, q.xy + o).r);
   }
   return sum / 8.;
@@ -58,7 +77,7 @@ vec3 fogged(vec3 c, vec3 p) {
   float h = exp(-max(p.y, 0.) / uFogTop);
   float f = 1. - exp(-d * uFogDensity * (.35 + .65 * h));
   // Towards a low sun the air itself lights up.
-  vec3 air = uFogColor + uSunHaze * pow(max(dot(p - cameraPosition, uSunDir) / d, 0.), 5.);
+  vec3 air = uFogColor + uSunHaze * raise(max(dot(p - cameraPosition, uSunDir) / max(d, 1e-3), 0.), 5.);
   return mix(c, air, f);
 }
 `
@@ -75,21 +94,21 @@ vec3 shadeSurface(vec3 p, vec3 n, vec3 ng, vec3 v, vec3 albedo, float rough, flo
   vec3 l = dir / len;
   float nl = max(dot(n, l), 0.);
   vec3 f0 = mix(vec3(.045), albedo, metal);
-  vec3 h = normalize(l + v);
+  vec3 h = unit(l + v);
   float a = max(rough * rough, .02);
   float nh = max(dot(n, h), 0.), vh = max(dot(v, h), 0.), nv = max(dot(n, v), 1e-3);
-  vec3 fr = f0 + (1. - f0) * pow(1. - vh, 5.);
+  vec3 fr = f0 + (1. - f0) * raise(1. - vh, 5.);
   vec3 spec = fr * ggx(nh, a) * (.25 / mix(1., max(nl * nv, .1), .5)) * nl;
   vec3 dif = albedo * (1. - metal);
   vec3 c = rgb * (dif * mix(.42, nl * 1.25 + .08, focus) + min(spec, vec3(6.)) * focus) * ao;
   float s = max(dot(n, uSunDir), 0.);
   if (s > 0.) {
     s *= sunlight(p, ng);
-    vec3 hs = normalize(uSunDir + v);
-    c += uSunColor * s * (dif + (f0 + (1. - f0) * pow(1. - max(dot(v, hs), 0.), 5.)) * min(ggx(max(dot(n, hs), 0.), a) * .25, 4.));
+    vec3 hs = unit(uSunDir + v);
+    c += uSunColor * s * (dif + (f0 + (1. - f0) * raise(1. - max(dot(v, hs), 0.), 5.)) * min(ggx(max(dot(n, hs), 0.), a) * .25, 4.));
   }
   vec3 amb = mix(uSkyDown, uSkyUp, n.y * .5 + .5);
-  c += amb * ao * (dif + f0 * (1. - rough) * 2. + pow(1. - nv, 4.) * .12 * (1. - rough));
+  c += amb * ao * (dif + f0 * (1. - rough) * 2. + raise(1. - nv, 4.) * .12 * (1. - rough));
   return c;
 }
 `

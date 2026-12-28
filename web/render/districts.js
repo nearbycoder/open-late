@@ -1,6 +1,7 @@
 // What makes one district look unlike the next: its roofs, walls, window light, street lamps,
 // air, and the one thing you could describe to somebody who was lost.
 import * as THREE from 'three'
+import * as G from './glsl.js'
 import { layer as L } from './textures.js'
 import { TILE as T } from './engine.js'
 import { constants as K } from '../layout.js'
@@ -251,8 +252,8 @@ export class Beams {
     this.group = new THREE.Group()
     const g = new THREE.CylinderGeometry(1, .06, 1, 20, 1, true); g.translate(0, .5, 0)
     this.material = tint => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTint: { value: new THREE.Vector3(...tint) } },
-      vertexShader: 'out vec3 vN, vV; out float vA; void main() { vec4 w = modelMatrix * vec4(position, 1.); vA = position.y; vN = normalize(mat3(modelMatrix) * vec3(normal.x, 0., normal.z)); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: 'in vec3 vN, vV; in float vA; out vec4 o; uniform vec3 uTint; void main() { float k = pow(abs(dot(normalize(vN), normalize(vV))), 1.6); o = vec4(uTint * k * pow(1. - vA, 1.7), 1.); }' })
+      vertexShader: G.sure + 'out vec3 vN, vV; out float vA; void main() { vec4 w = modelMatrix * vec4(position, 1.); vA = position.y; vN = unit(mat3(modelMatrix) * vec3(normal.x, 0., normal.z)); vV = unit(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: G.sure + 'in vec3 vN, vV; in float vA; out vec4 o; uniform vec3 uTint; void main() { float k = raise(abs(dot(unit(vN), unit(vV))), 1.6); o = vec4(uTint * k * raise(1. - vA, 1.7), 1.); }' })
     this.cone = g; void shared; this.list = []
   }
   clear() { this.group.clear(); this.list = [] }

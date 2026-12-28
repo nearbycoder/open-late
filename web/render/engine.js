@@ -57,7 +57,7 @@ export class Engine {
     this.build()
   }
   pass(fragment, uniforms, extra = {}) {
-    return new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'precision highp float;' + quad, fragmentShader: 'precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 o;' + fragment, uniforms, depthTest: false, depthWrite: false, ...extra })
+    return new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: G.sure + 'precision highp float;' + quad, fragmentShader: G.sure + 'precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 o;' + fragment, uniforms, depthTest: false, depthWrite: false, ...extra })
   }
   run(material, target) {
     this.passMesh.material = material
@@ -67,7 +67,7 @@ export class Engine {
   build() {
     this.down = this.pass(/* glsl */`
       uniform sampler2D uTex; uniform vec2 uPx; uniform float uFirst;
-      vec3 get(vec2 u) { vec3 c = min(texture(uTex, u).rgb, vec3(24.)); if (uFirst > .5) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(.55, 1.7, l); } return c; }
+      vec3 get(vec2 u) { vec3 c = min(texture(uTex, u).rgb, vec3(24.)); if (uFirst > .5) { float l = max(c.r, max(c.g, c.b)); c *= ramp(.55, 1.7, l); } return c; }
       void main() {
         vec3 c = get(vUv) * 4.;
         c += get(vUv + uPx * vec2(-1, -1)) + get(vUv + uPx * vec2(1, -1)) + get(vUv + uPx * vec2(-1, 1)) + get(vUv + uPx);
@@ -88,7 +88,7 @@ export class Engine {
       void main() {
         float d = texture(uDepth, vUv).r;
         vec4 w = uUnproject * vec4(vUv * 2. - 1., d * 2. - 1., 1.); w /= w.w;
-        vec3 ray = w.xyz - uEye; float len = length(ray); ray /= len;
+        vec3 ray = w.xyz - uEye; float len = length(ray); ray /= max(len, 1e-3);
         // Start where the ray dips below the top of the fog.
         float top = 11., a = 0., b = len;
         if (uEye.y > top) { if (ray.y > -.01) { o = vec4(0, 0, 0, 1); return; } a = (top - uEye.y) / ray.y; }
@@ -98,7 +98,7 @@ export class Engine {
         for (int i = 0; i < uSteps; i++) {
           vec3 p = uEye + ray * t; vec3 rgb, dir; readField(p, rgb, dir);
           float n = vnoise3(p * .16 + vec3(uTime * .12, -uTime * .03, uTime * .05)) * .7 + vnoise3(p * .5 - uTime * .08) * .3;
-          float dens = uThick * smoothstep(top, 1., p.y) * (.25 + 1.5 * n * n);
+          float dens = uThick * ramp(top, 1., p.y) * (.25 + 1.5 * n * n);
           sum += pass * (rgb * .30 + uSkyUp * .4) * dens * dt; pass *= exp(-dens * dt * .55); t += dt;
         }
         o = vec4(sum, pass);
@@ -112,11 +112,11 @@ export class Engine {
         float z = lin(vUv), occ = 0.; float a = hash21(gl_FragCoord.xy) * 6.283;
         for (int i = 0; i < 10; i++) {
           float r = (float(i) + .6) / 10.; float t = a + float(i) * 2.4;
-          vec2 off = vec2(cos(t), sin(t)) * r * uSpread / z; off.x *= uPx.x / uPx.y;
+          vec2 off = vec2(cos(t), sin(t)) * r * uSpread / max(z, 1e-3); off.x *= uPx.x / uPx.y;
           float zz = lin(vUv + off), z2 = lin(vUv - off);
           // Compare against the plane through opposite samples, so flat ground stays clean.
           float dz = z - min(zz, z2), lean = z - (zz + z2) * .5;
-          occ += smoothstep(.06, .5, lean) * smoothstep(3., .6, dz);
+          occ += ramp(.06, .5, lean) * ramp(3., .6, dz);
         }
         o = vec4(vec3(1. - occ / 10. * 1.5), 1.);
       }`, { uDepth: { value: null }, uPx: { value: new THREE.Vector2() }, uClipRange: { value: new THREE.Vector2() }, uSpread: { value: 1.6 } })
@@ -130,19 +130,19 @@ export class Engine {
       void main() {
         vec2 c = vUv - .5;
         vec3 col = texture(uTex, vUv).rgb;
-        if (uHasAo > .5) { float l = max(col.r, max(col.g, col.b)); float ao = (texture(uAo, vUv + uPx).r + texture(uAo, vUv - uPx).r + texture(uAo, vUv + uPx * vec2(1, -1)).r + texture(uAo, vUv - uPx * vec2(1, -1)).r) * .25; col *= mix(ao, 1., smoothstep(.25, 1.2, l)); }
+        if (uHasAo > .5) { float l = max(col.r, max(col.g, col.b)); float ao = (texture(uAo, vUv + uPx).r + texture(uAo, vUv - uPx).r + texture(uAo, vUv + uPx * vec2(1, -1)).r + texture(uAo, vUv - uPx * vec2(1, -1)).r) * .25; col *= mix(ao, 1., ramp(.25, 1.2, l)); }
         if (uHasFog > .5) { vec4 f = texture(uFog, vUv); col = col * f.a + f.rgb; }
         col += texture(uBloom, vUv).rgb * uBloomGain;
-        col *= uExposure * (1. - uVignette * smoothstep(.25, .95, length(c * vec2(1.05, 1.15))));
+        col *= uExposure * (1. - uVignette * ramp(.25, .95, length(c * vec2(1.05, 1.15))));
         col = max(mix(vec3(dot(col, vec3(.3, .5, .2))), col, 1.28), 0.);
         col = aces(col);
-        col = pow(col, vec3(1. / 2.2));
+        col = raise(col, vec3(1. / 2.2));
         // Shadows lean the way the district's air does; highlights stay clean.
-        col = mix(col, col * uLean, (1. - smoothstep(0., .5, dot(col, vec3(.33)))) * (1. - uWarm));
+        col = mix(col, col * uLean, (1. - ramp(0., .5, dot(col, vec3(.33)))) * (1. - uWarm));
         col += (hash21(gl_FragCoord.xy + fract(uTime) * 91.7) - .5) * uGrain;
         o = vec4(col * (1. - uFade), 1.);
       }`, { uTex: { value: null }, uBloom: { value: null }, uFog: { value: null }, uAo: { value: null }, uPx: { value: new THREE.Vector2() }, uExposure: { value: 1 }, uBloomGain: { value: .16 }, uTime: this.shared.uTime, uHasFog: { value: 0 }, uHasAo: { value: 0 }, uGrain: { value: .028 }, uVignette: { value: .5 }, uFade: { value: 0 }, uWarm: { value: 0 }, uLean: { value: new THREE.Vector3(1.02, .985, 1.045) } })
-    this.depthMaterial = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'void main() { vec4 p = vec4(position, 1.); gl_Position = projectionMatrix * modelViewMatrix * p; }', fragmentShader: 'out vec4 o; void main() { o = vec4(1.); }', side: THREE.DoubleSide })
+    this.depthMaterial = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: G.sure + 'void main() { vec4 p = vec4(position, 1.); gl_Position = projectionMatrix * modelViewMatrix * p; }', fragmentShader: G.sure + 'out vec4 o; void main() { o = vec4(1.); }', side: THREE.DoubleSide })
   }
   haze(k) { this.fog.uniforms.uThick.value = .026 + k * .030; this.shared.uFogDensity.value = .0055 + k * .0045 }
   // Fewer pixels, for a machine that is struggling. Half the usual width is the floor.
