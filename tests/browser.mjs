@@ -21,7 +21,7 @@ page.on('pageerror', e => { errors.push(e.message); console.log(way, 'ERROR', e.
 page.on('console', m => { if (m.type() === 'error') { errors.push(m.text()); console.log(way, 'console', m.text().slice(0, 300)) } })
 await page.addInitScript(seed => { let r = seed * 7919 + 1; Math.random = () => (r = r * 48271 % 2147483647) / 2147483647 }, +seed)
 await page.addInitScript(() => { window.stick = { connected: false, mapping: 'standard', id: 'stand-in', index: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; Object.defineProperty(navigator, 'getGamepads', { value: () => [window.stick.connected ? window.stick : null] }) })
-await page.goto(`${url}?tier=low`)
+await page.goto(`${url}?tier=${process.env.TIER ?? "low"}`)
 await page.waitForFunction(() => window.openLate)
 await page.waitForTimeout(1300) // the curtain goes up
 await page.addScriptTag({ content: bundle.text })
@@ -231,6 +231,6 @@ const end = await page.evaluate(async ([style, seed, until]) => {
   return { won: c.won, minutes: r.t / 60, district: c.district, step: c.step, bends: c.bends, glass: c.glass, first: r.firstBuy }
 }, [style, +seed, +until])
 if (+until > 8) { await pass(9, 'every'); await page.waitForTimeout(300); await shot('credits'); assert(await page.locator('.panel.credits').isVisible(), 'No credits') }
-console.log(way, engine, size, style, JSON.stringify(end), JSON.stringify(count), `${fails.length} refused, ${errors.length} errors, ${(performance.now() / 1000).toFixed(0)} s`)
+console.log(way, engine, process.env.TIER ?? "low", size, style, JSON.stringify(end), JSON.stringify(count), `${fails.length} refused, ${errors.length} errors, ${(performance.now() / 1000).toFixed(0)} s`)
 await browser.close()
 assert.equal(errors.length, 0); assert.equal(fails.length, 0); if (+until > 8) assert.equal(end.won, 1)

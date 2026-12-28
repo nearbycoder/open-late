@@ -4,8 +4,9 @@
 // of anything below nought, a ramp that runs backwards or has no width, the direction of nothing.
 // A dot product a hair over one is enough to do it. So nothing here calls the built-in ones
 // (tests/shaders.mjs looks): it calls these, which have an answer for everything.
+// It also says how finely to read textures: left alone, some drivers read a depth map too coarsely and draw stripes.
 export const sure = /* glsl */`
-precision highp float;
+precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow;
 float raise(float x, float e) { return pow(max(x, 0.), e); }
 vec3 raise(vec3 x, vec3 e) { return pow(max(x, vec3(0.)), e); }
 float root(float x) { return sqrt(max(x, 0.)); }
@@ -113,5 +114,5 @@ vec3 shadeSurface(vec3 p, vec3 n, vec3 ng, vec3 v, vec3 albedo, float rough, flo
 }
 `
 export const texset = /* glsl */`
-uniform mediump sampler2DArray uAlbedo, uNormal;
+uniform sampler2DArray uAlbedo, uNormal;
 `
