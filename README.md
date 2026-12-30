@@ -19,7 +19,7 @@ the docks, and the grid you were told had failed turns out to have been waiting 
 - An ending, then seeded streets and six kinds of night to light them in
 - Mouse, touch, keyboard or gamepad, each on its own from the first sign to the credits
 - Captions, steady lights, less movement, easier bends, bigger text and more contrast
-- No account, no adverts, no tracking. Your street is saved in your browser, and you can take it with you
+- No adverts. No accounts, cookies or player tracking. This website counts visitors, page views and play clicks anonymously. Your street is saved in your browser, and you can take it with you
 
 ## Controls
 
