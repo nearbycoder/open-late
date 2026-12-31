@@ -39,7 +39,7 @@ npm install
 npm start          # http://127.0.0.1:4617
 ```
 
-To rebuild it you need Node 22 or newer, Blood 0.0.24, and an LLVM whose clang and `wasm-ld` know
+To rebuild it you need Node 22 or newer, Blood 0.0.28, and an LLVM whose clang and `wasm-ld` know
 WebAssembly (`brew install llvm lld` on a Mac). `tools/blood.sh` uses the `blood` on
 your path and stops if it's another version.
 

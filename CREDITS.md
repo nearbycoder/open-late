@@ -5,7 +5,7 @@ Open Late is a game by [nearbycoder](https://github.com/nearbycoder), made with 
 | What | How |
 | --- | --- |
 | Design, story, code, sculpting script, music arrangements | Claude (Anthropic), working in Claude Code |
-| Simulation language | [Blood](https://blood-lang.org) 0.0.24 |
+| Simulation language | [Blood](https://blood-lang.org) 0.0.28 |
 | Renderer | [three.js](https://threejs.org) 0.188, MIT |
 | Lettering | Barlow and Barlow Condensed by Jeremy Tribby, SIL Open Font License 1.1 |
 | Concept art, brick, tar, tin and the other surfaces | OpenAI's image model, through Codex |
